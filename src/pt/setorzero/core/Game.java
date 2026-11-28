@@ -80,6 +80,10 @@ public final class Game implements World.Listener {
 
     private int them() { return 3 - me; }
 
+    private boolean isEnemy(int team) {
+        return team != World.NEUTRAL && team != me;
+    }
+
     public Game(Sfx sfx, Store store) {
         this.sfx = sfx == null ? Sfx.NONE : sfx;
         this.store = store == null ? new Store.Memory() : store;
@@ -296,7 +300,7 @@ public final class Game implements World.Listener {
                 break;
             case World.EV_TURRET:
                 if (team == me) say("Perdemos o canhão de " + a, false, false);
-                else if (team == them()) say("Canhão inimigo destruído · " + a, true, false);
+                else if (isEnemy(team)) say("Canhão inimigo destruído · " + a, true, false);
                 break;
         }
     }
@@ -465,7 +469,7 @@ public final class Game implements World.Listener {
             return;
         }
         lastTapType = null;
-        if (u != null && u.team == them() && !sel.isEmpty()) {
+        if (u != null && isEnemy(u.team) && !sel.isEmpty()) {
             doAttack(sel, u);
             mark(u.x, u.y, BAD);
             return;
@@ -493,7 +497,7 @@ public final class Game implements World.Listener {
                 play(Sfx.CLICK, 0.6f);
                 return;
             }
-            if (b.attackable() && b.team == them() && !sel.isEmpty()) {
+            if (b.attackable() && isEnemy(b.team) && !sel.isEmpty()) {
                 doAttack(sel, b);
                 mark(b.x, b.y, BAD);
                 return;
