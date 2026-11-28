@@ -81,7 +81,8 @@ public final class SimTest {
             check(w.sectors[w.sectors.length - (w.W / 16)].owner == World.PLAYER && w.sectors[w.W / 16 - 1].owner == World.ENEMY, n + ": bases nos cantos");
             int forts = 0;
             for (Building b : w.buildings) if (b.kind == Building.FORT) forts++;
-            check(forts == 2, n + ": dois fortes");
+            int expectedForts = L.teams == 4 ? 4 : 2;
+            check(forts == expectedForts, n + ": " + (expectedForts == 4 ? "quatro fortes" : "dois fortes"));
             check(bad == 0, n + ": tudo acessível e sem sobreposições");
             int mism = 0;
             for (int y = 0; y < w.H; y++)
