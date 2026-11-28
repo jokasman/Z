@@ -996,6 +996,8 @@ public final class Game implements World.Listener {
         dim(g, 0.45f);
         float cx = sw / 2;
         int sc = sw > 560 ? 5 : 4;
+        String versionStr = "VERSÃO 0.4.0";
+        text(g, versionStr, cx, Math.round(sh * 0.08f), DIM, 1, Gfx.CENTER);
         String title = "SETOR ZERO";
         float tw = PixelFont.width(title, sc);
         float tx = Math.round(cx - tw / 2), ty = Math.round(sh * 0.12f);
