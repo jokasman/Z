@@ -168,6 +168,52 @@ public final class MapData {
         return this;
     }
 
+    MapData placeTeam(int kind, int tx, int ty, int team) {
+        int tw = tw(kind), th = th(kind);
+        clear(tx - 1, ty - 1, tx + tw, ty + th + (kind == Building.TURRET ? 0 : 1), World.GRASS);
+        if (kind != Building.TURRET) clear(tx, ty + th, tx + tw - 1, ty + th + 1, World.DIRT);
+        Building b = w.addBuilding(kind, tx, ty, team);
+        b.doorUp = ty > H / 2;
+        if (kind == Building.FORT) {
+            b.aim = (float) (ty > H / 2 ? -Math.PI * 0.25 : Math.PI * 0.75);
+        }
+        return this;
+    }
+
+    MapData flagTeam(int sector, int tx, int ty) {
+        Sector s = w.sectors[sector];
+        s.fx = (tx + 0.5f) * World.TILE;
+        s.fy = (ty + 0.5f) * World.TILE;
+        clear(tx - 1, ty - 1, tx + 1, ty + 1, World.DIRT);
+        return this;
+    }
+
+    void finish4(UnitType[] extra1, UnitType[] extra2, UnitType[] extra3, UnitType[] extra4, int difficulty) {
+        for (Building b : w.buildings) {
+            b.sector = w.sectorAt(b.x, b.y);
+            if (b.sector != null) b.sector.buildings.add(b);
+        }
+        for (Sector s : w.sectors) {
+            s.owner = World.NEUTRAL;
+            for (Building b : s.buildings) if (b.kind == Building.FORT) s.owner = b.team;
+        }
+        for (Building b : w.buildings) if (b.team != World.NEUTRAL && b.sector != null && b.sector.owner == World.NEUTRAL) b.team = World.NEUTRAL;
+        for (Building b : w.buildings) if (b.sector != null && b.sector.owner != World.NEUTRAL && b.kind != Building.FORT) b.team = b.sector.owner;
+        connect();
+
+        UnitType[] start = {UnitType.BATEDOR, UnitType.BATEDOR, UnitType.ATIRADOR, UnitType.BAZUCA, UnitType.JIPE};
+        UnitType[][] extras = {null, extra1, extra2, extra3, extra4};
+        for (int team = 1; team <= 4; team++) {
+            Building f = w.forts[team];
+            if (f == null) continue;
+            float cx = f.x + (f.x < W * World.TILE / 2 ? 3.5f : -3.5f) * World.TILE;
+            float cy = f.y + (f.y < H * World.TILE / 2 ? 3.5f : -3.5f) * World.TILE;
+            spawn(team, start, cx, cy);
+            spawn(team, extras[team], cx, cy);
+            if (difficulty >= 2) spawn(team, new UnitType[]{UnitType.BATEDOR, UnitType.BATEDOR}, cx, cy);
+        }
+    }
+
     /** Base padrão da equipa inimiga no canto superior direito (e a do jogador no canto oposto). */
     MapData homes() {
         place(Building.FORT, W - 7, 2, World.ENEMY);

@@ -32,16 +32,16 @@ public final class World {
     public final ArrayList<Projectile> shots = new ArrayList<>();
     public final ArrayList<Fx> fx = new ArrayList<>();
     public final ArrayList<Ai> ais = new ArrayList<>();
-    public final Building[] forts = new Building[3];
+    public final Building[] forts = new Building[5];
     public final Random rnd;
     final PathFinder pf;
     public Listener listener;
     public float time;
     public int winner = -1;
-    public final float[] prodMult = {1, 1, 1};
-    public final int[] produced = new int[3], lost = new int[3], kills = new int[3], captures = new int[3];
+    public final float[] prodMult = {1, 1, 1, 1, 1};
+    public final int[] produced = new int[5], lost = new int[5], kills = new int[5], captures = new int[5];
     private int nextId = 1;
-    private final float[] fortAlertT = new float[3];
+    private final float[] fortAlertT = new float[5];
     /** Anfitrião em rede: efeitos novos a enviar ao convidado. */
     public ArrayList<Fx> netFx;
     private boolean recordFx = true;
@@ -293,7 +293,7 @@ public final class World {
         updateFx(dt);
         if (winner >= 0) return;
         time += dt;
-        for (int i = 0; i < 3; i++) fortAlertT[i] -= dt;
+        for (int i = 0; i < 5; i++) fortAlertT[i] -= dt;
         for (int i = 0; i < ais.size(); i++) ais.get(i).update(dt);
         for (int i = 0; i < buildings.size(); i++) updateBuilding(buildings.get(i), dt);
         for (int i = 0; i < units.size(); i++) {
@@ -705,13 +705,20 @@ public final class World {
     }
 
     private void checkWin() {
-        for (int team = 1; team <= 2; team++) {
+        int aliveTeams = 0;
+        int lastAlive = -1;
+        for (int team = 1; team <= level.teams; team++) {
             Building f = forts[team];
-            boolean dead = f == null || !f.alive || (unitCount(team) == 0 && !ownsFactory(team));
-            if (dead) {
-                winner = 3 - team;
-                return;
+            boolean alive = (f != null && f.alive) || unitCount(team) > 0 || ownsFactory(team);
+            if (alive) {
+                aliveTeams++;
+                lastAlive = team;
+            } else if (team == PLAYER && winner < 0) {
+                winner = level.teams > 2 ? 2 : 2; // player defeated
             }
+        }
+        if (winner < 0 && aliveTeams <= 1) {
+            winner = lastAlive >= 0 ? lastAlive : 0;
         }
     }
 

@@ -16,7 +16,7 @@ public final class Ai {
         this.team = team;
         this.think = difficulty == 0 ? 3f : difficulty == 1 ? 1.6f : 1f;
         this.assault = difficulty == 0 ? 14 : difficulty == 1 ? 11 : 9;
-        w.prodMult[team] = (difficulty == 0 ? 0.75f : difficulty == 1 ? 1f : 1.25f) * (team == World.ENEMY ? w.level.enemyProd : 1f);
+        w.prodMult[team] = (difficulty == 0 ? 0.75f : difficulty == 1 ? 1f : 1.25f) * (team != World.PLAYER ? w.level.enemyProd : 1f);
         t = think * 0.5f;
     }
 
@@ -33,12 +33,27 @@ public final class Ai {
         attackOrCapture(mine);
     }
 
-    private int enemy() { return 3 - team; }
+    private boolean isEnemy(int t) { return t != World.NEUTRAL && t != team; }
+
+    private Building nearestEnemyFort() {
+        Building home = w.forts[team];
+        Building target = null;
+        float bd = Float.MAX_VALUE;
+        for (int t = 1; t <= w.level.teams; t++) {
+            if (t == team) continue;
+            Building f = w.forts[t];
+            if (f != null && f.alive) {
+                float d = World.dist(home != null ? home.x : 0, home != null ? home.y : 0, f.x, f.y);
+                if (d < bd) { bd = d; target = f; }
+            }
+        }
+        return target;
+    }
 
     private void production() {
         int enemyVeh = 0, enemyAll = 0;
         for (Unit u : w.units) {
-            if (!u.alive || u.team != enemy()) continue;
+            if (!u.alive || !isEnemy(u.team)) continue;
             enemyAll++;
             if (u.type.vehicle) enemyVeh++;
         }
@@ -68,7 +83,7 @@ public final class Ai {
             Unit threat = null;
             float td = 7 * World.TILE;
             for (Unit e : w.units) {
-                if (!e.alive || e.team != enemy()) continue;
+                if (!e.alive || !isEnemy(e.team)) continue;
                 float d = World.dist(b.x, b.y, e.x, e.y);
                 if (d < td) { td = d; threat = e; }
             }
@@ -102,7 +117,7 @@ public final class Ai {
     }
 
     private void attackOrCapture(ArrayList<Unit> mine) {
-        Building target = w.forts[enemy()];
+        Building target = nearestEnemyFort();
         Building home = w.forts[team];
         // guarnição: os dois mais próximos do forte ficam
         ArrayList<Unit> free = new ArrayList<>();
@@ -143,7 +158,7 @@ public final class Ai {
                 if (hasGun(s)) need += 2;
                 if (heading(mine, s) >= need) continue;
                 float score = World.dist(u.x, u.y, s.fx, s.fy) / World.TILE;
-                if (s.owner == enemy()) score += 6;
+                if (isEnemy(s.owner)) score += 6;
                 if (hasGun(s)) score += 6;
                 for (Building b : s.buildings) if (b.isFactory()) score -= 5;
                 if (score < bs) { bs = score; best = s; }
@@ -165,7 +180,7 @@ public final class Ai {
     }
 
     private boolean hasGun(Sector s) {
-        for (Building b : s.buildings) if (b.kind == Building.TURRET && b.alive && b.team == enemy()) return true;
+        for (Building b : s.buildings) if (b.kind == Building.TURRET && b.alive && isEnemy(b.team)) return true;
         return false;
     }
 

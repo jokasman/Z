@@ -124,7 +124,9 @@ public final class Game implements World.Listener {
         if (vs != null) vs.attach(world, this);
         else {
             world.listener = this;
-            world.ais.add(new Ai(world, World.ENEMY, difficulty));
+            for (int t = 2; t <= L.teams; t++) {
+                world.ais.add(new Ai(world, t, difficulty));
+            }
         }
         netLost = false;
         sel.clear();
@@ -852,8 +854,8 @@ public final class Game implements World.Listener {
     private void renderHud(Gfx g) {
         bevel(g, 0, 0, sw, BAR, METAL, false);
         float x = 5, cy = BAR / 2f;
-        for (int k = 0; k < 2; k++) {
-            int team = k == 0 ? me : them();
+        int maxTeams = world.level.teams;
+        for (int team = 1; team <= maxTeams; team++) {
             int c = Draw.teamColor(team);
             g.color(SHADOW); g.fillRect(x + 1, cy - 3, 7, 7);
             g.color(c); g.fillRect(x, cy - 4, 7, 7);
@@ -867,7 +869,7 @@ public final class Game implements World.Listener {
             x += 8;
             s = String.valueOf(world.unitCount(team));
             textC(g, s, x, cy, TXT, 1, Gfx.LEFT);
-            x += PixelFont.width(s) + 14;
+            x += PixelFont.width(s) + (maxTeams > 2 ? 6 : 14);
         }
         int secs = (int) world.time;
         textC(g, String.format("%d:%02d", secs / 60, secs % 60), x, cy, ACCENT_L, 1, Gfx.LEFT);

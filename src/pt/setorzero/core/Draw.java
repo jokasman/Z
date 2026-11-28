@@ -2,14 +2,18 @@ package pt.setorzero.core;
 
 /** Toda a arte do jogo é desenhada por código: terreno, edifícios, unidades e efeitos. */
 public final class Draw {
-    public static final int C_PLAYER = 0xFFF28C28, C_ENEMY = 0xFF2EC4D6, C_NEUTRAL = 0xFF9A9A92;
+    public static final int C_PLAYER = 0xFFF28C28, C_ENEMY = 0xFF2EC4D6, C_TEAM3 = 0xFF5CE646, C_TEAM4 = 0xFFB446E6, C_NEUTRAL = 0xFF9A9A92;
     static final float T = World.TILE;
     private static final float[] POLY = new float[64];
 
     private Draw() { }
 
     public static int teamColor(int team) {
-        return team == World.PLAYER ? C_PLAYER : team == World.ENEMY ? C_ENEMY : C_NEUTRAL;
+        if (team == World.PLAYER) return C_PLAYER;
+        if (team == 2) return C_ENEMY;
+        if (team == 3) return C_TEAM3;
+        if (team == 4) return C_TEAM4;
+        return C_NEUTRAL;
     }
 
     public static int shade(int c, float f) {

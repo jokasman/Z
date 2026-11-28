@@ -21,15 +21,21 @@ public final class Level {
 
     public final int idx;
     public final String name, brief;
-    public final int theme, W, H;
+    public final int theme, W, H, teams;
     public final float enemyProd;
-    final UnitType[] playerExtra, enemyExtra;
+    final UnitType[] playerExtra, enemyExtra, extra3, extra4;
     final Builder builder;
 
     private Level(int idx, String name, int theme, int W, int H, float enemyProd, String brief,
                   UnitType[] playerExtra, UnitType[] enemyExtra, Builder builder) {
-        this.idx = idx; this.name = name; this.theme = theme; this.W = W; this.H = H; this.enemyProd = enemyProd;
-        this.brief = brief; this.playerExtra = playerExtra; this.enemyExtra = enemyExtra; this.builder = builder;
+        this(idx, name, theme, W, H, 2, enemyProd, brief, playerExtra, enemyExtra, null, null, builder);
+    }
+
+    private Level(int idx, String name, int theme, int W, int H, int teams, float enemyProd, String brief,
+                  UnitType[] playerExtra, UnitType[] enemyExtra, UnitType[] extra3, UnitType[] extra4, Builder builder) {
+        this.idx = idx; this.name = name; this.theme = theme; this.W = W; this.H = H; this.teams = teams;
+        this.enemyProd = enemyProd; this.brief = brief; this.playerExtra = playerExtra; this.enemyExtra = enemyExtra;
+        this.extra3 = extra3; this.extra4 = extra4; this.builder = builder;
     }
 
     private static UnitType[] u(UnitType... t) { return t; }
@@ -219,13 +225,151 @@ public final class Level {
             m.placeOne(TURRET, 50, 9, ENEMY);
             m.vehicle(TANQUE, 31, 8).vehicle(JIPE, 12, 11).vehicle(TANQUE, 44, 12);
         }),
+
+        // Nível 12 (index 11): Quatro Frentes (4 batalhões nos 4 cantos)
+        new Level(11, "Quatro Frentes", TerrainArt.TEMPERATE, 64, 48, 4, 1.1f,
+            "Batalha a quatro bandos nos quatro cantos do mapa. O último forte de pé vence.", null, null, null, null, m -> {
+            m.sectors(4, 4,
+                "Base Verde (N-O)", "Planalto Norte", "Planalto Nordeste", "Base Ciano (N-E)",
+                "Setor Oeste", "Lago Central", "Centro Este", "Setor Este",
+                "Setor S-O", "Centro Sul", "Lago Sul", "Setor S-E",
+                "Base Laranja (S-O)", "Planalto Sudoeste", "Planalto Sudeste", "Base Roxo (S-E)");
+            m.dirtPatches(16, 121);
+            m.blob(WATER, 32f, 24f, 4f, 3f);
+            m.blob(TREE, 16f, 16f, 2f, 2f);
+            m.blob(TREE, 48f, 16f, 2f, 2f);
+            m.blob(TREE, 16f, 32f, 2f, 2f);
+            m.blob(TREE, 48f, 32f, 2f, 2f);
+            // Flags in sectors
+            m.flagTeam(1, 22, 6);
+            m.flagTeam(2, 42, 6);
+            m.flagTeam(4, 16, 20);
+            m.flagTeam(7, 48, 20);
+            m.flagTeam(8, 16, 28);
+            m.flagTeam(11, 48, 28);
+            m.flagTeam(13, 22, 42);
+            m.flagTeam(14, 42, 42);
+            // Teams: 1 = Laranja (Bottom-Left), 2 = Ciano (Top-Right), 3 = Verde (Top-Left), 4 = Roxo (Bottom-Right)
+            // Team 1: Laranja (Bottom-Left)
+            m.placeTeam(Building.FORT, 4, 42, 1);
+            m.placeTeam(Building.FACT_ROBOT, 3, 37, 1);
+            m.placeTeam(Building.TURRET, 8, 40, 1);
+            // Team 2: Ciano (Top-Right)
+            m.placeTeam(Building.FORT, 57, 3, 2);
+            m.placeTeam(Building.FACT_VEH, 57, 8, 2);
+            m.placeTeam(Building.TURRET, 53, 5, 2);
+            // Team 3: Verde (Top-Left)
+            m.placeTeam(Building.FORT, 4, 3, 3);
+            m.placeTeam(Building.FACT_ROBOT, 8, 3, 3);
+            m.placeTeam(Building.TURRET, 6, 7, 3);
+            // Team 4: Roxo (Bottom-Right)
+            m.placeTeam(Building.FORT, 57, 42, 4);
+            m.placeTeam(Building.FACT_VEH, 53, 42, 4);
+            m.placeTeam(Building.TURRET, 55, 38, 4);
+            // Neutral vehicles and turrets
+            m.vehicle(TANQUE, 32, 12);
+            m.vehicle(JIPE, 12, 24);
+            m.vehicle(JIPE, 52, 24);
+            m.vehicle(TANQUE, 32, 36);
+        }),
+
+        // Nível 13 (index 12): Deserto Cruzado (4 batalhões nos 4 cantos)
+        new Level(12, "Deserto Cruzado", TerrainArt.DESERT, 64, 48, 4, 1.15f,
+            "Deserto aberto com quatro bases fortificadas e veículos abandonados.", null, null, null, null, m -> {
+            m.sectors(4, 4,
+                "Base Verde (N-O)", "Duna Norte", "Duna Nordeste", "Base Ciano (N-E)",
+                "Mesa Oeste", "Oásis Central", "Deserto Este", "Mesa Este",
+                "Deserto S-O", "Oásis Sul", "Deserto S-Centro", "Mesa Sul-Este",
+                "Base Laranja (S-O)", "Duna Sudoeste", "Duna Sudeste", "Base Roxo (S-E)");
+            m.dirtPatches(14, 131);
+            m.scatter(ROCK, 12, 1, 2.2f, 132);
+            m.blob(WATER, 32, 24, 3f, 2f);
+            m.flagTeam(1, 22, 6);
+            m.flagTeam(2, 42, 6);
+            m.flagTeam(4, 16, 20);
+            m.flagTeam(7, 48, 20);
+            m.flagTeam(8, 16, 28);
+            m.flagTeam(11, 48, 28);
+            m.flagTeam(13, 22, 42);
+            m.flagTeam(14, 42, 42);
+            // Team 1: Laranja (Bottom-Left)
+            m.placeTeam(Building.FORT, 4, 42, 1);
+            m.placeTeam(Building.FACT_VEH, 3, 37, 1);
+            m.placeTeam(Building.TURRET, 8, 40, 1);
+            // Team 2: Ciano (Top-Right)
+            m.placeTeam(Building.FORT, 57, 3, 2);
+            m.placeTeam(Building.FACT_ROBOT, 57, 8, 2);
+            m.placeTeam(Building.TURRET, 53, 5, 2);
+            // Team 3: Verde (Top-Left)
+            m.placeTeam(Building.FORT, 4, 3, 3);
+            m.placeTeam(Building.FACT_VEH, 8, 3, 3);
+            m.placeTeam(Building.TURRET, 6, 7, 3);
+            // Team 4: Roxo (Bottom-Right)
+            m.placeTeam(Building.FORT, 57, 42, 4);
+            m.placeTeam(Building.FACT_ROBOT, 53, 42, 4);
+            m.placeTeam(Building.TURRET, 55, 38, 4);
+            m.vehicle(TANQUE, 32, 16);
+            m.vehicle(TANQUE, 32, 32);
+            m.vehicle(JIPE, 20, 24);
+            m.vehicle(JIPE, 44, 24);
+        }),
+
+        // Nível 14 (index 13): Coliseu do Vulcão (4 batalhões nos 4 cantos)
+        new Level(13, "Coliseu do Vulcão", TerrainArt.VOLCANO, 64, 48, 4, 1.25f,
+            "A grande arena vulcânica a quatro bandos com rios de lava e pontes estreitas.", null, null, null, null, m -> {
+            m.sectors(4, 4,
+                "Base Verde (N-O)", "Fenda Norte", "Caldeira Norte", "Base Ciano (N-E)",
+                "Lava Oeste", "Cratera Central", "Lava Este", "Basalto Este",
+                "Basalto S-O", "Fumarola Sul", "Cinzas Sul", "Basalto S-E",
+                "Base Laranja (S-O)", "Fenda Sudoeste", "Caldeira Sudeste", "Base Roxo (S-E)");
+            m.dirtPatches(12, 141);
+            m.line(WATER, 16, 1, 16, 47, 1.5f);
+            m.line(WATER, 48, 1, 48, 47, 1.5f);
+            m.line(WATER, 1, 24, 63, 24, 1.5f);
+            m.bridge(15, 23, 17, 25);
+            m.bridge(47, 23, 49, 25);
+            m.bridge(31, 15, 33, 17);
+            m.bridge(31, 31, 33, 33);
+            m.flagTeam(1, 22, 6);
+            m.flagTeam(2, 42, 6);
+            m.flagTeam(4, 16, 20);
+            m.flagTeam(7, 48, 20);
+            m.flagTeam(8, 16, 28);
+            m.flagTeam(11, 48, 28);
+            m.flagTeam(13, 22, 42);
+            m.flagTeam(14, 42, 42);
+            // Team 1: Laranja (Bottom-Left)
+            m.placeTeam(Building.FORT, 4, 42, 1);
+            m.placeTeam(Building.FACT_ROBOT, 3, 37, 1);
+            m.placeTeam(Building.TURRET, 8, 40, 1);
+            // Team 2: Ciano (Top-Right)
+            m.placeTeam(Building.FORT, 57, 3, 2);
+            m.placeTeam(Building.FACT_ROBOT, 57, 8, 2);
+            m.placeTeam(Building.TURRET, 53, 5, 2);
+            // Team 3: Verde (Top-Left)
+            m.placeTeam(Building.FORT, 4, 3, 3);
+            m.placeTeam(Building.FACT_VEH, 8, 3, 3);
+            m.placeTeam(Building.TURRET, 6, 7, 3);
+            // Team 4: Roxo (Bottom-Right)
+            m.placeTeam(Building.FORT, 57, 42, 4);
+            m.placeTeam(Building.FACT_VEH, 53, 42, 4);
+            m.placeTeam(Building.TURRET, 55, 38, 4);
+            m.vehicle(TANQUE, 32, 24);
+            m.vehicle(TANQUE, 24, 12);
+            m.vehicle(TANQUE, 40, 36);
+        }),
     };
 
     World build(World w, int difficulty, boolean versus) {
         MapData m = new MapData(w);
         builder.build(m);
-        if (versus) m.finish(null, null, 1);
-        else m.finish(playerExtra, enemyExtra, difficulty);
+        if (teams == 4) {
+            m.finish4(playerExtra, enemyExtra, extra3, extra4, difficulty);
+        } else if (versus) {
+            m.finish(null, null, 1);
+        } else {
+            m.finish(playerExtra, enemyExtra, difficulty);
+        }
         return w;
     }
 }
