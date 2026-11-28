@@ -121,8 +121,13 @@ public final class World {
         Building b = new Building(kind, tx, ty);
         b.id = nextId++;
         b.team = team;
-        for (int y = ty; y < ty + b.th; y++)
-            for (int x = tx; x < tx + b.tw; x++) blocked[y * W + x] = true;
+        for (int y = ty; y < ty + b.th; y++) {
+            for (int x = tx; x < tx + b.tw; x++) {
+                if (x >= 0 && y >= 0 && x < W && y < H) {
+                    blocked[y * W + x] = true;
+                }
+            }
+        }
         buildings.add(b);
         if (kind == Building.FORT) forts[team] = b;
         return b;
