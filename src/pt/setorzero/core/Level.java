@@ -1,5 +1,6 @@
 package pt.setorzero.core;
 
+import static pt.setorzero.core.Building.FORT;
 import static pt.setorzero.core.Building.FACT_ROBOT;
 import static pt.setorzero.core.Building.FACT_VEH;
 import static pt.setorzero.core.Building.TURRET;
@@ -26,12 +27,12 @@ public final class Level {
     final UnitType[] playerExtra, enemyExtra, extra3, extra4;
     final Builder builder;
 
-    private Level(int idx, String name, int theme, int W, int H, float enemyProd, String brief,
+    Level(int idx, String name, int theme, int W, int H, float enemyProd, String brief,
                   UnitType[] playerExtra, UnitType[] enemyExtra, Builder builder) {
         this(idx, name, theme, W, H, 2, enemyProd, brief, playerExtra, enemyExtra, null, null, builder);
     }
 
-    private Level(int idx, String name, int theme, int W, int H, int teams, float enemyProd, String brief,
+    Level(int idx, String name, int theme, int W, int H, int teams, float enemyProd, String brief,
                   UnitType[] playerExtra, UnitType[] enemyExtra, UnitType[] extra3, UnitType[] extra4, Builder builder) {
         this.idx = idx; this.name = name; this.theme = theme; this.W = W; this.H = H; this.teams = teams;
         this.enemyProd = enemyProd; this.brief = brief; this.playerExtra = playerExtra; this.enemyExtra = enemyExtra;
@@ -228,159 +229,206 @@ public final class Level {
 
         // Nível 12 (index 11): Quatro Frentes (4 batalhões nos 4 cantos)
         new Level(11, "Quatro Frentes", TerrainArt.TEMPERATE, 64, 48, 4, 1.1f,
-            "Batalha a quatro bandos nos quatro cantos do mapa. O último forte de pé vence.", null, null, null, null, m -> {
+            "Dois rios cortam o vale. A ilha central esconde a fábrica de veículos.", null, null, null, null, m -> {
             m.sectors(4, 4,
-                "Base Verde (N-O)", "Planalto Norte", "Planalto Nordeste", "Base Ciano (N-E)",
-                "Setor Oeste", "Lago Central", "Centro Este", "Setor Este",
-                "Setor S-O", "Centro Sul", "Lago Sul", "Setor S-E",
-                "Base Laranja (S-O)", "Planalto Sudoeste", "Planalto Sudeste", "Base Roxo (S-E)");
-            m.dirtPatches(16, 121);
-            m.blob(WATER, 32f, 24f, 4f, 3f);
-            m.blob(TREE, 16f, 16f, 2f, 2f);
-            m.blob(TREE, 48f, 16f, 2f, 2f);
-            m.blob(TREE, 16f, 32f, 2f, 2f);
-            m.blob(TREE, 48f, 32f, 2f, 2f);
-            // Flags in sectors
-            m.flagTeam(0, 8, 6);
-            m.flagTeam(1, 24, 6);
-            m.flagTeam(2, 40, 6);
-            m.flagTeam(3, 55, 6);
-            m.flagTeam(4, 8, 18);
-            m.flagTeam(5, 24, 18);
-            m.flagTeam(6, 40, 18);
-            m.flagTeam(7, 55, 18);
-            m.flagTeam(8, 8, 30);
-            m.flagTeam(9, 24, 30);
-            m.flagTeam(10, 40, 30);
-            m.flagTeam(11, 55, 30);
-            m.flagTeam(12, 8, 41);
-            m.flagTeam(13, 24, 41);
-            m.flagTeam(14, 40, 41);
-            m.flagTeam(15, 55, 41);
-            // Teams: 1 = Laranja (Bottom-Left), 2 = Ciano (Top-Right), 3 = Verde (Top-Left), 4 = Roxo (Bottom-Right)
+                "Base Verde (N-O)", "Margem Norte", "Planalto Nordeste", "Base Ciano (N-E)",
+                "Bosque Ocidental", "Ilha do Moinho", "Ilha da Fortaleza", "Bosque Oriental",
+                "Trilho do Rio", "Ilha das Pontes", "Ilha do Vau", "Margem Oriental",
+                "Base Laranja (S-O)", "Planalto Sudoeste", "Margem Sul", "Base Roxo (S-E)");
+            m.dirtPatches(14, 121);
+            // River system
+            m.line(WATER, 1, 23.5f, 15, 23.5f, 2f);
+            m.line(WATER, 31.5f, 1, 31.5f, 11, 2f);
+            // Central moat around central island (sectors 5, 6, 9, 10)
+            m.rect(WATER, 15, 11, 16, 36);
+            // Bridges
+            m.bridge(30, 10, 33, 12);
+            m.bridge(15, 17, 16, 19);
+            m.bridge(6, 22, 8, 25);
+
+            m.blob(TREE, 10, 14, 1.8f, 1.5f);
+            m.blob(TREE, 53, 14, 1.8f, 1.5f);
+
+            // Flags
+            m.flagTeam(0, 10, 4); m.flagTeam(15, 53, 43);
+            m.flagTeam(1, 20, 8); m.flagTeam(14, 43, 39);
+            m.flagTeam(2, 43, 8); m.flagTeam(13, 20, 39);
+            m.flagTeam(3, 53, 4); m.flagTeam(12, 10, 43);
+            m.flagTeam(4, 11, 15); m.flagTeam(11, 52, 32);
+            m.flagTeam(5, 20, 19); m.flagTeam(10, 43, 28);
+            m.flagTeam(6, 43, 19); m.flagTeam(9, 20, 28);
+            m.flagTeam(7, 52, 15); m.flagTeam(8, 11, 32);
+
+            // Bases (Fort + Robot Factory + Turret)
             // Team 1: Laranja (Bottom-Left)
-            m.placeTeam(Building.FORT, 4, 42, 1);
-            m.placeTeam(Building.FACT_ROBOT, 3, 37, 1);
-            m.placeTeam(Building.TURRET, 8, 40, 1);
+            m.placeTeam(FORT, 4, 42, 1);
+            m.placeTeam(FACT_ROBOT, 3, 37, 1);
+            m.placeTeam(TURRET, 8, 40, 1);
             // Team 2: Ciano (Top-Right)
-            m.placeTeam(Building.FORT, 57, 3, 2);
-            m.placeTeam(Building.FACT_VEH, 57, 8, 2);
-            m.placeTeam(Building.TURRET, 53, 5, 2);
+            m.placeTeam(FORT, 57, 3, 2);
+            m.placeTeam(FACT_ROBOT, 58, 9, 2);
+            m.placeTeam(TURRET, 54, 6, 2);
             // Team 3: Verde (Top-Left)
-            m.placeTeam(Building.FORT, 4, 3, 3);
-            m.placeTeam(Building.FACT_ROBOT, 8, 3, 3);
-            m.placeTeam(Building.TURRET, 6, 7, 3);
+            m.placeTeam(FORT, 4, 3, 3);
+            m.placeTeam(FACT_ROBOT, 3, 8, 3);
+            m.placeTeam(TURRET, 8, 6, 3);
             // Team 4: Roxo (Bottom-Right)
-            m.placeTeam(Building.FORT, 57, 42, 4);
-            m.placeTeam(Building.FACT_VEH, 53, 42, 4);
-            m.placeTeam(Building.TURRET, 55, 38, 4);
-            // Neutral vehicles and turrets
-            m.vehicle(TANQUE, 32, 12);
-            m.vehicle(JIPE, 12, 24);
-            m.vehicle(JIPE, 52, 24);
-            m.vehicle(TANQUE, 32, 36);
+            m.placeTeam(FORT, 57, 42, 4);
+            m.placeTeam(FACT_ROBOT, 58, 38, 4);
+            m.placeTeam(TURRET, 54, 40, 4);
+
+            // Intermediate neutral factories
+            // Central Island: Vehicle factories
+            m.place(FACT_VEH, 24, 15, NEUTRAL);
+            m.place(TURRET, 37, 15, NEUTRAL);
+            // Flanks: Robot factories and turrets
+            m.place(FACT_ROBOT, 24, 4, NEUTRAL);
+            m.place(TURRET, 37, 4, NEUTRAL);
+            m.place(FACT_ROBOT, 6, 17, NEUTRAL);
+            m.place(TURRET, 55, 17, NEUTRAL);
+
+            // Neutral vehicles
+            m.vehicle(TANQUE, 28, 18);
+            m.vehicle(JIPE, 11, 8);
+            m.vehicle(JIPE, 52, 8);
         }),
 
         // Nível 13 (index 12): Deserto Cruzado (4 batalhões nos 4 cantos)
         new Level(12, "Deserto Cruzado", TerrainArt.DESERT, 64, 48, 4, 1.15f,
-            "Deserto aberto com quatro bases fortificadas e veículos abandonados.", null, null, null, null, m -> {
+            "Guerra mecanizada. As bases criam veículos: controlem os desfiladeiros.", null, null, null, null, m -> {
             m.sectors(4, 4,
-                "Base Verde (N-O)", "Duna Norte", "Duna Nordeste", "Base Ciano (N-E)",
-                "Mesa Oeste", "Oásis Central", "Deserto Este", "Mesa Este",
-                "Deserto S-O", "Oásis Sul", "Deserto S-Centro", "Mesa Sul-Este",
-                "Base Laranja (S-O)", "Duna Sudoeste", "Duna Sudeste", "Base Roxo (S-E)");
-            m.dirtPatches(14, 131);
-            m.scatter(ROCK, 12, 1, 2.2f, 132);
-            m.blob(WATER, 32, 24, 3f, 2f);
-            m.flagTeam(0, 8, 6);
-            m.flagTeam(1, 24, 6);
-            m.flagTeam(2, 40, 6);
-            m.flagTeam(3, 55, 6);
-            m.flagTeam(4, 8, 18);
-            m.flagTeam(5, 24, 18);
-            m.flagTeam(6, 40, 18);
-            m.flagTeam(7, 55, 18);
-            m.flagTeam(8, 8, 30);
-            m.flagTeam(9, 24, 30);
-            m.flagTeam(10, 40, 30);
-            m.flagTeam(11, 55, 30);
-            m.flagTeam(12, 8, 41);
-            m.flagTeam(13, 24, 41);
-            m.flagTeam(14, 40, 41);
-            m.flagTeam(15, 55, 41);
+                "Base Verde (N-O)", "Desfiladeiro Norte", "Ravina Nordeste", "Base Ciano (N-E)",
+                "Mesa Ocidental", "Oásis das Carruagens", "Posto Central", "Mesa Oriental",
+                "Garganta S-O", "Deserto Central", "Oásis do Sul", "Garganta S-E",
+                "Base Laranja (S-O)", "Ravina Sudoeste", "Desfiladeiro Sul", "Base Roxo (S-E)");
+
+            // Canyon rock formations
+            m.rect(ROCK, 15, 8, 16, 13);
+            m.rect(ROCK, 47, 8, 48, 13);
+            m.blob(ROCK, 24, 10, 2.5f, 1.2f);
+            m.blob(ROCK, 39, 10, 2.5f, 1.2f);
+
+            // Central oasis
+            m.blob(WATER, 32, 24, 2.8f, 1.8f);
+            m.blob(TREE, 29, 23, 0.9f, 0.9f);
+            m.blob(TREE, 35, 25, 0.9f, 0.9f);
+
+            m.dirtPatches(16, 131);
+            m.scatter(ROCK, 8, 1f, 1.8f, 132);
+
+            // Flags
+            m.flagTeam(0, 10, 4); m.flagTeam(15, 53, 43);
+            m.flagTeam(1, 20, 8); m.flagTeam(14, 43, 39);
+            m.flagTeam(2, 43, 8); m.flagTeam(13, 20, 39);
+            m.flagTeam(3, 53, 4); m.flagTeam(12, 10, 43);
+            m.flagTeam(4, 11, 15); m.flagTeam(11, 52, 32);
+            m.flagTeam(5, 20, 19); m.flagTeam(10, 43, 28);
+            m.flagTeam(6, 43, 19); m.flagTeam(9, 20, 28);
+            m.flagTeam(7, 52, 15); m.flagTeam(8, 11, 32);
+
+            // Bases (Fort + Vehicle Factory + Turret)
             // Team 1: Laranja (Bottom-Left)
-            m.placeTeam(Building.FORT, 4, 42, 1);
-            m.placeTeam(Building.FACT_VEH, 3, 37, 1);
-            m.placeTeam(Building.TURRET, 8, 40, 1);
+            m.placeTeam(FORT, 4, 42, 1);
+            m.placeTeam(FACT_VEH, 3, 37, 1);
+            m.placeTeam(TURRET, 8, 40, 1);
             // Team 2: Ciano (Top-Right)
-            m.placeTeam(Building.FORT, 57, 3, 2);
-            m.placeTeam(Building.FACT_ROBOT, 57, 8, 2);
-            m.placeTeam(Building.TURRET, 53, 5, 2);
+            m.placeTeam(FORT, 57, 3, 2);
+            m.placeTeam(FACT_VEH, 58, 9, 2);
+            m.placeTeam(TURRET, 54, 6, 2);
             // Team 3: Verde (Top-Left)
-            m.placeTeam(Building.FORT, 4, 3, 3);
-            m.placeTeam(Building.FACT_VEH, 8, 3, 3);
-            m.placeTeam(Building.TURRET, 6, 7, 3);
+            m.placeTeam(FORT, 4, 3, 3);
+            m.placeTeam(FACT_VEH, 3, 8, 3);
+            m.placeTeam(TURRET, 8, 6, 3);
             // Team 4: Roxo (Bottom-Right)
-            m.placeTeam(Building.FORT, 57, 42, 4);
-            m.placeTeam(Building.FACT_ROBOT, 53, 42, 4);
-            m.placeTeam(Building.TURRET, 55, 38, 4);
-            m.vehicle(TANQUE, 32, 16);
-            m.vehicle(TANQUE, 32, 32);
-            m.vehicle(JIPE, 20, 24);
-            m.vehicle(JIPE, 44, 24);
+            m.placeTeam(FORT, 57, 42, 4);
+            m.placeTeam(FACT_VEH, 58, 38, 4);
+            m.placeTeam(TURRET, 54, 40, 4);
+
+            // Intermediate neutral factories
+            // Flanks: Robot factories in canyons, turrets at vantage points
+            m.place(FACT_ROBOT, 24, 4, NEUTRAL);
+            m.place(TURRET, 37, 4, NEUTRAL);
+            m.place(FACT_ROBOT, 6, 17, NEUTRAL);
+            m.place(TURRET, 55, 17, NEUTRAL);
+
+            // Central Oasis: Forward Vehicle factory and turret
+            m.place(FACT_VEH, 24, 15, NEUTRAL);
+            m.place(TURRET, 37, 15, NEUTRAL);
+
+            // Neutral vehicles in canyons
+            m.vehicle(TANQUE, 31, 14);
+            m.vehicle(JIPE, 14, 20);
+            m.vehicle(JIPE, 20, 8);
         }),
 
         // Nível 14 (index 13): Coliseu do Vulcão (4 batalhões nos 4 cantos)
         new Level(13, "Coliseu do Vulcão", TerrainArt.VOLCANO, 64, 48, 4, 1.25f,
-            "A grande arena vulcânica a quatro bandos com rios de lava e pontes estreitas.", null, null, null, null, m -> {
+            "Lava divide os exércitos. O Coliseu central alberga fábricas fortificadas.", null, null, null, null, m -> {
             m.sectors(4, 4,
-                "Base Verde (N-O)", "Fenda Norte", "Caldeira Norte", "Base Ciano (N-E)",
-                "Lava Oeste", "Cratera Central", "Lava Este", "Basalto Este",
-                "Basalto S-O", "Fumarola Sul", "Cinzas Sul", "Basalto S-E",
-                "Base Laranja (S-O)", "Fenda Sudoeste", "Caldeira Sudeste", "Base Roxo (S-E)");
+                "Base Verde (N-O)", "Bastião da Lava Norte", "Caldeira Nordeste", "Base Ciano (N-E)",
+                "Fosso de Fogo Oeste", "Coliseu Noroeste", "Coliseu Nordeste", "Fosso de Fogo Este",
+                "Reduto de Basalto S-O", "Coliseu Sudoeste", "Coliseu Sudeste", "Reduto de Basalto S-E",
+                "Base Laranja (S-O)", "Caldeira Sudoeste", "Bastião da Lava Sul", "Base Roxo (S-E)");
+
+            // Lava trench system
+            m.line(WATER, 1, 23.5f, 15, 23.5f, 2f);
+            m.line(WATER, 31.5f, 1, 31.5f, 11, 2f);
+            m.rect(WATER, 15, 11, 16, 36);
+
+            // Basalt Bridges
+            m.bridge(30, 10, 33, 12);
+            m.bridge(15, 17, 16, 19);
+            m.bridge(6, 22, 8, 25);
+
+            // Volcanic formations
+            m.blob(ROCK, 24, 10, 1.8f, 1.5f);
+            m.blob(ROCK, 39, 10, 1.8f, 1.5f);
             m.dirtPatches(12, 141);
-            m.line(WATER, 16, 1, 16, 47, 1.5f);
-            m.line(WATER, 48, 1, 48, 47, 1.5f);
-            m.line(WATER, 1, 24, 63, 24, 1.5f);
-            m.bridge(15, 23, 17, 25);
-            m.bridge(47, 23, 49, 25);
-            m.bridge(31, 15, 33, 17);
-            m.bridge(31, 31, 33, 33);
-            m.flagTeam(0, 8, 6);
-            m.flagTeam(1, 24, 6);
-            m.flagTeam(2, 40, 6);
-            m.flagTeam(3, 55, 6);
-            m.flagTeam(4, 8, 18);
-            m.flagTeam(5, 24, 18);
-            m.flagTeam(6, 40, 18);
-            m.flagTeam(7, 55, 18);
-            m.flagTeam(8, 8, 30);
-            m.flagTeam(9, 24, 30);
-            m.flagTeam(10, 40, 30);
-            m.flagTeam(11, 55, 30);
-            m.flagTeam(12, 8, 41);
-            m.flagTeam(13, 24, 41);
-            m.flagTeam(14, 40, 41);
-            m.flagTeam(15, 55, 41);
+            m.scatter(ROCK, 8, 1f, 2f, 142);
+
+            // Flags
+            m.flagTeam(0, 10, 4); m.flagTeam(15, 53, 43);
+            m.flagTeam(1, 20, 8); m.flagTeam(14, 43, 39);
+            m.flagTeam(2, 43, 8); m.flagTeam(13, 20, 39);
+            m.flagTeam(3, 53, 4); m.flagTeam(12, 10, 43);
+            m.flagTeam(4, 11, 15); m.flagTeam(11, 52, 32);
+            m.flagTeam(5, 20, 19); m.flagTeam(10, 43, 28);
+            m.flagTeam(6, 43, 19); m.flagTeam(9, 20, 28);
+            m.flagTeam(7, 52, 15); m.flagTeam(8, 11, 32);
+
+            // Bases (Fort + Robot Factory + Turret)
             // Team 1: Laranja (Bottom-Left)
-            m.placeTeam(Building.FORT, 4, 42, 1);
-            m.placeTeam(Building.FACT_ROBOT, 3, 37, 1);
-            m.placeTeam(Building.TURRET, 8, 40, 1);
+            m.placeTeam(FORT, 4, 42, 1);
+            m.placeTeam(FACT_ROBOT, 3, 37, 1);
+            m.placeTeam(TURRET, 8, 40, 1);
             // Team 2: Ciano (Top-Right)
-            m.placeTeam(Building.FORT, 57, 3, 2);
-            m.placeTeam(Building.FACT_ROBOT, 57, 8, 2);
-            m.placeTeam(Building.TURRET, 53, 5, 2);
+            m.placeTeam(FORT, 57, 3, 2);
+            m.placeTeam(FACT_ROBOT, 58, 9, 2);
+            m.placeTeam(TURRET, 54, 6, 2);
             // Team 3: Verde (Top-Left)
-            m.placeTeam(Building.FORT, 4, 3, 3);
-            m.placeTeam(Building.FACT_VEH, 8, 3, 3);
-            m.placeTeam(Building.TURRET, 6, 7, 3);
+            m.placeTeam(FORT, 4, 3, 3);
+            m.placeTeam(FACT_ROBOT, 3, 8, 3);
+            m.placeTeam(TURRET, 8, 6, 3);
             // Team 4: Roxo (Bottom-Right)
-            m.placeTeam(Building.FORT, 57, 42, 4);
-            m.placeTeam(Building.FACT_VEH, 53, 42, 4);
-            m.placeTeam(Building.TURRET, 55, 38, 4);
-            m.vehicle(TANQUE, 32, 24);
-            m.vehicle(TANQUE, 24, 12);
-            m.vehicle(TANQUE, 40, 36);
+            m.placeTeam(FORT, 57, 42, 4);
+            m.placeTeam(FACT_ROBOT, 58, 38, 4);
+            m.placeTeam(TURRET, 54, 40, 4);
+
+            // Intermediate neutral factories
+            // Central Coliseum: Dual factories (Vehicle + Robot)
+            m.place(FACT_VEH, 24, 15, NEUTRAL);
+            m.place(FACT_ROBOT, 37, 15, NEUTRAL);
+
+            // Outer Perimeter: Vehicle factory, robot factory, and bastion turrets
+            m.place(TURRET, 24, 4, NEUTRAL);
+            m.place(FACT_VEH, 37, 4, NEUTRAL);
+            m.place(FACT_ROBOT, 6, 17, NEUTRAL);
+            m.place(TURRET, 55, 17, NEUTRAL);
+
+            // Vehicles
+            m.vehicle(TANQUE, 31, 20);
+            m.vehicle(JIPE, 14, 9);
+            m.vehicle(JIPE, 49, 9);
         }),
     };
 

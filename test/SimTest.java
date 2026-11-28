@@ -83,6 +83,12 @@ public final class SimTest {
             for (Building b : w.buildings) if (b.kind == Building.FORT) forts++;
             int expectedForts = L.teams == 4 ? 4 : 2;
             check(forts == expectedForts, n + ": " + (expectedForts == 4 ? "quatro fortes" : "dois fortes"));
+            if (L.teams == 4) {
+                int neutralFacts = 0;
+                for (Building b : w.buildings)
+                    if (b.isFactory() && b.sector != null && b.sector.owner == World.NEUTRAL) neutralFacts++;
+                check(neutralFacts >= 4, n + ": fábricas nos setores intermédios (" + neutralFacts + " fábricas)");
+            }
             check(bad == 0, n + ": tudo acessível e sem sobreposições");
             int mism = 0;
             for (int y = 0; y < w.H; y++)
