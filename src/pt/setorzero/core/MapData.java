@@ -206,8 +206,8 @@ public final class MapData {
         for (int team = 1; team <= 4; team++) {
             Building f = w.forts[team];
             if (f == null) continue;
-            float cx = f.x + (f.x < W * World.TILE / 2 ? 3.5f : -3.5f) * World.TILE;
-            float cy = f.y + (f.y < H * World.TILE / 2 ? 3.5f : -3.5f) * World.TILE;
+            float cx = f.x + (f.x < W * World.TILE / 2 ? 6.0f : -6.0f) * World.TILE;
+            float cy = f.y + (f.y < H * World.TILE / 2 ? 6.0f : -6.0f) * World.TILE;
             spawn(team, start, cx, cy);
             spawn(team, extras[team], cx, cy);
             if (difficulty >= 2) spawn(team, new UnitType[]{UnitType.BATEDOR, UnitType.BATEDOR}, cx, cy);

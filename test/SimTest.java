@@ -76,8 +76,15 @@ public final class SimTest {
                     if (o != b && b.tx < o.tx + o.tw && o.tx < b.tx + b.tw && b.ty < o.ty + o.th && o.ty < b.ty + b.th) { bad++; System.out.println("  edifícios sobrepostos em " + b.sector.name); }
                 if (b.sector == null || !b.sector.contains(b.x, b.y)) { bad++; System.out.println("  edifício fora do setor"); }
             }
-            for (Unit u : w.units)
+            for (Unit u : w.units) {
                 if (!(at(w, seen, u.x, u.y) && w.freeCircle(u.x, u.y, u.radius * 0.9f))) { bad++; System.out.println("  unidade inicial presa: " + u.type.name); }
+                for (Building b : w.buildings) {
+                    if (u.x >= b.tx * World.TILE && u.x <= (b.tx + b.tw) * World.TILE &&
+                        u.y >= b.ty * World.TILE && u.y <= (b.ty + b.th) * World.TILE) {
+                        bad++; System.out.println("  unidade em cima do edifício " + b.title() + " em " + b.sector.name);
+                    }
+                }
+            }
             check(w.sectors[w.sectors.length - (w.W / 16)].owner == World.PLAYER && w.sectors[w.W / 16 - 1].owner == World.ENEMY, n + ": bases nos cantos");
             int forts = 0;
             for (Building b : w.buildings) if (b.kind == Building.FORT) forts++;
