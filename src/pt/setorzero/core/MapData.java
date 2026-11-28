@@ -21,10 +21,15 @@ public final class MapData {
 
     static int mirrorTeam(int team) { return team == 0 ? 0 : 3 - team; }
 
+    boolean isBuilding(int x, int y) {
+        for (Building b : w.buildings) if (x >= b.tx && x < b.tx + b.tw && y >= b.ty && y < b.ty + b.th) return true;
+        return false;
+    }
+
     private void setRaw(int x, int y, int code) {
         int i = y * W + x;
         w.terrain[i] = (byte) code;
-        w.blocked[i] = code == World.ROCK || code == World.WATER || code == World.TREE;
+        w.blocked[i] = isBuilding(x, y) || code == World.ROCK || code == World.WATER || code == World.TREE;
     }
 
     void set(int x, int y, int code, boolean onlyGround) {
@@ -125,9 +130,21 @@ public final class MapData {
         for (int y = y0; y <= y1; y++)
             for (int x = x0; x <= x1; x++) {
                 if (x <= 0 || y <= 0 || x >= W - 1 || y >= H - 1) continue;
+                if (isBuilding(x, y) || isBuilding(W - 1 - x, H - 1 - y)) continue;
                 int c = w.tileAt(x, y);
                 int to = c == World.BRIDGE ? World.BRIDGE : (c == World.DIRT || code == World.DIRT) ? World.DIRT : World.GRASS;
                 setM(x, y, to, false);
+            }
+    }
+
+    void clearOne(int x0, int y0, int x1, int y1, int code) {
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++) {
+                if (x <= 0 || y <= 0 || x >= W - 1 || y >= H - 1) continue;
+                if (isBuilding(x, y)) continue;
+                int c = w.tileAt(x, y);
+                int to = c == World.BRIDGE ? World.BRIDGE : (c == World.DIRT || code == World.DIRT) ? World.DIRT : World.GRASS;
+                set(x, y, to, false);
             }
     }
 
@@ -160,9 +177,8 @@ public final class MapData {
     /** Edifício só de um lado (para níveis desequilibrados de propósito). */
     MapData placeOne(int kind, int tx, int ty, int team) {
         int tw = tw(kind), th = th(kind);
-        for (int y = ty - 1; y <= ty + th; y++)
-            for (int x = tx - 1; x <= tx + tw; x++)
-                if (x > 0 && y > 0 && x < W - 1 && y < H - 1 && w.tileAt(x, y) != World.BRIDGE) setRaw(x, y, World.GRASS);
+        clearOne(tx - 1, ty - 1, tx + tw, ty + th + (kind == Building.TURRET ? 0 : 1), World.GRASS);
+        if (kind != Building.TURRET) clearOne(tx, ty + th, tx + tw - 1, ty + th + 1, World.DIRT);
         Building b = w.addBuilding(kind, tx, ty, team);
         b.doorUp = ty > H / 2;
         return this;
@@ -170,8 +186,8 @@ public final class MapData {
 
     MapData placeTeam(int kind, int tx, int ty, int team) {
         int tw = tw(kind), th = th(kind);
-        clear(tx - 1, ty - 1, tx + tw, ty + th + (kind == Building.TURRET ? 0 : 1), World.GRASS);
-        if (kind != Building.TURRET) clear(tx, ty + th, tx + tw - 1, ty + th + 1, World.DIRT);
+        clearOne(tx - 1, ty - 1, tx + tw, ty + th + (kind == Building.TURRET ? 0 : 1), World.GRASS);
+        if (kind != Building.TURRET) clearOne(tx, ty + th, tx + tw - 1, ty + th + 1, World.DIRT);
         Building b = w.addBuilding(kind, tx, ty, team);
         b.doorUp = ty > H / 2;
         if (kind == Building.FORT) {
@@ -184,8 +200,20 @@ public final class MapData {
         Sector s = w.sectors[sector];
         s.fx = (tx + 0.5f) * World.TILE;
         s.fy = (ty + 0.5f) * World.TILE;
-        clear(tx - 1, ty - 1, tx + 1, ty + 1, World.DIRT);
+        clearOne(tx - 1, ty - 1, tx + 1, ty + 1, World.DIRT);
         return this;
+    }
+
+    void blockBuildings() {
+        for (Building b : w.buildings) {
+            for (int y = b.ty; y < b.ty + b.th; y++) {
+                for (int x = b.tx; x < b.tx + b.tw; x++) {
+                    if (x >= 0 && y >= 0 && x < W && y < H) {
+                        w.blocked[y * W + x] = true;
+                    }
+                }
+            }
+        }
     }
 
     void finish4(UnitType[] extra1, UnitType[] extra2, UnitType[] extra3, UnitType[] extra4, int difficulty) {
@@ -200,6 +228,7 @@ public final class MapData {
         for (Building b : w.buildings) if (b.team != World.NEUTRAL && b.sector != null && b.sector.owner == World.NEUTRAL) b.team = World.NEUTRAL;
         for (Building b : w.buildings) if (b.sector != null && b.sector.owner != World.NEUTRAL && b.kind != Building.FORT) b.team = b.sector.owner;
         connect();
+        blockBuildings();
 
         UnitType[] start = {UnitType.BATEDOR, UnitType.BATEDOR, UnitType.ATIRADOR, UnitType.BAZUCA, UnitType.JIPE};
         UnitType[][] extras = {null, extra1, extra2, extra3, extra4};
@@ -253,6 +282,7 @@ public final class MapData {
         for (Building b : w.buildings) if (b.team != World.NEUTRAL && b.sector.owner == World.NEUTRAL) b.team = World.NEUTRAL;
         for (Building b : w.buildings) if (b.sector.owner != World.NEUTRAL && b.kind != Building.FORT) b.team = b.sector.owner;
         connect();
+        blockBuildings();
 
         UnitType[] start = {UnitType.BATEDOR, UnitType.BATEDOR, UnitType.BATEDOR, UnitType.ATIRADOR, UnitType.BAZUCA, UnitType.JIPE};
         for (int team = 1; team <= 2; team++) {
@@ -322,11 +352,6 @@ public final class MapData {
                     else if (c == World.ROCK || c == World.TREE) setRaw(ax, ay, World.DIRT);
                 }
         }
-    }
-
-    private boolean isBuilding(int x, int y) {
-        for (Building b : w.buildings) if (x >= b.tx && x < b.tx + b.tw && y >= b.ty && y < b.ty + b.th) return true;
-        return false;
     }
 
     boolean[] reach() {

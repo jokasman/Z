@@ -62,6 +62,15 @@ public final class World {
         terrain = new byte[W * H];
         blocked = new boolean[W * H];
         level.build(this, difficulty, versus);
+        for (Building b : buildings) {
+            for (int y = b.ty; y < b.ty + b.th; y++) {
+                for (int x = b.tx; x < b.tx + b.tw; x++) {
+                    if (x >= 0 && y >= 0 && x < W && y < H) {
+                        blocked[y * W + x] = true;
+                    }
+                }
+            }
+        }
         pf = new PathFinder(this);
     }
 

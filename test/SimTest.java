@@ -19,6 +19,7 @@ public final class SimTest {
         production();
         boarding();
         combat();
+        buildingCollision();
         sounds();
         fonts();
         matches();
@@ -178,6 +179,27 @@ public final class SimTest {
         for (int i = 0; i < 3; i++) w2.addUnit(UnitType.BAZUCA, World.ENEMY, x + 60, y - 40 + i * 30);
         for (int i = 0; i < 30 * 60; i++) w2.update(Game.STEP);
         check(!t2.alive, "3 bazucas destroem um tanque");
+    }
+
+    static void buildingCollision() {
+        World w = new World(1, 1, Level.ALL[11]);
+        Building fort = w.forts[World.PLAYER];
+        Unit u = null;
+        for (Unit o : w.units) if (o.team == World.PLAYER && o.alive) { u = o; break; }
+        ArrayList<Unit> list = new ArrayList<>();
+        list.add(u);
+        w.orderMove(list, fort.x, fort.y, false);
+        boolean entered = false;
+        for (int i = 0; i < 30 * 15; i++) {
+            w.update(Game.STEP);
+            int utx = (int) (u.x / World.TILE);
+            int uty = (int) (u.y / World.TILE);
+            if (utx >= fort.tx && utx < fort.tx + fort.tw && uty >= fort.ty && uty < fort.ty + fort.th) {
+                entered = true;
+                break;
+            }
+        }
+        check(!entered, "nível 12: unidade nunca entra nos tiles do forte");
     }
 
     static void sounds() {
