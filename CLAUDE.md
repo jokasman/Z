@@ -19,7 +19,7 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
 | Ficheiro | Linhas | O que faz |
 |---|---|---|
 | `core/World.java` | ~840 | Estado e simulação da partida: terreno, setores, edifícios, unidades, tiros, efeitos. `update(dt)` = passo fixo. Movimento, combate, captura, produção, vitória. Constantes `TILE=32`, terrenos, equipas, `UNIT_CAP=32`. |
-| `core/Level.java` | ~320 | Os 14 níveis (`Level.ALL`). Cada nível tem um `Builder` (lambda sobre `MapData`). `fourCorners()` = disposição comum dos níveis de 4 equipas. |
+| `core/Level.java` | ~320 | Os 14 níveis (`Level.ALL`). Cada nível tem um `Builder` (lambda sobre `MapData`). Ajudantes dos níveis de 4 equipas: `corners()` (bases nos cantos), `pairFlags()`, `rect4/blob4/line4` (simetria em X e Y). |
 | `core/MapData.java` | ~400 | Ferramentas para construir mapas. **Por omissão tudo é espelhado por rotação de 180°** (`setM`, `place`, `flag`, `vehicle`). `finish()` (2 equipas) / `finish4()` (4 equipas) ligam edifícios a setores, abrem caminhos (`connect`/`carve`) e põem as tropas iniciais. |
 | `core/Game.java` | ~1320 | Ecrãs (estados `TITLE`, `PLAY`, `PAUSE`, `END`, `LEVELS`, `NETMENU`, ...), câmara, toque, HUD, painéis, mensagens, botões (`B_*`), progresso (estrelas). Implementa `World.Listener`. |
 | `core/Ai.java` | ~190 | Adversário: produção conforme o exército inimigo, defesa, ocupar veículos, capturar bandeiras, ataque ao forte. Dificuldade muda `think`, `assault` e `prodMult`. |
@@ -68,7 +68,11 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
    `scatter`, `dirtPatches`, `bridge`) → `m.flag(...)` / `m.centerFlag(...)` → `m.homes()` →
    `m.place(...)` → `m.vehicle(...)`. Tudo isto é espelhado: só descreves metade do mapa.
    `placeOne` põe um edifício só de um lado (níveis desequilibrados de propósito).
-3. Para 4 equipas usa `placeTeam`/`flagTeam` (sem espelho) ou simplesmente `Level.fourCorners(m, fabricaBase, fabricaMeio)`.
+3. Para 4 equipas: `m.sectors(4, 4, ...)` → terreno (`rect4`/`blob4`/`line4` para simetria nos 4 cantos, ou
+   `m.rect`/`m.line` para cata-ventos só com rotação) → `Level.corners(m, fabricaBase)` → `Level.pairFlags(m, ...)`
+   para os setores 1, 2, 4, 5, 6 e 7 (os opostos são espelhados) → `m.place(...)` neutros (pelo menos 4 fábricas
+   nos setores do meio; o teste exige) → `m.vehicle(...)`. Os edifícios das bases ocupam x≤12, y≤11 em cada canto.
+   Mantém bandeiras a ≥2 quadrículas de água/rocha: `flagTeam` limpa 3×3 à volta e apagaria canais ou paredes.
 4. Mapas de 4×4 setores devem ter 64×48 (setores de 16×12) e os de 3×3 48×36 — `homes()` e os testes assumem
    setores de 16 de largura.
 5. O `brief` tem de caber no ecrã (`PixelFont.width(brief) < 470`) e usar só carateres da `PixelFont`.
@@ -122,9 +126,11 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
 ## Estado atual e problemas conhecidos (verificado em 2026-11-29)
 
 - Todos os testes passam (`SimTest` e `NetTest`: ALL PASS).
-- Níveis 12–14 (4 equipas) usam a mesma disposição (`Level.fourCorners`) e **ainda não têm terreno próprio**
-  (só manchas de terra); os nomes ("Labirinto", "Pontes", "Espelhos") prometem obstáculos que não existem.
-  Ao acrescentá-los, mantém a simetria e corre o `SimTest`.
+- Níveis 12–14 (4 equipas) partilham só as bases (`Level.corners`); o terreno é próprio:
+  12 Labirinto Subterrâneo = túneis e câmara central murada com 4 portões em cata-vento (2 fábricas e um canhão
+  dentro); 13 Fortaleza Aérea = canais em cruz, 4 plataformas ligadas por pontes e praça central com uma ponte
+  por base; 14 Labirinto de Espelhos = losango central de paredes diagonais aberto a meio de cada lado e funis
+  diagonais à saída das bases.
 - Níveis de 4 equipas no modo **2 jogadores**: `Level.build` ignora `versus` quando `teams == 4`, e no jogo em rede
   não há IA para as equipas 3 e 4 (ficam paradas). `Game.them()` assume 2 equipas.
 - `World.capture` só tem cor de anel para laranja/ciano (as equipas 3 e 4 aparecem a ciano no efeito).

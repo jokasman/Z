@@ -55,9 +55,9 @@ São 14 níveis, todos disponíveis desde o início, com três dificuldades. Cad
 | 9 | Mar de Areia | Deserto | Mapa grande, inimigo com fábrica extra |
 | 10 | Fortaleza Gelada | Neve | Base inimiga cheia de canhões |
 | 11 | Coração do Vulcão | Vulcão | Batalha final, inimigo reforçado |
-| 12 | Labirinto Subterrâneo | Neve | 4 exércitos, um em cada canto |
-| 13 | Fortaleza Aérea | Cidade | 4 exércitos, todos com jipe e atirador extra |
-| 14 | Labirinto de Espelhos | Deserto | 4 exércitos, todos com batedor e bazuca extra |
+| 12 | Labirinto Subterrâneo | Neve | 4 exércitos; túneis e uma câmara central murada com 4 portões |
+| 13 | Fortaleza Aérea | Cidade | 4 exércitos; plataformas separadas por canais, uma ponte por base para a praça |
+| 14 | Labirinto de Espelhos | Deserto | 4 exércitos; paredes em diagonal e um losango central |
 
 O adversário controlado pelo computador escolhe o que produz conforme o teu exército, defende as fábricas, ocupa veículos abandonados, disputa as bandeiras e ataca o forte quando junta tropas suficientes.
 

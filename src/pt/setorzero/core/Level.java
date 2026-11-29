@@ -227,54 +227,94 @@ public final class Level {
             m.vehicle(TANQUE, 31, 8).vehicle(JIPE, 12, 11).vehicle(TANQUE, 44, 12);
         }),
 
-        // Nível 12 (index 11): Labirinto Subterrâneo
+        // Nível 12 (index 11): Labirinto Subterrâneo — túneis e uma câmara central fechada com 4 portões
         new Level(11, "Labirinto Subterrâneo", TerrainArt.SNOW, 64, 48, 4, 1.1f,
-            "Túneis estreitos conectam cavernas. Controle os pontos estratégicos.",
+            "Túneis de rocha. A câmara central tem duas fábricas e só se entra pelos portões.",
             null, null, null, null, m -> {
             m.sectors(4, 4,
                 "Base Verde (N-O)", "Túnel Norte", "Caverna Nordeste", "Base Ciano (N-E)",
-                "Corredor Oeste", "Câmara Central", "Corredor Este", "Túnel Leste",
-                "Galeria Sul", "Abismo Profundo", "Salão Subterrâneo", "Galeria Leste",
+                "Corredor Oeste", "Câmara Oeste", "Câmara Norte", "Túnel Leste",
+                "Galeria Sul", "Câmara Sul", "Câmara Este", "Galeria Leste",
                 "Base Laranja (S-O)", "Túnel Sul", "Caverna Sudoeste", "Base Roxo (S-E)");
-            m.dirtPatches(8, 121);
-            fourCorners(m, FACT_ROBOT, FACT_VEH);
+            m.dirtPatches(10, 121);
+            // paredes por baixo/cima das bases: só se sai para o lado do centro
+            rect4(m, ROCK, 2, 14, 12, 15);
+            // paredes entre as bases e os túneis do norte/sul
+            rect4(m, ROCK, 18, 1, 19, 8);
+            // pilares de rocha nos túneis
+            blob4(m, ROCK, 15.5f, 21.5f, 1.4f, 1.6f);
+            blob4(m, ROCK, 26f, 9f, 1.6f, 1.2f);
+            // câmara central: muralha com um portão de cada lado, em cata-vento
+            m.rect(ROCK, 22, 16, 25, 17).rect(ROCK, 28, 16, 41, 17);
+            m.rect(ROCK, 22, 18, 23, 25).rect(ROCK, 22, 28, 23, 29);
+            corners(m, FACT_ROBOT);
+            pairFlags(m, new int[][]{{1, 24, 6}, {2, 39, 6}, {4, 8, 19}, {7, 55, 19}, {5, 29, 19}, {6, 38, 23}});
+            m.place(FACT_VEH, 25, 20, NEUTRAL).place(FACT_ROBOT, 35, 19, NEUTRAL).place(TURRET, 30, 22, NEUTRAL);
+            m.vehicle(TANQUE, 31, 10).vehicle(JIPE, 9, 23);
         }),
 
-        // Nível 13 (index 12): Fortaleza Aérea
+        // Nível 13 (index 12): Fortaleza Aérea — quatro plataformas e uma praça central, separadas por canais
         new Level(12, "Fortaleza Aérea", TerrainArt.CITY, 64, 48, 4, 1.15f,
-            "Plataformas elevadas conectadas por pontes. Controle as alturas.",
+            "Canais separam as plataformas. Cada base tem uma só ponte para a praça central.",
             u(JIPE, ATIRADOR), u(JIPE, ATIRADOR), u(JIPE, ATIRADOR), u(JIPE, ATIRADOR), m -> {
             m.sectors(4, 4,
                 "Base Verde (N-O)", "Plataforma Norte", "Torre Nordeste", "Base Ciano (N-E)",
-                "Ponte Oeste", "Centro Comercial", "Ponte Central", "Ponte Leste",
-                "Elevador Sul", "Plaza Elevada", "Skywalk Sul", "Skybridge Leste",
+                "Ponte Oeste", "Praça Oeste", "Praça Norte", "Ponte Leste",
+                "Elevador Sul", "Praça Sul", "Praça Este", "Passadiço Leste",
                 "Base Laranja (S-O)", "Torre Sudoeste", "Plataforma Sul", "Base Roxo (S-E)");
-            m.dirtPatches(8, 131);
-            fourCorners(m, FACT_VEH, FACT_ROBOT);
+            m.dirtPatches(10, 131);
+            // canais em cruz que separam as quatro plataformas
+            m.rect(WATER, 1, 22, 23, 25).rect(WATER, 30, 1, 33, 15);
+            // canal à volta da praça central
+            m.rect(WATER, 24, 16, 39, 17).rect(WATER, 24, 18, 25, 29);
+            // pontes entre plataformas (uma em cada braço da cruz)
+            m.bridge(8, 22, 9, 25).bridge(30, 8, 33, 9);
+            // uma ponte para a praça por plataforma (cata-vento)
+            m.bridge(35, 16, 36, 17).bridge(24, 19, 25, 20);
+            // prédios em ruínas
+            blob4(m, ROCK, 20f, 6f, 1.6f, 1.2f);
+            blob4(m, ROCK, 14f, 18f, 1.2f, 1.2f);
+            corners(m, FACT_VEH);
+            pairFlags(m, new int[][]{{1, 22, 10}, {2, 40, 5}, {4, 7, 17}, {7, 55, 16}, {5, 30, 23}, {6, 36, 23}});
+            m.place(FACT_ROBOT, 27, 20, NEUTRAL).place(FACT_ROBOT, 33, 19, NEUTRAL);
+            m.place(TURRET, 11, 19, NEUTRAL).place(TURRET, 26, 9, NEUTRAL);
+            m.vehicle(JIPE, 20, 13).vehicle(TANQUE, 44, 12);
         }),
 
-        // Nível 14 (index 13): Labirinto de Espelhos
+        // Nível 14 (index 13): Labirinto de Espelhos — losango central com 4 entradas e funis diagonais
         new Level(13, "Labirinto de Espelhos", TerrainArt.DESERT, 64, 48, 4, 1.25f,
-            "Espelhos ilusórios criam múltiplos caminhos. Encontre o verdadeiro caminho.",
+            "Paredes em diagonal desviam os ataques. O losango central abre ao meio de cada lado.",
             u(BATEDOR, BAZUCA), u(BATEDOR, BAZUCA), u(BATEDOR, BAZUCA), u(BATEDOR, BAZUCA), m -> {
             m.sectors(4, 4,
                 "Base Verde (N-O)", "Espelho Norte", "Reflexo Nordeste", "Base Ciano (N-E)",
                 "Câmara Oeste", "Sala dos Espelhos", "Câmara Central", "Câmara Leste",
                 "Reflexo Sul", "Labirinto Oeste", "Centro Ilusório", "Labirinto Leste",
                 "Base Laranja (S-O)", "Espelho Sul", "Reflexo Sudoeste", "Base Roxo (S-E)");
-            m.dirtPatches(8, 141);
-            fourCorners(m, FACT_ROBOT, FACT_VEH);
+            m.dirtPatches(14, 141);
+            // losango central: paredes em diagonal com uma abertura no meio de cada lado
+            m.line(ROCK, 20, 24, 24.2f, 21.2f, 1.8f).line(ROCK, 27.8f, 18.8f, 32, 16, 1.8f);
+            m.line(ROCK, 32, 16, 36.2f, 18.8f, 1.8f).line(ROCK, 39.8f, 21.2f, 44, 24, 1.8f);
+            // funis diagonais à saída das bases
+            line4(m, ROCK, 18, 3, 24, 12, 1.8f);
+            line4(m, ROCK, 4, 27, 12, 31, 1.6f);
+            // espelhos soltos
+            blob4(m, ROCK, 14f, 20f, 1f, 1.5f);
+            blob4(m, ROCK, 31.5f, 7f, 1.2f, 1f);
+            corners(m, FACT_ROBOT);
+            pairFlags(m, new int[][]{{1, 25, 5}, {2, 39, 5}, {4, 9, 17}, {7, 54, 17}, {5, 27, 23}, {6, 35, 21}});
+            m.place(FACT_VEH, 29, 21, NEUTRAL).place(FACT_ROBOT, 6, 20, NEUTRAL);
+            m.vehicle(JIPE, 31, 11).vehicle(TANQUE, 4, 24);
         }),
     };
 
+    // ---------------------------------------------------------------- ajudantes dos níveis de 4 equipas
+
     /**
-     * Disposição comum aos níveis de 4 equipas (64×48, setores 4×4 de 16×12 quadrículas):
-     * uma base em cada canto (forte, fábrica baseFact e canhão), simétrica em X, em Y e por rotação
-     * de 180°; bandeiras perto do centro de cada setor; fábricas e canhões neutros no meio.
+     * Bases dos níveis de 4 equipas (64×48, setores 4×4 de 16×12 quadrículas): forte, fábrica baseFact e canhão
+     * em cada canto, simétricos em X e em Y, e a bandeira de cada base.
      * Equipas: 1 laranja S-O (setor 12), 2 ciano N-E (setor 3), 3 verde N-O (setor 0), 4 roxo S-E (setor 15).
      */
-    static void fourCorners(MapData m, int baseFact, int midFact) {
-        int W = m.W, H = m.H;
+    static void corners(MapData m, int baseFact) {
         int[][] corners = {{1, 0, 1}, {2, 1, 0}, {3, 0, 0}, {4, 1, 1}}; // equipa, direita?, em baixo?
         for (int[] c : corners) {
             boolean right = c[1] == 1, bottom = c[2] == 1;
@@ -282,22 +322,7 @@ public final class Level {
             placeCorner(m, baseFact, 10, 8, right, bottom, c[0]);
             placeCorner(m, TURRET, 4, 10, right, bottom, c[0]);
         }
-        // bandeiras: centro aproximado de cada setor (as das bases ficam longe dos edifícios)
-        for (int r = 0; r < 4; r++)
-            for (int col = 0; col < 4; col++) {
-                int i = r * 4 + col;
-                boolean corner = (r == 0 || r == 3) && (col == 0 || col == 3);
-                int fx = corner ? 12 : 8, fy = corner ? 4 : 6;
-                int x = col < 2 ? col * 16 + fx : W - 1 - ((3 - col) * 16 + fx);
-                int y = r < 2 ? r * 12 + fy : H - 1 - ((3 - r) * 12 + fy);
-                m.flagTeam(i, x, y);
-            }
-        // neutros no meio (place() já põe o espelho)
-        m.place(midFact, 16, 26, NEUTRAL);
-        m.place(TURRET, 12, 14, NEUTRAL);
-        m.place(FACT_ROBOT, 34, 30, NEUTRAL);
-        m.vehicle(TANQUE, 22, 16);
-        m.vehicle(JIPE, 41, 16);
+        pairFlags(m, new int[][]{{0, 12, 4}, {3, 51, 4}});
     }
 
     /** Edifício de canto: (tx, ty) é a posição no canto superior esquerdo; os outros cantos são espelhos. */
@@ -305,6 +330,28 @@ public final class Level {
         int x = right ? m.W - tx - MapData.tw(kind) : tx;
         int y = bottom ? m.H - ty - MapData.th(kind) : ty;
         m.placeTeam(kind, x, y, team);
+    }
+
+    /** Bandeiras {setor, x, y}; cada uma é espelhada (rotação de 180°) no setor oposto. */
+    static void pairFlags(MapData m, int[][] flags) {
+        int n = m.w.sectors.length;
+        for (int[] f : flags) {
+            m.flagTeam(f[0], f[1], f[2]);
+            m.flagTeam(n - 1 - f[0], m.W - 1 - f[1], m.H - 1 - f[2]);
+        }
+    }
+
+    /** Retângulo com simetria em X e em Y (o espelho horizontal, mais a rotação de 180° de MapData). */
+    static void rect4(MapData m, int code, int x0, int y0, int x1, int y1) {
+        m.rect(code, x0, y0, x1, y1).rect(code, m.W - 1 - x1, y0, m.W - 1 - x0, y1);
+    }
+
+    static void blob4(MapData m, int code, float cx, float cy, float rx, float ry) {
+        m.blob(code, cx, cy, rx, ry).blob(code, m.W - cx, cy, rx, ry);
+    }
+
+    static void line4(MapData m, int code, float x0, float y0, float x1, float y1, float width) {
+        m.line(code, x0, y0, x1, y1, width).line(code, m.W - x0, y0, m.W - x1, y1, width);
     }
 
     World build(World w, int difficulty, boolean versus) {
