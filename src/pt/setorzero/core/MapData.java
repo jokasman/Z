@@ -307,23 +307,37 @@ public final class MapData {
 
     /** Abre caminho (terra ou ponte) até tudo o que tem de ser alcançável a partir da base do jogador. */
     void connect() {
-        for (int pass = 0; pass < 40; pass++) {
+        // Para níveis de 4 equipes, tenta conectar todos os setores e edifícios
+        for (int pass = 0; pass < 100; pass++) {
             boolean[] seen = reach();
             int[] target = null;
+            
+            // Primeiro tenta conectar setores
             for (Sector s : w.sectors) {
                 int tx = (int) (s.fx / World.TILE), ty = (int) (s.fy / World.TILE);
-                if (!seen[ty * W + tx]) { target = new int[]{tx, ty}; break; }
+                if (!seen[ty * W + tx]) { 
+                    target = new int[]{tx, ty}; 
+                    break; 
+                }
             }
+            
+            // Se todos os setores estão conectados, tenta conectar edifícios
             if (target == null) {
                 for (Building b : w.buildings) {
                     int tx = (int) (b.isFactory() ? b.doorX() : b.x) / (int) World.TILE;
                     int ty = (int) (b.isFactory() ? b.doorY() : b.y + b.th * World.TILE / 2 + World.TILE / 2) / (int) World.TILE;
                     if (!b.isFactory()) ty = Math.min(H - 2, ty);
-                    if (!w.blockedTile(tx, ty) && !seen[ty * W + tx]) { target = new int[]{tx, ty}; break; }
+                    if (!w.blockedTile(tx, ty) && !seen[ty * W + tx]) { 
+                        target = new int[]{tx, ty}; 
+                        break; 
+                    }
                 }
             }
+            
+            // Se tudo está conectado, termina
             if (target == null) return;
-            // ponto alcançável mais próximo
+            
+            // Encontra o ponto alcançável mais próximo
             int best = -1;
             float bd = Float.MAX_VALUE;
             for (int i = 0; i < W * H; i++) {
@@ -356,11 +370,17 @@ public final class MapData {
 
     boolean[] reach() {
         boolean[] seen = new boolean[W * H];
-        Building f = w.forts[World.PLAYER];
         ArrayDeque<Integer> q = new ArrayDeque<>();
-        for (int y = f.ty - 1; y <= f.ty + f.th; y++)
-            for (int x = f.tx - 1; x <= f.tx + f.tw; x++)
-                if (!w.blockedTile(x, y) && !seen[y * W + x]) { seen[y * W + x] = true; q.add(y * W + x); }
+        
+        // Adiciona todas as bases como pontos de partida
+        for (int team = 1; team <= 4; team++) {
+            Building f = w.forts[team];
+            if (f == null) continue;
+            for (int y = f.ty - 1; y <= f.ty + f.th; y++)
+                for (int x = f.tx - 1; x <= f.tx + f.tw; x++)
+                    if (!w.blockedTile(x, y) && !seen[y * W + x]) { seen[y * W + x] = true; q.add(y * W + x); }
+        }
+        
         while (!q.isEmpty()) {
             int n = q.poll();
             int nx = n % W, ny = n / W;

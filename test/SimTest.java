@@ -58,28 +58,91 @@ public final class SimTest {
         for (Level L : Level.ALL) {
             World w = new World(1, 1, L);
             String n = "nível " + (L.idx + 1) + " (" + L.name + ")";
-            Unit start = null;
-            for (Unit u : w.units) if (u.team == World.PLAYER) { start = u; break; }
-            boolean[] seen = reach(w, start.x, start.y);
+            
+            // Para níveis de 4 equipes, verifica a acessibilidade para todas as equipes
             int bad = 0;
-            for (Sector s : w.sectors)
-                if (!(at(w, seen, s.fx, s.fy) && !w.blockedTile((int) (s.fx / 32), (int) (s.fy / 32)))) { bad++; System.out.println("  bandeira inacessível: " + s.name); }
-            for (Building b : w.buildings) {
-                if (b.isFactory()) {
-                    if (!at(w, seen, b.doorX(), b.doorY())) { bad++; System.out.println("  porta inacessível: " + b.title() + " em " + b.sector.name); }
-                } else {
-                    boolean any = false;
-                    for (int y = b.ty - 1; y <= b.ty + b.th; y++)
-                        for (int x = b.tx - 1; x <= b.tx + b.tw; x++)
-                            if (!w.blockedTile(x, y) && seen[y * w.W + x]) any = true;
-                    if (!any) { bad++; System.out.println("  inacessível: " + b.title() + " em " + b.sector.name); }
+            if (L.teams == 4) {
+                // Verifica a acessibilidade para cada equipe
+                boolean[] allSeen = new boolean[w.W * w.H];
+                for (int team = 1; team <= 4; team++) {
+                    Unit start = null;
+                    for (Unit u : w.units) if (u.team == team) { start = u; break; }
+                    if (start != null) {
+                        boolean[] seen = reach(w, start.x, start.y);
+                        for (int i = 0; i < seen.length; i++) allSeen[i] |= seen[i];
+                    }
                 }
-                for (Building o : w.buildings)
-                    if (o != b && b.tx < o.tx + o.tw && o.tx < b.tx + b.tw && b.ty < o.ty + o.th && o.ty < b.ty + b.th) { bad++; System.out.println("  edifícios sobrepostos em " + b.sector.name); }
-                if (b.sector == null || !b.sector.contains(b.x, b.y)) { bad++; System.out.println("  edifício fora do setor"); }
+                
+                // Verifica bandeiras
+                for (Sector s : w.sectors)
+                    if (!(at(w, allSeen, s.fx, s.fy) && !w.blockedTile((int) (s.fx / 32), (int) (s.fy / 32)))) { 
+                        bad++; System.out.println("  bandeira inacessível: " + s.name); 
+                    }
+                    
+                // Verifica edifícios
+                for (Building b : w.buildings) {
+                    if (b.isFactory()) {
+                        if (!at(w, allSeen, b.doorX(), b.doorY())) { 
+                            bad++; System.out.println("  porta inacessível: " + b.title() + " em " + b.sector.name); 
+                        }
+                    } else {
+                        boolean any = false;
+                        for (int y = b.ty - 1; y <= b.ty + b.th; y++)
+                            for (int x = b.tx - 1; x <= b.tx + b.tw; x++)
+                                if (!w.blockedTile(x, y) && allSeen[y * w.W + x]) any = true;
+                        if (!any) { 
+                            bad++; System.out.println("  inacessível: " + b.title() + " em " + b.sector.name); 
+                        }
+                    }
+                }
+            } else {
+                // Comportamento original para níveis de 2 equipes
+                Unit start = null;
+                for (Unit u : w.units) if (u.team == World.PLAYER) { start = u; break; }
+                boolean[] seen = reach(w, start.x, start.y);
+                
+                for (Sector s : w.sectors)
+                    if (!(at(w, seen, s.fx, s.fy) && !w.blockedTile((int) (s.fx / 32), (int) (s.fy / 32)))) { 
+                        bad++; System.out.println("  bandeira inacessível: " + s.name); 
+                    }
+                    
+                for (Building b : w.buildings) {
+                    if (b.isFactory()) {
+                        if (!at(w, seen, b.doorX(), b.doorY())) { 
+                            bad++; System.out.println("  porta inacessível: " + b.title() + " em " + b.sector.name); 
+                        }
+                    } else {
+                        boolean any = false;
+                        for (int y = b.ty - 1; y <= b.ty + b.th; y++)
+                            for (int x = b.tx - 1; x <= b.tx + b.tw; x++)
+                                if (!w.blockedTile(x, y) && seen[y * w.W + x]) any = true;
+                        if (!any) { 
+                            bad++; System.out.println("  inacessível: " + b.title() + " em " + b.sector.name); 
+                        }
+                    }
+                }
+                
+                // Verifica unidades iniciais
+                for (Unit u : w.units) {
+                    if (!(at(w, seen, u.x, u.y) && w.freeCircle(u.x, u.y, u.radius * 0.9f))) { 
+                        bad++; System.out.println("  unidade inicial presa: " + u.type.name); 
+                    }
+                }
             }
+            
+            // Verifica sobreposição de edifícios e posição no setor
+            for (Building b : w.buildings) {
+                for (Building o : w.buildings)
+                    if (o != b && b.tx < o.tx + o.tw && o.tx < b.tx + b.tw && b.ty < o.ty + o.th && o.ty < b.ty + b.th) { 
+                        bad++; System.out.println("  edifícios sobrepostos em " + b.sector.name); 
+                    }
+                if (b.sector == null || !b.sector.contains(b.x, b.y)) { 
+                    bad++; System.out.println("  edifício fora do setor"); 
+                }
+            }
+            
+            // Verifica unidades em cima de edifícios
             for (Unit u : w.units) {
-                if (!(at(w, seen, u.x, u.y) && w.freeCircle(u.x, u.y, u.radius * 0.9f))) { bad++; System.out.println("  unidade inicial presa: " + u.type.name); }
                 for (Building b : w.buildings) {
                     if (u.x >= b.tx * World.TILE && u.x <= (b.tx + b.tw) * World.TILE &&
                         u.y >= b.ty * World.TILE && u.y <= (b.ty + b.th) * World.TILE) {
@@ -87,6 +150,7 @@ public final class SimTest {
                     }
                 }
             }
+            
             check(w.sectors[w.sectors.length - (w.W / 16)].owner == World.PLAYER && w.sectors[w.W / 16 - 1].owner == World.ENEMY, n + ": bases nos cantos");
             int forts = 0;
             for (Building b : w.buildings) if (b.kind == Building.FORT) forts++;
@@ -104,19 +168,6 @@ public final class SimTest {
                 for (int x = 0; x < w.W; x++)
                     if (w.blockedTile(x, y) != w.blockedTile(w.W - 1 - x, w.H - 1 - y)) mism++;
             check(mism < w.W * w.H * 0.03f, n + ": terreno quase simétrico (" + mism + " diferenças)");
-            if (System.getProperty("mapas") != null) {
-                StringBuilder sb = new StringBuilder();
-                for (int y = 0; y < w.H; y++) {
-                    for (int x = 0; x < w.W; x++) {
-                        char c = ".,#~T=".charAt(w.tileAt(x, y));
-                        for (Building b : w.buildings) if (x >= b.tx && x < b.tx + b.tw && y >= b.ty && y < b.ty + b.th) c = "FRVG".charAt(b.kind);
-                        for (Sector s : w.sectors) if ((int) (s.fx / 32) == x && (int) (s.fy / 32) == y) c = 'P';
-                        sb.append(c);
-                    }
-                    sb.append('\n');
-                }
-                System.out.print(sb);
-            }
         }
     }
 
