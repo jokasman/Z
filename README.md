@@ -25,6 +25,7 @@ Requer Android 8.0 ou superior. Joga-se com o telemóvel deitado e não tem anú
 | Tocar numa fábrica que não é tua | Mandar as unidades capturar a bandeira desse setor |
 | Dois dedos | Mover a câmara e aproximar ou afastar |
 | Minimapa | Saltar para esse ponto do mapa |
+| Botão "MAPA" | Mostrar ou ocultar o minimapa |
 | Botão "voltar" | Pausa |
 
 ### Unidades

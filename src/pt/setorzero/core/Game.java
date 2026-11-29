@@ -47,7 +47,7 @@ public final class Game implements World.Listener {
     private float ipsT;
     Building panel;
     private final ArrayList<Msg> msgs = new ArrayList<>();
-    private final ArrayList<Btn> btns = new ArrayList<>();
+    final ArrayList<Btn> btns = new ArrayList<>();
     private final float[] soundT = new float[Sfx.COUNT];
 
     private int p1 = -1, p2 = -1;
@@ -75,6 +75,7 @@ public final class Game implements World.Listener {
 
     static final int B_CAMPAIGN = 1, B_HELP = 4, B_BACK = 5, B_RESUME = 6, B_RESTART = 7, B_MENU = 8, B_NEXT = 9,
         B_PAUSE = 10, B_ALL = 11, B_NONE = 12, B_CLOSE = 13, B_LEVELS = 14, B_SOUND = 15, B_MUSIC = 16, B_CRT = 17,
+        B_MAP = 18,
         B_DIFF = 20, B_LEVEL = 40, B_VERSUS = 60, B_CREATE = 61, B_JOINMENU = 62, B_KEYPAD = 63, B_CONNECT = 64,
         B_QUIT = 65, B_CANCEL = 66, B_FOUND = 70, B_KEY = 80, B_MAKE = 100;
 
@@ -84,14 +85,20 @@ public final class Game implements World.Listener {
         return team != World.NEUTRAL && team != me;
     }
 
+    private boolean showMinimap = true;
+
     public Game(Sfx sfx, Store store) {
         this.sfx = sfx == null ? Sfx.NONE : sfx;
         this.store = store == null ? new Store.Memory() : store;
         difficulty = this.store.get("dif", 1);
+        showMinimap = this.store.get("mapa", 1) == 1;
         newDemo();
     }
 
     public Game(Sfx sfx) { this(sfx, null); }
+
+    public boolean showMinimap() { return showMinimap; }
+    public void showMinimap(boolean show) { this.showMinimap = show; store.put("mapa", show ? 1 : 0); }
 
     public boolean crt() { return store.get("crt", 1) == 1; }
 
@@ -672,6 +679,7 @@ public final class Game implements World.Listener {
             case B_NEXT: start(levelIdx + 1); break;
             case B_MENU: closeNet(); state = TITLE; world = null; break;
             case B_PAUSE: state = PAUSE; break;
+            case B_MAP: showMinimap = !showMinimap; store.put("mapa", showMinimap ? 1 : 0); break;
             case B_SOUND: store.put("som", soundOn() ? 0 : 1); break;
             case B_MUSIC: store.put("musica", musicOn() ? 0 : 1); music = -2; break;
             case B_CRT: store.put("crt", crt() ? 0 : 1); break;
@@ -705,6 +713,7 @@ public final class Game implements World.Listener {
     }
 
     private boolean inMinimap(float x, float y) {
+        if (!showMinimap) return false;
         float[] r = miniRect();
         return x >= r[0] - 3 && x <= r[0] + r[2] + 3 && y >= r[1] - 3 && y <= r[1] + r[3] + 3;
     }
@@ -883,10 +892,11 @@ public final class Game implements World.Listener {
         g.color(TXT);
         g.fillRect(pause.x + 7, pause.y + 3, 2, 7);
         g.fillRect(pause.x + 12, pause.y + 3, 2, 7);
+        Btn mapBtn = btn(pause.x - 35, 1, 33, BAR - 2, "MAPA", B_MAP, showMinimap, g);
         float tf = world.territoryFactor(me) * world.prodMult[me];
         String prod = "PRODUÇÃO ×" + String.format("%.1f", tf);
         if (sw < 520) prod = "×" + String.format("%.1f", tf);
-        textC(g, prod, pause.x - 6, cy, DIM, 1, Gfx.RIGHT);
+        textC(g, prod, mapBtn.x - 6, cy, DIM, 1, Gfx.RIGHT);
 
         // mensagens
         float my = BAR + 4;
@@ -903,8 +913,10 @@ public final class Game implements World.Listener {
         }
 
         float[] r = miniRect();
-        bevel(g, r[0] - 3, r[1] - 3, r[2] + 6, r[3] + 6, METAL, false);
-        Draw.minimap(g, world, r[0], r[1], r[2], r[3], camX, camY, sw / zoom, sh / zoom);
+        if (showMinimap) {
+            bevel(g, r[0] - 3, r[1] - 3, r[2] + 6, r[3] + 6, METAL, false);
+            Draw.minimap(g, world, r[0], r[1], r[2], r[3], camX, camY, sw / zoom, sh / zoom);
+        }
 
         float bw = 48, bh = 20, by = sh - bh - 5;
         if (panel == null) {
@@ -915,8 +927,9 @@ public final class Game implements World.Listener {
         if (hintT > 0 && panel == null && state == PLAY) {
             String h = "ARRASTA: SELECIONAR · TOCA: MOVER · 2 DEDOS: CÂMARA E ZOOM";
             float tw = PixelFont.width(h);
-            if (tw > r[0] - 20) { h = "ARRASTA: SELECIONAR · 2 DEDOS: CÂMARA"; tw = PixelFont.width(h); }
-            float hx = Math.round(Math.max(tw / 2 + 6, Math.min(sw / 2, r[0] - 8 - tw / 2)));
+            float rightEdge = showMinimap ? r[0] : sw;
+            if (tw > rightEdge - 20) { h = "ARRASTA: SELECIONAR · 2 DEDOS: CÂMARA"; tw = PixelFont.width(h); }
+            float hx = Math.round(Math.max(tw / 2 + 6, Math.min(sw / 2, rightEdge - 8 - tw / 2)));
             float hy = sh - 52;
             if ((int) (clock * 2) % 2 == 0 || hintT < 10) {
                 bevel(g, hx - tw / 2 - 5, hy - 6, tw + 10, 12, DARK, true);

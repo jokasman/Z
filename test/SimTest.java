@@ -22,6 +22,7 @@ public final class SimTest {
         buildingCollision();
         sounds();
         fonts();
+        minimap();
         matches();
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FALHAS");
         if (fails > 0) System.exit(1);
@@ -252,5 +253,77 @@ public final class SimTest {
         for (Level L : Level.ALL) {
             check(PixelFont.width(L.brief) < 470, "nível " + (L.idx + 1) + ": texto de apresentação cabe no ecrã");
         }
+    }
+
+    static void minimap() {
+        Game g = new Game(Sfx.NONE);
+        g.resize(480, 270, 1);
+        g.start(0);
+        check(g.showMinimap(), "minimapa começa visível");
+
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(480, 270, 1);
+        DesktopGfx gfx = new DesktopGfx(img.createGraphics());
+        g.render(gfx);
+
+        boolean foundMapBtn = false;
+        float mbx = 0, mby = 0;
+        for (int i = 0; i < g.btns.size(); i++) {
+            Game.Btn b = g.btns.get(i);
+            if (b.id == Game.B_MAP) {
+                foundMapBtn = true;
+                mbx = b.x + b.w / 2f;
+                mby = b.y + b.h / 2f;
+                break;
+            }
+        }
+        check(foundMapBtn, "botão MAPA presente na barra HUD");
+
+        // Toca no botão MAPA para ocultar o minimapa
+        g.pointerDown(0, mbx, mby);
+        g.pointerUp(0, mbx, mby);
+        check(!g.showMinimap(), "tocar no botão MAPA oculta o minimapa");
+
+        float initCamX = g.camX, initCamY = g.camY;
+
+        // Com o minimapa oculto: toque no canto inferior direito NÃO salta a câmara
+        g.pointerDown(0, 460, 250);
+        g.pointerUp(0, 460, 250);
+        check(g.camX == initCamX && g.camY == initCamY, "com minimapa oculto, toque no canto não salta câmara");
+
+        // Toca no botão MAPA para mostrar novamente
+        g.render(gfx);
+        for (int i = 0; i < g.btns.size(); i++) {
+            Game.Btn b = g.btns.get(i);
+            if (b.id == Game.B_MAP) { mbx = b.x + b.w / 2f; mby = b.y + b.h / 2f; break; }
+        }
+        g.pointerDown(0, mbx, mby);
+        g.pointerUp(0, mbx, mby);
+        check(g.showMinimap(), "tocar no botão MAPA volta a mostrar o minimapa");
+
+        // Com o minimapa visível: toque no minimapa salta a câmara
+        g.pointerDown(0, 460, 250);
+        g.pointerUp(0, 460, 250);
+        check(g.camX != initCamX || g.camY != initCamY, "com minimapa visível, toque salta a câmara");
+
+        // Teste de ataque a edifício inimigo por baixo do minimapa:
+        g.showMinimap(false);
+        Unit myUnit = null;
+        for (Unit u : g.world.units) if (u.team == World.PLAYER && u.alive) { myUnit = u; break; }
+        check(myUnit != null, "encontra unidade amiga");
+        g.sel.clear();
+        g.sel.add(myUnit);
+
+        Building enemyBuilding = null;
+        for (Building b : g.world.buildings) if (b.team == World.ENEMY && b.attackable()) { enemyBuilding = b; break; }
+        check(enemyBuilding != null, "encontra edifício inimigo atacável");
+
+        // Ajusta a câmara para que o edifício inimigo fique nas coordenadas de ecrã (440, 230)
+        g.camX = enemyBuilding.x - 440 / g.zoom;
+        g.camY = enemyBuilding.y - 230 / g.zoom;
+
+        // Com o mapa oculto, tocar no ecrã em (440, 230) ataca o edifício inimigo
+        g.pointerDown(0, 440, 230);
+        g.pointerUp(0, 440, 230);
+        check(myUnit.target == enemyBuilding && myUnit.order == Unit.ATTACK, "com mapa oculto, consegue selecionar edifício inimigo no canto para atacar");
     }
 }
