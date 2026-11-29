@@ -227,37 +227,48 @@ public final class Level {
             m.vehicle(TANQUE, 31, 8).vehicle(JIPE, 12, 11).vehicle(TANQUE, 44, 12);
         }),
 
-        // Nível 12 (index 11): Quatro Frentes (4 batalhões nos 4 cantos)
-        new Level(11, "Quatro Frentes", TerrainArt.TEMPERATE, 64, 48, 4, 1.1f,
-            "Dois rios cortam o vale. A ilha central esconde a fábrica de veículos.", null, null, null, null, m -> {
+        // Nível 12 (index 11): Labirinto Subterrâneo
+        new Level(11, "Labirinto Subterrâneo", TerrainArt.SNOW, 64, 48, 4, 1.1f,
+            "Túneis estreitos conectam cavernas escondidas. Controle os pontos estratégicos para mover unidades.", 
+            null, null, null, null, m -> {
             m.sectors(4, 4,
-                "Base Verde (N-O)", "Margem Norte", "Planalto Nordeste", "Base Ciano (N-E)",
-                "Bosque Ocidental", "Ilha do Moinho", "Ilha da Fortaleza", "Bosque Oriental",
-                "Trilho do Rio", "Ilha das Pontes", "Ilha do Vau", "Margem Oriental",
-                "Base Laranja (S-O)", "Planalto Sudoeste", "Margem Sul", "Base Roxo (S-E)");
-            m.dirtPatches(14, 121);
-            // River system
-            m.line(WATER, 1, 23.5f, 15, 23.5f, 2f);
-            m.line(WATER, 31.5f, 1, 31.5f, 11, 2f);
-            // Central moat around central island (sectors 5, 6, 9, 10)
-            m.rect(WATER, 15, 11, 16, 36);
-            // Bridges
-            m.bridge(30, 10, 33, 12);
-            m.bridge(15, 17, 16, 19);
-            m.bridge(6, 22, 8, 25);
+                "Base Verde (N-O)", "Túnel Norte", "Caverna Nordeste", "Base Ciano (N-E)",
+                "Corredor Oeste", "Câmara Central", "Corredor Este", "Túnel Leste",
+                "Galeria Sul", "Abismo Profundo", "Salão Subterrâneo", "Galeria Leste",
+                "Base Laranja (S-O)", "Túnel Sul", "Caverna Sudoeste", "Base Roxo (S-E)");
+            
+            // Create a network of tunnels and caverns
+            // Horizontal tunnels
+            m.line(ROCK, 10, 12, 54, 12, 1.5f);
+            m.line(ROCK, 10, 36, 54, 36, 1.5f);
+            // Vertical tunnels
+            m.line(ROCK, 16, 8, 16, 40, 1.5f);
+            m.line(ROCK, 32, 8, 32, 40, 1.5f);
+            m.line(ROCK, 48, 8, 48, 40, 1.5f);
+            // Central chamber
+            m.blob(WATER, 32, 24, 6, 4); // Central water pit
+            
+            // Bridges over central water
+            m.bridge(28, 22, 36, 26);
+            
+            // Cave entrances and rock formations
+            m.blob(ROCK, 10, 8, 2, 2);
+            m.blob(ROCK, 54, 8, 2, 2);
+            m.blob(ROCK, 10, 40, 2, 2);
+            m.blob(ROCK, 54, 40, 2, 2);
+            
+            m.dirtPatches(12, 121);
+            m.noise(TREE, 0.7f, 2, 122); // Sparse underground vegetation
 
-            m.blob(TREE, 10, 14, 1.8f, 1.5f);
-            m.blob(TREE, 53, 14, 1.8f, 1.5f);
-
-            // Flags
-            m.flagTeam(0, 10, 4); m.flagTeam(15, 53, 43);
-            m.flagTeam(1, 20, 8); m.flagTeam(14, 43, 39);
-            m.flagTeam(2, 43, 8); m.flagTeam(13, 20, 39);
-            m.flagTeam(3, 53, 4); m.flagTeam(12, 10, 43);
-            m.flagTeam(4, 11, 15); m.flagTeam(11, 52, 32);
-            m.flagTeam(5, 20, 19); m.flagTeam(10, 43, 28);
-            m.flagTeam(6, 43, 19); m.flagTeam(9, 20, 28);
-            m.flagTeam(7, 52, 15); m.flagTeam(8, 11, 32);
+            // Flags in strategic tunnel positions
+            m.flagTeam(0, 8, 8); m.flagTeam(15, 56, 40);
+            m.flagTeam(1, 24, 8); m.flagTeam(14, 40, 40);
+            m.flagTeam(2, 40, 8); m.flagTeam(13, 24, 40);
+            m.flagTeam(3, 56, 8); m.flagTeam(12, 8, 40);
+            m.flagTeam(4, 16, 12); m.flagTeam(11, 48, 36);
+            m.flagTeam(5, 32, 12); m.flagTeam(10, 32, 36);
+            m.flagTeam(6, 48, 12); m.flagTeam(9, 16, 36);
+            m.flagTeam(7, 24, 24); m.flagTeam(8, 40, 24);
 
             // Bases (Fort + Robot Factory + Turret)
             // Team 1: Laranja (Bottom-Left)
@@ -277,126 +288,153 @@ public final class Level {
             m.placeTeam(FACT_ROBOT, 58, 38, 4);
             m.placeTeam(TURRET, 54, 40, 4);
 
-            // Intermediate neutral factories
-            // Central Island: Vehicle factories
-            m.place(FACT_VEH, 24, 15, NEUTRAL);
-            m.place(TURRET, 37, 15, NEUTRAL);
-            // Flanks: Robot factories and turrets
-            m.place(FACT_ROBOT, 24, 4, NEUTRAL);
-            m.place(TURRET, 37, 4, NEUTRAL);
-            m.place(FACT_ROBOT, 6, 17, NEUTRAL);
-            m.place(TURRET, 55, 17, NEUTRAL);
+            // Intermediate neutral factories in tunnel intersections
+            m.place(FACT_VEH, 16, 12, NEUTRAL);
+            m.place(TURRET, 16, 36, NEUTRAL);
+            m.place(FACT_VEH, 32, 24, NEUTRAL); // Central factory
+            m.place(TURRET, 48, 12, NEUTRAL);
+            m.place(FACT_ROBOT, 48, 36, NEUTRAL);
 
-            // Neutral vehicles
-            m.vehicle(TANQUE, 28, 18);
-            m.vehicle(JIPE, 11, 8);
-            m.vehicle(JIPE, 52, 8);
+            // Neutral vehicles in tunnels
+            m.vehicle(TANQUE, 24, 12);
+            m.vehicle(JIPE, 40, 12);
+            m.vehicle(JIPE, 24, 36);
+            m.vehicle(TANQUE, 40, 36);
         }),
 
-        // Nível 13 (index 12): Deserto Cruzado (4 batalhões nos 4 cantos)
-        new Level(12, "Deserto Cruzado", TerrainArt.DESERT, 64, 48, 4, 1.15f,
-            "Guerra mecanizada. As bases criam veículos: controlem os desfiladeiros.", null, null, null, null, m -> {
+        // Nível 13 (index 12): Fortaleza Aérea
+        new Level(12, "Fortaleza Aérea", TerrainArt.CITY, 64, 48, 4, 1.15f,
+            "Plataformas elevadas conectadas por pontes. Controle as alturas para dominar o céu.", 
+            u(JIPE, ATIRADOR), u(JIPE, ATIRADOR), u(JIPE, ATIRADOR), u(JIPE, ATIRADOR), m -> {
             m.sectors(4, 4,
-                "Base Verde (N-O)", "Desfiladeiro Norte", "Ravina Nordeste", "Base Ciano (N-E)",
-                "Mesa Ocidental", "Oásis das Carruagens", "Posto Central", "Mesa Oriental",
-                "Garganta S-O", "Deserto Central", "Oásis do Sul", "Garganta S-E",
-                "Base Laranja (S-O)", "Ravina Sudoeste", "Desfiladeiro Sul", "Base Roxo (S-E)");
+                "Base Verde (N-O)", "Plataforma Norte", "Torre Nordeste", "Base Ciano (N-E)",
+                "Ponte Oeste", "Centro Comercial", "Ponte Central", "Ponte Leste",
+                "Elevador Sul", "Plaza Elevada", "Skywalk Sul", "Skybridge Leste",
+                "Base Laranja (S-O)", "Torre Sudoeste", "Plataforma Sul", "Base Roxo (S-E)");
 
-            // Canyon rock formations
-            m.rect(ROCK, 15, 8, 16, 13);
-            m.rect(ROCK, 47, 8, 48, 13);
-            m.blob(ROCK, 24, 10, 2.5f, 1.2f);
-            m.blob(ROCK, 39, 10, 2.5f, 1.2f);
+            // Create elevated platforms connected by bridges
+            // Main platform areas
+            m.rect(ROCK, 8, 6, 24, 18);   // NW Platform
+            m.rect(ROCK, 40, 6, 56, 18);  // NE Platform
+            m.rect(ROCK, 8, 30, 24, 42);  // SW Platform
+            m.rect(ROCK, 40, 30, 56, 42); // SE Platform
+            m.rect(ROCK, 28, 21, 36, 27); // Central Platform
 
-            // Central oasis
-            m.blob(WATER, 32, 24, 2.8f, 1.8f);
-            m.blob(TREE, 29, 23, 0.9f, 0.9f);
-            m.blob(TREE, 35, 25, 0.9f, 0.9f);
+            // Connecting bridges
+            m.bridge(25, 12, 39, 12); // North bridge
+            m.bridge(25, 36, 39, 36); // South bridge
+            m.bridge(16, 19, 16, 29); // West bridge
+            m.bridge(48, 19, 48, 29); // East bridge
+            m.bridge(32, 19, 32, 21); // Central north connector
+            m.bridge(32, 27, 32, 29); // Central south connector
 
-            m.dirtPatches(16, 131);
-            m.scatter(ROCK, 8, 1f, 1.8f, 132);
+            // Buildings and structures
+            m.blob(ROCK, 16, 12, 1.5f, 1.5f);
+            m.blob(ROCK, 48, 12, 1.5f, 1.5f);
+            m.blob(ROCK, 16, 36, 1.5f, 1.5f);
+            m.blob(ROCK, 48, 36, 1.5f, 1.5f);
+            m.blob(ROCK, 32, 24, 1.2f, 1.2f);
 
-            // Flags
-            m.flagTeam(0, 10, 4); m.flagTeam(15, 53, 43);
-            m.flagTeam(1, 20, 8); m.flagTeam(14, 43, 39);
-            m.flagTeam(2, 43, 8); m.flagTeam(13, 20, 39);
-            m.flagTeam(3, 53, 4); m.flagTeam(12, 10, 43);
-            m.flagTeam(4, 11, 15); m.flagTeam(11, 52, 32);
-            m.flagTeam(5, 20, 19); m.flagTeam(10, 43, 28);
-            m.flagTeam(6, 43, 19); m.flagTeam(9, 20, 28);
-            m.flagTeam(7, 52, 15); m.flagTeam(8, 11, 32);
+            m.dirtPatches(8, 131);
+            m.scatter(ROCK, 12, 1f, 1.5f, 132); // Additional building details
 
-            // Bases (Fort + Vehicle Factory + Turret)
+            // Flags on platforms and bridges
+            m.flagTeam(0, 12, 12); m.flagTeam(15, 52, 36);
+            m.flagTeam(1, 20, 12); m.flagTeam(14, 44, 36);
+            m.flagTeam(2, 44, 12); m.flagTeam(13, 20, 36);
+            m.flagTeam(3, 52, 12); m.flagTeam(12, 12, 36);
+            m.flagTeam(4, 32, 12); m.flagTeam(11, 32, 36);
+            m.flagTeam(5, 16, 24); m.flagTeam(10, 48, 24);
+            m.flagTeam(6, 32, 24); m.flagTeam(9, 32, 24); // Central flag
+            m.flagTeam(7, 24, 24); m.flagTeam(8, 40, 24);
+
+            // Bases (Fort + Vehicle Factory + Turret) - on platforms
             // Team 1: Laranja (Bottom-Left)
-            m.placeTeam(FORT, 4, 42, 1);
-            m.placeTeam(FACT_VEH, 3, 37, 1);
-            m.placeTeam(TURRET, 8, 40, 1);
+            m.placeTeam(FORT, 12, 36, 1);
+            m.placeTeam(FACT_VEH, 10, 32, 1);
+            m.placeTeam(TURRET, 16, 34, 1);
             // Team 2: Ciano (Top-Right)
-            m.placeTeam(FORT, 57, 3, 2);
-            m.placeTeam(FACT_VEH, 58, 9, 2);
-            m.placeTeam(TURRET, 54, 6, 2);
+            m.placeTeam(FORT, 52, 12, 2);
+            m.placeTeam(FACT_VEH, 54, 16, 2);
+            m.placeTeam(TURRET, 48, 14, 2);
             // Team 3: Verde (Top-Left)
-            m.placeTeam(FORT, 4, 3, 3);
-            m.placeTeam(FACT_VEH, 3, 8, 3);
-            m.placeTeam(TURRET, 8, 6, 3);
+            m.placeTeam(FORT, 12, 12, 3);
+            m.placeTeam(FACT_VEH, 10, 16, 3);
+            m.placeTeam(TURRET, 16, 14, 3);
             // Team 4: Roxo (Bottom-Right)
-            m.placeTeam(FORT, 57, 42, 4);
-            m.placeTeam(FACT_VEH, 58, 38, 4);
-            m.placeTeam(TURRET, 54, 40, 4);
+            m.placeTeam(FORT, 52, 36, 4);
+            m.placeTeam(FACT_VEH, 54, 32, 4);
+            m.placeTeam(TURRET, 48, 34, 4);
 
-            // Intermediate neutral factories
-            // Flanks: Robot factories in canyons, turrets at vantage points
-            m.place(FACT_ROBOT, 24, 4, NEUTRAL);
-            m.place(TURRET, 37, 4, NEUTRAL);
-            m.place(FACT_ROBOT, 6, 17, NEUTRAL);
-            m.place(TURRET, 55, 17, NEUTRAL);
+            // Intermediate neutral factories on platforms
+            m.place(FACT_ROBOT, 32, 12, NEUTRAL); // North central
+            m.place(TURRET, 32, 36, NEUTRAL);     // South central
+            m.place(FACT_ROBOT, 16, 24, NEUTRAL); // West central
+            m.place(TURRET, 48, 24, NEUTRAL);      // East central
+            m.place(FACT_VEH, 32, 24, NEUTRAL);   // Central factory
 
-            // Central Oasis: Forward Vehicle factory and turret
-            m.place(FACT_VEH, 24, 15, NEUTRAL);
-            m.place(TURRET, 37, 15, NEUTRAL);
-
-            // Neutral vehicles in canyons
-            m.vehicle(TANQUE, 31, 14);
-            m.vehicle(JIPE, 14, 20);
-            m.vehicle(JIPE, 20, 8);
+            // Neutral vehicles on platforms
+            m.vehicle(TANQUE, 32, 18);
+            m.vehicle(JIPE, 24, 24);
+            m.vehicle(JIPE, 40, 24);
+            m.vehicle(TANQUE, 32, 30);
         }),
 
-        // Nível 14 (index 13): Coliseu do Vulcão (4 batalhões nos 4 cantos)
-        new Level(13, "Coliseu do Vulcão", TerrainArt.VOLCANO, 64, 48, 4, 1.25f,
-            "Lava divide os exércitos. O Coliseu central alberga fábricas fortificadas.", null, null, null, null, m -> {
+        // Nível 14 (index 13): Labirinto de Espelhos
+        new Level(13, "Labirinto de Espelhos", TerrainArt.DESERT, 64, 48, 4, 1.25f,
+            "Espelhos ilusórios criam múltiplos caminhos. Encontre o verdadeiro caminho para a vitória.", 
+            u(BATEDOR, BATEDOR), u(BATEDOR, BATEDOR), u(BATEDOR, BATEDOR), u(BATEDOR, BATEDOR), m -> {
             m.sectors(4, 4,
-                "Base Verde (N-O)", "Bastião da Lava Norte", "Caldeira Nordeste", "Base Ciano (N-E)",
-                "Fosso de Fogo Oeste", "Coliseu Noroeste", "Coliseu Nordeste", "Fosso de Fogo Este",
-                "Reduto de Basalto S-O", "Coliseu Sudoeste", "Coliseu Sudeste", "Reduto de Basalto S-E",
-                "Base Laranja (S-O)", "Caldeira Sudoeste", "Bastião da Lava Sul", "Base Roxo (S-E)");
+                "Base Verde (N-O)", "Espelho Norte", "Reflexo Nordeste", "Base Ciano (N-E)",
+                "Câmara Oeste", "Sala dos Espelhos", "Câmara Central", "Câmara Leste",
+                "Reflexo Sul", "Labirinto Oeste", "Centro Ilusório", "Labirinto Leste",
+                "Base Laranja (S-O)", "Espelho Sul", "Reflexo Sudoeste", "Base Roxo (S-E)");
 
-            // Lava trench system
-            m.line(WATER, 1, 23.5f, 15, 23.5f, 2f);
-            m.line(WATER, 31.5f, 1, 31.5f, 11, 2f);
-            m.rect(WATER, 15, 11, 16, 36);
+            // Create a maze-like pattern with reflective surfaces
+            // Central maze area
+            for (int x = 15; x <= 49; x += 8) {
+                if (x != 31) m.rect(ROCK, x, 10, x+2, 38); // Vertical walls
+            }
+            
+            for (int y = 10; y <= 38; y += 7) {
+                m.rect(ROCK, 15, y, 49, y+2); // Horizontal walls
+            }
+            
+            // Create gaps in the maze for paths
+            m.rect(WATER, 19, 10, 21, 17); // Gap in first wall
+            m.rect(WATER, 35, 17, 37, 24); // Gap in second wall
+            m.rect(WATER, 19, 24, 21, 31); // Gap in third wall
+            m.rect(WATER, 35, 31, 37, 38); // Gap in fourth wall
+            
+            // Bridges over water gaps
+            m.bridge(19, 14, 21, 14);
+            m.bridge(35, 20, 37, 20);
+            m.bridge(19, 27, 21, 27);
+            m.bridge(35, 34, 37, 34);
 
-            // Basalt Bridges
-            m.bridge(30, 10, 33, 12);
-            m.bridge(15, 17, 16, 19);
-            m.bridge(6, 22, 8, 25);
+            // Mirror pools that reflect surroundings
+            m.blob(WATER, 12, 12, 1.5f, 1.5f);
+            m.blob(WATER, 52, 12, 1.5f, 1.5f);
+            m.blob(WATER, 12, 36, 1.5f, 1.5f);
+            m.blob(WATER, 52, 36, 1.5f, 1.5f);
+            
+            // Decorative mirrors
+            m.blob(ROCK, 32, 24, 0.8f, 2.5f); // Central mirror pillar
 
-            // Volcanic formations
-            m.blob(ROCK, 24, 10, 1.8f, 1.5f);
-            m.blob(ROCK, 39, 10, 1.8f, 1.5f);
-            m.dirtPatches(12, 141);
-            m.scatter(ROCK, 8, 1f, 2f, 142);
+            m.dirtPatches(10, 141);
+            m.scatter(ROCK, 8, 0.5f, 1f, 142); // Small mirror fragments
 
-            // Flags
-            m.flagTeam(0, 10, 4); m.flagTeam(15, 53, 43);
-            m.flagTeam(1, 20, 8); m.flagTeam(14, 43, 39);
-            m.flagTeam(2, 43, 8); m.flagTeam(13, 20, 39);
-            m.flagTeam(3, 53, 4); m.flagTeam(12, 10, 43);
-            m.flagTeam(4, 11, 15); m.flagTeam(11, 52, 32);
-            m.flagTeam(5, 20, 19); m.flagTeam(10, 43, 28);
-            m.flagTeam(6, 43, 19); m.flagTeam(9, 20, 28);
-            m.flagTeam(7, 52, 15); m.flagTeam(8, 11, 32);
+            // Flags in maze intersections and dead ends
+            m.flagTeam(0, 12, 8); m.flagTeam(15, 52, 40);
+            m.flagTeam(1, 20, 14); m.flagTeam(14, 44, 34);
+            m.flagTeam(2, 44, 14); m.flagTeam(13, 20, 34);
+            m.flagTeam(3, 52, 8); m.flagTeam(12, 12, 40);
+            m.flagTeam(4, 28, 20); m.flagTeam(11, 36, 28);
+            m.flagTeam(5, 20, 27); m.flagTeam(10, 44, 21);
+            m.flagTeam(6, 36, 20); m.flagTeam(9, 28, 28);
+            m.flagTeam(7, 44, 27); m.flagTeam(8, 20, 21);
 
-            // Bases (Fort + Robot Factory + Turret)
+            // Bases (Fort + Robot Factory + Turret) - at corners
             // Team 1: Laranja (Bottom-Left)
             m.placeTeam(FORT, 4, 42, 1);
             m.placeTeam(FACT_ROBOT, 3, 37, 1);
@@ -414,21 +452,18 @@ public final class Level {
             m.placeTeam(FACT_ROBOT, 58, 38, 4);
             m.placeTeam(TURRET, 54, 40, 4);
 
-            // Intermediate neutral factories
-            // Central Coliseum: Dual factories (Vehicle + Robot)
-            m.place(FACT_VEH, 24, 15, NEUTRAL);
-            m.place(FACT_ROBOT, 37, 15, NEUTRAL);
+            // Intermediate neutral factories in maze
+            m.place(FACT_VEH, 28, 20, NEUTRAL); // NW Maze factory
+            m.place(TURRET, 36, 20, NEUTRAL);   // NE Maze turret
+            m.place(FACT_ROBOT, 28, 28, NEUTRAL); // SW Maze factory
+            m.place(TURRET, 36, 28, NEUTRAL);   // SE Maze turret
+            m.place(FACT_VEH, 32, 24, NEUTRAL); // Central factory
 
-            // Outer Perimeter: Vehicle factory, robot factory, and bastion turrets
-            m.place(TURRET, 24, 4, NEUTRAL);
-            m.place(FACT_VEH, 37, 4, NEUTRAL);
-            m.place(FACT_ROBOT, 6, 17, NEUTRAL);
-            m.place(TURRET, 55, 17, NEUTRAL);
-
-            // Vehicles
-            m.vehicle(TANQUE, 31, 20);
-            m.vehicle(JIPE, 14, 9);
-            m.vehicle(JIPE, 49, 9);
+            // Neutral vehicles in maze
+            m.vehicle(TANQUE, 24, 17);
+            m.vehicle(JIPE, 40, 17);
+            m.vehicle(JIPE, 24, 31);
+            m.vehicle(TANQUE, 40, 31);
         }),
     };
 
