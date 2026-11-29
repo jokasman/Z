@@ -10,7 +10,7 @@ public final class Game implements World.Listener {
     public static final int TITLE = 0, HELP = 1, PLAY = 2, PAUSE = 3, END = 4, LEVELS = 5, NETMENU = 6, HOSTING = 7, JOINING = 8, KEYPAD = 9;
     static final float STEP = 1f / 30f;
     static final float T = World.TILE;
-    public static final String VERSION = "0.3.0";
+    public static final String VERSION = "0.4.0";
     static final String[] DIFF = {"FÁCIL", "NORMAL", "DIFÍCIL"};
     static final float[] ZOOMS = {0.5f, 1f, 1.5f};
 

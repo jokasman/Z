@@ -1,0 +1,132 @@
+# Setor Zero — guia para agentes de IA
+
+Lê este ficheiro antes de mexer no código: diz onde está cada coisa, como se testa e o que não se pode partir.
+Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mudares a estrutura ou as regras.
+
+## Resumo
+
+- Jogo de estratégia em tempo real para Android (minSdk 26, landscape), em **português de Portugal**.
+- **Java puro**, sem Gradle e sem bibliotecas. O código em `src/pt/setorzero/core/` **não pode depender do Android**
+  (corre também no computador, nos testes, com Java2D). Só `src/pt/setorzero/android/` usa a API do Android.
+- Compila com `--release 8`: **não uses** `var`, `List.of`, records, switch com `->`, text blocks, etc. (Lambdas sim.)
+- Gráficos, sons e música são **gerados por código** (sem ficheiros de imagem ou áudio).
+- Resolução virtual baixa (~270 px de altura) ampliada sem suavizar; letra própria em `PixelFont`.
+- Versão: `android:versionName`/`versionCode` em `AndroidManifest.xml` **e** `Game.VERSION` (têm de coincidir; a
+  versão é comparada no jogo em rede). Atual: 0.4.0 / versionCode 4.
+
+## Mapa dos ficheiros
+
+| Ficheiro | Linhas | O que faz |
+|---|---|---|
+| `core/World.java` | ~840 | Estado e simulação da partida: terreno, setores, edifícios, unidades, tiros, efeitos. `update(dt)` = passo fixo. Movimento, combate, captura, produção, vitória. Constantes `TILE=32`, terrenos, equipas, `UNIT_CAP=32`. |
+| `core/Level.java` | ~320 | Os 14 níveis (`Level.ALL`). Cada nível tem um `Builder` (lambda sobre `MapData`). `fourCorners()` = disposição comum dos níveis de 4 equipas. |
+| `core/MapData.java` | ~400 | Ferramentas para construir mapas. **Por omissão tudo é espelhado por rotação de 180°** (`setM`, `place`, `flag`, `vehicle`). `finish()` (2 equipas) / `finish4()` (4 equipas) ligam edifícios a setores, abrem caminhos (`connect`/`carve`) e põem as tropas iniciais. |
+| `core/Game.java` | ~1320 | Ecrãs (estados `TITLE`, `PLAY`, `PAUSE`, `END`, `LEVELS`, `NETMENU`, ...), câmara, toque, HUD, painéis, mensagens, botões (`B_*`), progresso (estrelas). Implementa `World.Listener`. |
+| `core/Ai.java` | ~190 | Adversário: produção conforme o exército inimigo, defesa, ocupar veículos, capturar bandeiras, ataque ao forte. Dificuldade muda `think`, `assault` e `prodMult`. |
+| `core/Draw.java` | ~550 | Arte: terreno, bandeiras, edifícios, unidades (16 direções), efeitos, minimapa. Cores das equipas em `C_PLAYER/C_ENEMY/C_TEAM3/C_TEAM4`. |
+| `core/TerrainArt.java` | ~260 | Pixel art do terreno (16 px/quadrícula) e paletas dos 5 temas (`TEMPERATE, DESERT, SNOW, VOLCANO, CITY`). |
+| `core/PathFinder.java` | ~175 | A* em quadrículas com alisamento do caminho; `nearestFree`. |
+| `core/UnitType.java` | 50 | Tipos de unidade e armas (vida, velocidade, alcance, dano, multiplicadores contra INF/VEH/BLD). Valores em quadrículas, guardados em píxeis. |
+| `core/Unit.java`, `Building.java`, `Entity.java`, `Sector.java`, `Projectile.java`, `Fx.java` | pequenos | Dados das entidades. `Building`: FORT 3×3, fábricas 3×2, TURRET 2×2. |
+| `core/Versus.java` | ~345 | Jogo a dois: o anfitrião (laranja, equipa 1) simula e envia imagens de estado ~15/s; o convidado (ciano, equipa 2) só anima e envia ordens (`C_MOVE`, `C_ATTACK`, `C_BOARD`, `C_PRODUCE`). |
+| `core/Net.java` | ~240 | Rede local: descoberta por UDP (porta 47322), jogo por TCP (porta 47321). Threads próprias; `send`/`poll`. |
+| `core/SoundSynth.java` | ~265 | Síntese dos efeitos (`Sfx.*`) e das duas músicas em WAV. |
+| `core/PixelFont.java` | ~190 | Letra pixelizada com acentos. Carateres novos têm de ser desenhados aqui. |
+| `core/Gfx.java`, `Sfx.java`, `Store.java` | pequenos | Interfaces da plataforma (desenho, som, preferências). |
+| `android/MainActivity.java` | 90 | Atividade, ecrã inteiro, `Store` sobre `SharedPreferences`, multicast Wi-Fi. |
+| `android/GameView.java` | 170 | `SurfaceView` com thread própria; desenha num bitmap pequeno e amplia; fila de eventos de toque → `Game`. |
+| `android/AndroidGfx.java`, `AndroidSfx.java` | ~100 cada | `Gfx` sobre `Canvas`; `Sfx` sobre `SoundPool`/`MediaPlayer`. |
+| `test/SimTest.java` | ~380 | **Teste principal** (corre no CI). Ver "Testes". |
+| `test/NetTest.java` | 75 | Dois jogos ligados pela rede local no mesmo computador (corre no CI). |
+| `test/DesktopGfx.java` | 75 | `Gfx` em Java2D (usado pelos testes e pelas capturas). |
+| `test/Shots.java` | 115 | Capturas de ecrã PNG de todos os ecrãs e níveis (não corre no CI). |
+| `test/AccessibilityTest.java`, `DebugTest.java`, `PositionTest.java` | pequenos | Utilitários de depuração dos níveis 12–14 (imprimem informação; não são verificações). |
+
+## Regras do jogo no código (para não quebrar)
+
+- **Equipas**: `NEUTRAL=0`, `PLAYER=1` (laranja, canto inferior esquerdo), `ENEMY=2` (ciano, canto superior direito);
+  nos níveis de 4 equipas há ainda 3 (verde, N-O) e 4 (roxo, S-E). Arrays por equipa têm tamanho 5.
+- **Setores**: grelha `cols×rows` (`MapData.sectors`). Cada setor tem bandeira (`fx, fy` em píxeis) e dono.
+  Uma unidade sozinha na bandeira captura o setor e os edifícios dele (exceto o forte). Disputada = ninguém captura.
+  A bandeira da base só pode ser tomada depois de o forte cair (`World.homeLocked`).
+- **Produção**: fábricas produzem sem parar; tempo = `buildTime / (territoryFactor * prodMult)`,
+  `territoryFactor = 0.7 + 0.1 × setores`. Limite de 32 unidades por equipa.
+- **Veículos abandonados**: equipa NEUTRAL; um robô entra (`orderBoard`) e passa a conduzi-lo; ao ser destruído,
+  50% de hipótese de o condutor sair com meia vida.
+- **Vitória** (`World.checkWin`): uma equipa está viva enquanto tiver forte, unidades ou fábricas.
+- **Passo fixo**: `Game.STEP = 1/30 s`. A simulação usa `world.rnd` (semente) — não uses `Math.random()` na lógica,
+  senão as partidas deixam de ser reproduzíveis.
+- **Coordenadas**: quadrículas (`tx, ty`) vs píxeis do mundo (`x = (tx + 0.5) * TILE`). `blocked[]` marca rocha,
+  água, árvores e edifícios. Pontes (`BRIDGE`) e terra (`DIRT`) são transitáveis.
+
+## Como fazer alterações comuns
+
+### Adicionar ou mudar um nível (`Level.java`)
+1. Acrescenta `new Level(idx, nome, tema, W, H, enemyProd, brief, extrasJogador, extrasInimigo, m -> { ... })` ao
+   fim de `Level.ALL` (`idx` = posição no array). Para 4 equipas usa o construtor com `teams = 4`.
+2. No builder (2 equipas), a ordem habitual é: `m.sectors(...)` → terreno (`rect`, `blob`, `line`, `noise`,
+   `scatter`, `dirtPatches`, `bridge`) → `m.flag(...)` / `m.centerFlag(...)` → `m.homes()` →
+   `m.place(...)` → `m.vehicle(...)`. Tudo isto é espelhado: só descreves metade do mapa.
+   `placeOne` põe um edifício só de um lado (níveis desequilibrados de propósito).
+3. Para 4 equipas usa `placeTeam`/`flagTeam` (sem espelho) ou simplesmente `Level.fourCorners(m, fabricaBase, fabricaMeio)`.
+4. Mapas de 4×4 setores devem ter 64×48 (setores de 16×12) e os de 3×3 48×36 — `homes()` e os testes assumem
+   setores de 16 de largura.
+5. O `brief` tem de caber no ecrã (`PixelFont.width(brief) < 470`) e usar só carateres da `PixelFont`.
+6. Atualiza a tabela da campanha no `README.md`.
+7. Corre o `SimTest`: verifica acessibilidade de bandeiras/portas/canhões, edifícios sobrepostos ou fora do setor,
+   unidades presas, bases nos cantos certos, número de fortes e simetria (< 3% de quadrículas diferentes).
+
+### Mudar equilíbrio das unidades
+Só em `UnitType.java` (e, se preciso, `Ai.production`). Os testes de combate (`tanque vence 3 batedores`,
+`3 bazucas destroem um tanque`) e as partidas IA×IA ajudam a detetar desequilíbrios.
+
+### Novo som
+Acrescenta a constante em `Sfx` (e aumenta `Sfx.COUNT`), gera-o em `SoundSynth.samples(id)` e chama
+`world.sound(...)`/`play(...)`. O `AndroidSfx` carrega todos os ids de 0 a `COUNT-1`.
+
+### Novo botão ou ecrã
+Em `Game`: nova constante `B_*` (não colidir com os intervalos `B_DIFF+i`, `B_LEVEL+i`, `B_FOUND+i`, `B_KEY+i`,
+`B_MAKE+i`), criar com `btn(...)` no `render*` do ecrã e tratar em `button(int id)`. Os botões são recriados a
+cada frame (`btns`). Estados novos: constante em `Game` + `render` + `back()`.
+
+### Jogo em rede
+Qualquer mudança no formato das mensagens de `Versus` exige mudar `Game.VERSION` (os dois telemóveis têm de ter a
+mesma versão). O convidado nunca simula: tudo o que ele vê vem da imagem de estado.
+
+## Testes e compilação
+
+```bash
+mkdir -p build/test
+javac -encoding UTF-8 -d build/test src/pt/setorzero/core/*.java test/*.java
+java -Dfile.encoding=UTF-8 -cp build/test pt.setorzero.core.SimTest        # tem de terminar com "ALL PASS"
+java -Dfile.encoding=UTF-8 -Djava.awt.headless=true -cp build/test pt.setorzero.core.NetTest   # "ALL PASS"
+java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots   # capturas PNG para ver
+```
+
+- O `SimTest` demora ~10 s (17 partidas IA contra IA). Inclui testes do minimapa/botão MAPA através do `Game`.
+- APK: `bash build.sh` precisa do Android SDK (`ANDROID_HOME`, aapt2, d8, zipalign, apksigner) e de `KS_PASS`.
+  Gera `build/SetorZero.apk`. **Não substituas o `build.sh` por uma versão "só javac"**: o workflow precisa do APK.
+  Sem SDK, valida só com os testes acima.
+- CI (`.github/workflows/build.yml`): em cada push compila e corre `SimTest` + `NetTest`, compila o APK e, no ramo
+  `main`, publica-o na Release `v<versionName>` (link fixo `releases/latest/download/SetorZero.apk`).
+- Nunca publiques `*.jks`/`*.keystore` (estão no `.gitignore`).
+
+## Convenções
+
+- Comentários, textos do jogo, mensagens de commit e documentação em português de Portugal (ecrã, telemóvel,
+  equipa, ficheiro...). Textos do jogo em maiúsculas nos botões.
+- Estilo: 4 espaços, chavetas na mesma linha, linhas até ~120 colunas, classes `final`, sem getters/setters
+  desnecessários (campos públicos ou de pacote).
+- Depois de alterar ficheiros e os testes passarem, fazer commit com mensagem descritiva (pedido em `GEMINI.md`).
+
+## Estado atual e problemas conhecidos (verificado em 2026-11-29)
+
+- Todos os testes passam (`SimTest` e `NetTest`: ALL PASS).
+- Níveis 12–14 (4 equipas) usam a mesma disposição (`Level.fourCorners`) e **ainda não têm terreno próprio**
+  (só manchas de terra); os nomes ("Labirinto", "Pontes", "Espelhos") prometem obstáculos que não existem.
+  Ao acrescentá-los, mantém a simetria e corre o `SimTest`.
+- Níveis de 4 equipas no modo **2 jogadores**: `Level.build` ignora `versus` quando `teams == 4`, e no jogo em rede
+  não há IA para as equipas 3 e 4 (ficam paradas). `Game.them()` assume 2 equipas.
+- `World.capture` só tem cor de anel para laranja/ciano (as equipas 3 e 4 aparecem a ciano no efeito).
+- Nas partidas IA×IA do `SimTest` só as equipas 1 e 2 têm IA, mesmo nos níveis de 4 equipas.
+- Algumas partidas IA×IA terminam "sem vencedor" aos 25 min (aceite pelo teste: basta metade terminar).

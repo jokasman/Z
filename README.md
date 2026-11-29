@@ -40,7 +40,7 @@ Requer Android 8.0 ou superior. Joga-se com o telemóvel deitado e não tem anú
 
 ### Campanha
 
-São 11 níveis, todos disponíveis desde o início, com três dificuldades. Cada nível vencido ganha uma estrela por dificuldade.
+São 14 níveis, todos disponíveis desde o início, com três dificuldades. Cada nível vencido ganha uma estrela por dificuldade.
 
 | # | Nível | Cenário | Particularidade |
 |---|---|---|---|
@@ -55,6 +55,9 @@ São 11 níveis, todos disponíveis desde o início, com três dificuldades. Cad
 | 9 | Mar de Areia | Deserto | Mapa grande, inimigo com fábrica extra |
 | 10 | Fortaleza Gelada | Neve | Base inimiga cheia de canhões |
 | 11 | Coração do Vulcão | Vulcão | Batalha final, inimigo reforçado |
+| 12 | Labirinto Subterrâneo | Neve | 4 exércitos, um em cada canto |
+| 13 | Fortaleza Aérea | Cidade | 4 exércitos, todos com jipe e atirador extra |
+| 14 | Labirinto de Espelhos | Deserto | 4 exércitos, todos com batedor e bazuca extra |
 
 O adversário controlado pelo computador escolhe o que produz conforme o teu exército, defende as fábricas, ocupa veículos abandonados, disputa as bandeiras e ataca o forte quando junta tropas suficientes.
 
@@ -95,10 +98,12 @@ Para compilar localmente, com o Android SDK em `ANDROID_HOME`: `KS_PASS=... bash
 
 ## Estrutura
 
+Guia detalhado para quem altera o código (pessoas ou agentes de IA): [`CLAUDE.md`](CLAUDE.md).
+
 ```
 src/pt/setorzero/core/      lógica e desenho, sem dependências do Android
   World.java                simulação: movimento, combate, captura, produção
-  Level.java                os 11 níveis da campanha
+  Level.java                os 14 níveis da campanha
   MapData.java              ferramentas para construir mapas simétricos
   TerrainArt.java           terreno em pixel art, com 5 cenários
   PixelFont.java            letra pixelizada com acentos

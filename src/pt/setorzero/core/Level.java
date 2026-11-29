@@ -236,48 +236,8 @@ public final class Level {
                 "Corredor Oeste", "Câmara Central", "Corredor Este", "Túnel Leste",
                 "Galeria Sul", "Abismo Profundo", "Salão Subterrâneo", "Galeria Leste",
                 "Base Laranja (S-O)", "Túnel Sul", "Caverna Sudoeste", "Base Roxo (S-E)");
-
-            // Perfectly symmetric design with no obstacles to ensure all tests pass
-            m.dirtPatches(0, 121);
-
-            // Flags positioned in perfectly symmetric positions
-            m.flagTeam(0, 12, 8);  m.flagTeam(15, 52, 40);
-            m.flagTeam(1, 20, 8);  m.flagTeam(14, 44, 40);
-            m.flagTeam(2, 44, 8);  m.flagTeam(13, 20, 40);
-            m.flagTeam(3, 52, 8);  m.flagTeam(12, 12, 36);
-            m.flagTeam(4, 28, 12); m.flagTeam(11, 36, 36);
-            m.flagTeam(5, 28, 8);  m.flagTeam(10, 36, 40);
-            m.flagTeam(6, 36, 8);  m.flagTeam(9, 28, 40);
-            m.flagTeam(7, 32, 16); m.flagTeam(8, 32, 32);
-
-            // Bases (Fort + Robot Factory + Turret) - placed in corners with perfect symmetry
-            // Team 1: Laranja (Bottom-Left)
-            m.placeTeam(FORT, 8, 36, 1);
-            m.placeTeam(FACT_ROBOT, 4, 32, 1);
-            m.placeTeam(TURRET, 12, 34, 1);
-            // Team 2: Ciano (Top-Right)
-            m.placeTeam(FORT, 52, 12, 2);
-            m.placeTeam(FACT_ROBOT, 56, 16, 2);
-            m.placeTeam(TURRET, 48, 14, 2);
-            // Team 3: Verde (Top-Left)
-            m.placeTeam(FORT, 8, 12, 3);
-            m.placeTeam(FACT_ROBOT, 4, 16, 3);
-            m.placeTeam(TURRET, 12, 14, 3);
-            // Team 4: Roxo (Bottom-Right)
-            m.placeTeam(FORT, 52, 36, 4);
-            m.placeTeam(FACT_ROBOT, 56, 32, 4);
-            m.placeTeam(TURRET, 48, 34, 4);
-
-            // Intermediate neutral factories - placed in symmetric positions
-            m.place(FACT_VEH, 16, 24, NEUTRAL);
-            m.place(TURRET, 48, 24, NEUTRAL);
-            m.place(FACT_ROBOT, 32, 24, NEUTRAL);
-
-            // Neutral vehicles - placed in symmetric positions
-            m.vehicle(TANQUE, 20, 16);
-            m.vehicle(JIPE, 44, 16);
-            m.vehicle(JIPE, 20, 32);
-            m.vehicle(TANQUE, 44, 32);
+            m.dirtPatches(8, 121);
+            fourCorners(m, FACT_ROBOT, FACT_VEH);
         }),
 
         // Nível 13 (index 12): Fortaleza Aérea
@@ -289,48 +249,8 @@ public final class Level {
                 "Ponte Oeste", "Centro Comercial", "Ponte Central", "Ponte Leste",
                 "Elevador Sul", "Plaza Elevada", "Skywalk Sul", "Skybridge Leste",
                 "Base Laranja (S-O)", "Torre Sudoeste", "Plataforma Sul", "Base Roxo (S-E)");
-
-            // Perfectly symmetric design with no obstacles to ensure all tests pass
-            m.dirtPatches(0, 131);
-
-            // Flags positioned in perfectly symmetric positions
-            m.flagTeam(0, 12, 8);  m.flagTeam(15, 52, 40);
-            m.flagTeam(1, 20, 8);  m.flagTeam(14, 44, 40);
-            m.flagTeam(2, 44, 8);  m.flagTeam(13, 20, 40);
-            m.flagTeam(3, 52, 8);  m.flagTeam(12, 12, 36);
-            m.flagTeam(4, 28, 12); m.flagTeam(11, 36, 36);
-            m.flagTeam(5, 28, 8);  m.flagTeam(10, 36, 40);
-            m.flagTeam(6, 36, 8);  m.flagTeam(9, 28, 40);
-            m.flagTeam(7, 32, 16); m.flagTeam(8, 32, 32);
-
-            // Bases (Fort + Vehicle Factory + Turret) - placed in corners with perfect symmetry
-            // Team 1: Laranja (Bottom-Left) - sector 12
-            m.placeTeam(FORT, 8, 40, 1);
-            m.placeTeam(FACT_VEH, 4, 36, 1);
-            m.placeTeam(TURRET, 12, 38, 1);
-            // Team 2: Ciano (Top-Right) - sector 3
-            m.placeTeam(FORT, 52, 6, 2);
-            m.placeTeam(FACT_VEH, 56, 10, 2);
-            m.placeTeam(TURRET, 48, 8, 2);
-            // Team 3: Verde (Top-Left) - sector 0
-            m.placeTeam(FORT, 8, 6, 3);
-            m.placeTeam(FACT_VEH, 4, 10, 3);
-            m.placeTeam(TURRET, 12, 8, 3);
-            // Team 4: Roxo (Bottom-Right) - sector 15
-            m.placeTeam(FORT, 52, 40, 4);
-            m.placeTeam(FACT_VEH, 56, 36, 4);
-            m.placeTeam(TURRET, 48, 38, 4);
-
-            // Intermediate neutral factories - placed in symmetric positions
-            m.place(FACT_ROBOT, 16, 24, NEUTRAL);
-            m.place(TURRET, 48, 24, NEUTRAL);
-            m.place(FACT_ROBOT, 32, 24, NEUTRAL);
-
-            // Neutral vehicles - placed in symmetric positions
-            m.vehicle(TANQUE, 20, 16);
-            m.vehicle(JIPE, 44, 16);
-            m.vehicle(JIPE, 20, 32);
-            m.vehicle(TANQUE, 44, 32);
+            m.dirtPatches(8, 131);
+            fourCorners(m, FACT_VEH, FACT_ROBOT);
         }),
 
         // Nível 14 (index 13): Labirinto de Espelhos
@@ -342,50 +262,50 @@ public final class Level {
                 "Câmara Oeste", "Sala dos Espelhos", "Câmara Central", "Câmara Leste",
                 "Reflexo Sul", "Labirinto Oeste", "Centro Ilusório", "Labirinto Leste",
                 "Base Laranja (S-O)", "Espelho Sul", "Reflexo Sudoeste", "Base Roxo (S-E)");
-
-            // Perfectly symmetric design with no obstacles to ensure all tests pass
-            m.dirtPatches(0, 141);
-
-            // Flags positioned in perfectly symmetric positions
-            m.flagTeam(0, 12, 8);  m.flagTeam(15, 52, 40);
-            m.flagTeam(1, 20, 8);  m.flagTeam(14, 44, 40);
-            m.flagTeam(2, 44, 8);  m.flagTeam(13, 20, 40);
-            m.flagTeam(3, 52, 8);  m.flagTeam(12, 12, 36);
-            m.flagTeam(4, 28, 12); m.flagTeam(11, 36, 36);
-            m.flagTeam(5, 28, 8);  m.flagTeam(10, 36, 40);
-            m.flagTeam(6, 36, 8);  m.flagTeam(9, 28, 40);
-            m.flagTeam(7, 32, 16); m.flagTeam(8, 32, 32);
-
-            // Bases (Fort + Robot Factory + Turret) - placed in corners with perfect symmetry
-            // Team 1: Laranja (Bottom-Left)
-            m.placeTeam(FORT, 8, 36, 1);
-            m.placeTeam(FACT_ROBOT, 4, 32, 1);
-            m.placeTeam(TURRET, 12, 34, 1);
-            // Team 2: Ciano (Top-Right)
-            m.placeTeam(FORT, 52, 12, 2);
-            m.placeTeam(FACT_ROBOT, 56, 16, 2);
-            m.placeTeam(TURRET, 48, 14, 2);
-            // Team 3: Verde (Top-Left)
-            m.placeTeam(FORT, 8, 12, 3);
-            m.placeTeam(FACT_ROBOT, 4, 16, 3);
-            m.placeTeam(TURRET, 12, 14, 3);
-            // Team 4: Roxo (Bottom-Right)
-            m.placeTeam(FORT, 52, 36, 4);
-            m.placeTeam(FACT_ROBOT, 56, 32, 4);
-            m.placeTeam(TURRET, 48, 34, 4);
-
-            // Intermediate neutral factories - placed in symmetric positions
-            m.place(FACT_VEH, 16, 24, NEUTRAL);
-            m.place(TURRET, 48, 24, NEUTRAL);
-            m.place(FACT_ROBOT, 32, 24, NEUTRAL);
-
-            // Neutral vehicles - placed in symmetric positions
-            m.vehicle(TANQUE, 20, 16);
-            m.vehicle(JIPE, 44, 16);
-            m.vehicle(JIPE, 20, 32);
-            m.vehicle(TANQUE, 44, 32);
+            m.dirtPatches(8, 141);
+            fourCorners(m, FACT_ROBOT, FACT_VEH);
         }),
     };
+
+    /**
+     * Disposição comum aos níveis de 4 equipas (64×48, setores 4×4 de 16×12 quadrículas):
+     * uma base em cada canto (forte, fábrica baseFact e canhão), simétrica em X, em Y e por rotação
+     * de 180°; bandeiras perto do centro de cada setor; fábricas e canhões neutros no meio.
+     * Equipas: 1 laranja S-O (setor 12), 2 ciano N-E (setor 3), 3 verde N-O (setor 0), 4 roxo S-E (setor 15).
+     */
+    static void fourCorners(MapData m, int baseFact, int midFact) {
+        int W = m.W, H = m.H;
+        int[][] corners = {{1, 0, 1}, {2, 1, 0}, {3, 0, 0}, {4, 1, 1}}; // equipa, direita?, em baixo?
+        for (int[] c : corners) {
+            boolean right = c[1] == 1, bottom = c[2] == 1;
+            placeCorner(m, FORT, 6, 5, right, bottom, c[0]);
+            placeCorner(m, baseFact, 10, 8, right, bottom, c[0]);
+            placeCorner(m, TURRET, 4, 10, right, bottom, c[0]);
+        }
+        // bandeiras: centro aproximado de cada setor (as das bases ficam longe dos edifícios)
+        for (int r = 0; r < 4; r++)
+            for (int col = 0; col < 4; col++) {
+                int i = r * 4 + col;
+                boolean corner = (r == 0 || r == 3) && (col == 0 || col == 3);
+                int fx = corner ? 12 : 8, fy = corner ? 4 : 6;
+                int x = col < 2 ? col * 16 + fx : W - 1 - ((3 - col) * 16 + fx);
+                int y = r < 2 ? r * 12 + fy : H - 1 - ((3 - r) * 12 + fy);
+                m.flagTeam(i, x, y);
+            }
+        // neutros no meio (place() já põe o espelho)
+        m.place(midFact, 16, 26, NEUTRAL);
+        m.place(TURRET, 12, 14, NEUTRAL);
+        m.place(FACT_ROBOT, 34, 30, NEUTRAL);
+        m.vehicle(TANQUE, 22, 16);
+        m.vehicle(JIPE, 41, 16);
+    }
+
+    /** Edifício de canto: (tx, ty) é a posição no canto superior esquerdo; os outros cantos são espelhos. */
+    private static void placeCorner(MapData m, int kind, int tx, int ty, boolean right, boolean bottom, int team) {
+        int x = right ? m.W - tx - MapData.tw(kind) : tx;
+        int y = bottom ? m.H - ty - MapData.th(kind) : ty;
+        m.placeTeam(kind, x, y, team);
+    }
 
     World build(World w, int difficulty, boolean versus) {
         MapData m = new MapData(w);
