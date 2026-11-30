@@ -26,6 +26,8 @@ public final class Level {
     public final float enemyProd;
     final UnitType[] playerExtra, enemyExtra, extra3, extra4;
     final Builder builder;
+    /** Dica mostrada no início da partida, depois da apresentação (ou null). */
+    public String tip;
 
     Level(int idx, String name, int theme, int W, int H, float enemyProd, String brief,
                   UnitType[] playerExtra, UnitType[] enemyExtra, Builder builder) {
@@ -40,6 +42,12 @@ public final class Level {
     }
 
     private static UnitType[] u(UnitType... t) { return t; }
+
+    /** Define a dica do nível (usado na lista ALL: new Level(...).tip("...")). */
+    Level tip(String t) {
+        tip = t;
+        return this;
+    }
 
     public static final Level[] ALL = {
         new Level(0, "Vale das Bandeiras", TerrainArt.TEMPERATE, 48, 36, 1f,
@@ -56,7 +64,7 @@ public final class Level {
             m.homes();
             m.place(FACT_ROBOT, 4, 3, NEUTRAL).place(TURRET, 25, 4, NEUTRAL).place(FACT_VEH, 4, 15, NEUTRAL).place(TURRET, 18, 13, NEUTRAL);
             m.vehicle(JIPE, 12, 4).vehicle(TANQUE, 28, 8).vehicle(JIPE, 17, 20);
-        }),
+        }).tip("Mais setores, fábricas mais rápidas. Destruam o forte ciano!"),
 
         new Level(1, "Dunas de Ferro", TerrainArt.DESERT, 48, 36, 1f,
             "Deserto aberto: os jipes são rápidos aqui. Há tanques abandonados nas mesas.", null, null, m -> {
@@ -305,6 +313,41 @@ public final class Level {
             m.place(FACT_VEH, 29, 21, NEUTRAL).place(FACT_ROBOT, 6, 20, NEUTRAL);
             m.vehicle(JIPE, 31, 11).vehicle(TANQUE, 4, 24);
         }),
+
+        // Nível 15 (index 14): Cerco à Cidadela — começas com pouco contra uma cidadela entrincheirada atrás de uma
+        // muralha. O portão é uma ponte batida por 4 canhões; as brechas nas pontas da muralha não têm canhões.
+        new Level(14, "Cerco à Cidadela", TerrainArt.TEMPERATE, 64, 48, 1f,
+            "A cidadela guarda o portão com canhões. Contorna a muralha pelas brechas dos flancos.", null, null, m -> {
+            m.sectors(4, 4, "Celeiro", "Moinho Norte", "Torre de Vigia", "Cidadela",
+                "Brecha Oeste", "Portão Oeste", "Portão Este", "Muralha Este",
+                "Vale Oeste", "Trincheira Oeste", "Trincheira Este", "Brecha Este",
+                "Acampamento", "Moinho Sul", "Campos do Sul", "Quinta Este");
+            m.dirtPatches(12, 151);
+            // muralha em escada do canto N-O ao canto S-E; as brechas nas pontas (x1-4 e x59-62) são os flancos
+            m.rect(ROCK, 5, 14, 21, 15).rect(ROCK, 20, 16, 21, 24).rect(ROCK, 22, 23, 41, 24);
+            // fosso dos dois lados do troço central, atravessado pelo portão (uma ponte)
+            m.rect(WATER, 22, 21, 41, 22);
+            m.bridge(30, 21, 33, 26);
+            // bosques e rochedos
+            m.blob(TREE, 12, 25, 2.2f, 1.4f).blob(TREE, 30, 42, 2f, 1.2f).blob(TREE, 3, 30, 1.2f, 1.6f);
+            m.blob(ROCK, 45, 39, 1.4f, 1f);
+            m.flag(0, 12, 7).flag(1, 23, 6).flag(2, 39, 6).flag(4, 8, 19).flag(5, 25, 13).flag(6, 39, 13)
+                .flag(7, 55, 18);
+            m.homes();
+            // fábrica de veículos neutra, só do lado laranja, perto da brecha este
+            m.placeOne(FACT_VEH, 55, 43, NEUTRAL);
+            // canhões só do lado ciano: bateria do portão e guarda da cidadela
+            m.placeOne(TURRET, 26, 17, ENEMY).placeOne(TURRET, 29, 15, ENEMY).placeOne(TURRET, 33, 15, ENEMY)
+                .placeOne(TURRET, 36, 17, ENEMY).placeOne(TURRET, 53, 2, ENEMY).placeOne(TURRET, 61, 7, ENEMY);
+            // jipes abandonados nos caminhos dos flancos
+            m.vehicle(JIPE, 3, 26).vehicle(JIPE, 46, 44);
+            // o ciano começa com a cidadela, os setores da bateria do portão e o forte reforçado, mas só com uma
+            // guarnição; o laranja só com o acampamento, uma fábrica e poucas tropas
+            m.own(ENEMY, 5, 6);
+            m.start(World.PLAYER, BATEDOR, ATIRADOR, BAZUCA, JIPE);
+            m.start(ENEMY, BATEDOR, ATIRADOR, BAZUCA);
+            m.fortHp(ENEMY, 1.5f);
+        }).tip("Quem toca na bandeira fica com os canhões do setor. Ataca a bateria do portão por trás!"),
     };
 
     // ---------------------------------------------------------------- ajudantes dos níveis de 4 equipas

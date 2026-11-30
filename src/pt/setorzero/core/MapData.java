@@ -1,6 +1,7 @@
 package pt.setorzero.core;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 
 /**
  * Ferramentas para construir os mapas. Por omissão tudo é espelhado por rotação de 180°
@@ -9,6 +10,11 @@ import java.util.ArrayDeque;
 public final class MapData {
     final World w;
     final int W, H;
+    /** Setores que já têm dono no início, além das bases: {setor, equipa}. */
+    private final ArrayList<int[]> owned = new ArrayList<>();
+    /** Tropas iniciais que substituem as habituais, por equipa (null = as habituais). */
+    private final UnitType[][] startList = new UnitType[5][];
+    private final float[] fortMult = {1, 1, 1, 1, 1};
 
     MapData(World w) {
         this.w = w;
@@ -217,16 +223,7 @@ public final class MapData {
     }
 
     void finish4(UnitType[] extra1, UnitType[] extra2, UnitType[] extra3, UnitType[] extra4, int difficulty) {
-        for (Building b : w.buildings) {
-            b.sector = w.sectorAt(b.x, b.y);
-            if (b.sector != null) b.sector.buildings.add(b);
-        }
-        for (Sector s : w.sectors) {
-            s.owner = World.NEUTRAL;
-            for (Building b : s.buildings) if (b.kind == Building.FORT) s.owner = b.team;
-        }
-        for (Building b : w.buildings) if (b.team != World.NEUTRAL && b.sector != null && b.sector.owner == World.NEUTRAL) b.team = World.NEUTRAL;
-        for (Building b : w.buildings) if (b.sector != null && b.sector.owner != World.NEUTRAL && b.kind != Building.FORT) b.team = b.sector.owner;
+        owners();
         connect();
         blockBuildings();
 
@@ -237,7 +234,7 @@ public final class MapData {
             if (f == null) continue;
             float cx = f.x + (f.x < W * World.TILE / 2 ? 6.0f : -6.0f) * World.TILE;
             float cy = f.y + (f.y < H * World.TILE / 2 ? 6.0f : -6.0f) * World.TILE;
-            spawn(team, start, cx, cy);
+            spawn(team, startList[team] != null ? startList[team] : start, cx, cy);
             spawn(team, extras[team], cx, cy);
             if (difficulty >= 2) spawn(team, new UnitType[]{UnitType.BATEDOR, UnitType.BATEDOR}, cx, cy);
         }
@@ -251,6 +248,26 @@ public final class MapData {
         int n = w.sectors.length;
         int cols = W / (w.sectors[0].x1 - w.sectors[0].x0 + 1);
         flag(cols - 1, W - 10, 8);
+        return this;
+    }
+
+    // ---------------------------------------------------------------- níveis desequilibrados de propósito
+
+    /** Os setores dados começam já desta equipa, com os edifícios que lá estão (sem espelho). */
+    MapData own(int team, int... sectors) {
+        for (int s : sectors) owned.add(new int[]{s, team});
+        return this;
+    }
+
+    /** Substitui as tropas iniciais habituais de uma equipa (os extras do nível e da dificuldade somam-se). */
+    MapData start(int team, UnitType... list) {
+        startList[team] = list;
+        return this;
+    }
+
+    /** Forte reforçado (ou enfraquecido): a vida do forte da equipa é multiplicada por mult. */
+    MapData fortHp(int team, float mult) {
+        fortMult[team] = mult;
         return this;
     }
 
@@ -271,16 +288,7 @@ public final class MapData {
 
     /** Liga setores aos edifícios, define donos iniciais, garante caminhos e coloca as tropas. */
     void finish(UnitType[] playerExtra, UnitType[] enemyExtra, int difficulty) {
-        for (Building b : w.buildings) {
-            b.sector = w.sectorAt(b.x, b.y);
-            b.sector.buildings.add(b);
-        }
-        for (Sector s : w.sectors) {
-            s.owner = World.NEUTRAL;
-            for (Building b : s.buildings) if (b.kind == Building.FORT) s.owner = b.team;
-        }
-        for (Building b : w.buildings) if (b.team != World.NEUTRAL && b.sector.owner == World.NEUTRAL) b.team = World.NEUTRAL;
-        for (Building b : w.buildings) if (b.sector.owner != World.NEUTRAL && b.kind != Building.FORT) b.team = b.sector.owner;
+        owners();
         connect();
         blockBuildings();
 
@@ -290,9 +298,32 @@ public final class MapData {
             // concentra as tropas à frente do forte, do lado do centro do mapa
             float cx = f.x + Math.signum(W * World.TILE / 2 - f.x) * 3.5f * World.TILE;
             float cy = f.y + Math.signum(H * World.TILE / 2 - f.y) * 3.5f * World.TILE;
-            spawn(team, start, cx, cy);
+            spawn(team, startList[team] != null ? startList[team] : start, cx, cy);
             spawn(team, team == World.PLAYER ? playerExtra : enemyExtra, cx, cy);
             if (team == World.ENEMY && difficulty >= 2) spawn(team, new UnitType[]{UnitType.BATEDOR, UnitType.BATEDOR}, cx, cy);
+        }
+    }
+
+    /**
+     * Liga os edifícios aos setores e define os donos iniciais: o setor de cada forte é da equipa do forte,
+     * os setores de own() são da equipa indicada e os restantes são neutros. Os edifícios passam para o dono
+     * do setor (exceto os fortes). Aplica também o reforço dos fortes (fortHp).
+     */
+    private void owners() {
+        for (Building b : w.buildings) {
+            b.sector = w.sectorAt(b.x, b.y);
+            if (b.sector != null) b.sector.buildings.add(b);
+        }
+        for (Sector s : w.sectors) {
+            s.owner = World.NEUTRAL;
+            for (Building b : s.buildings) if (b.kind == Building.FORT) s.owner = b.team;
+        }
+        for (int[] o : owned) w.sectors[o[0]].owner = o[1];
+        for (Building b : w.buildings) if (b.team != World.NEUTRAL && b.sector != null && b.sector.owner == World.NEUTRAL) b.team = World.NEUTRAL;
+        for (Building b : w.buildings) if (b.sector != null && b.sector.owner != World.NEUTRAL && b.kind != Building.FORT) b.team = b.sector.owner;
+        for (int t = 1; t < fortMult.length; t++) {
+            Building f = w.forts[t];
+            if (f != null && fortMult[t] != 1) { f.maxHp *= fortMult[t]; f.hp = f.maxHp; }
         }
     }
 

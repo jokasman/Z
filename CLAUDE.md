@@ -12,15 +12,15 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
 - Gráficos, sons e música são **gerados por código** (sem ficheiros de imagem ou áudio).
 - Resolução virtual baixa (~270 px de altura) ampliada sem suavizar; letra própria em `PixelFont`.
 - Versão: `android:versionName`/`versionCode` em `AndroidManifest.xml` **e** `Game.VERSION` (têm de coincidir; a
-  versão é comparada no jogo em rede). Atual: 0.4.0 / versionCode 4.
+  versão é comparada no jogo em rede). Atual: 0.5.0 / versionCode 5.
 
 ## Mapa dos ficheiros
 
 | Ficheiro | Linhas | O que faz |
 |---|---|---|
 | `core/World.java` | ~840 | Estado e simulação da partida: terreno, setores, edifícios, unidades, tiros, efeitos. `update(dt)` = passo fixo. Movimento, combate, captura, produção, vitória. Constantes `TILE=32`, terrenos, equipas, `UNIT_CAP=32`. |
-| `core/Level.java` | ~320 | Os 14 níveis (`Level.ALL`). Cada nível tem um `Builder` (lambda sobre `MapData`). Ajudantes dos níveis de 4 equipas: `corners()` (bases nos cantos), `pairFlags()`, `rect4/blob4/line4` (simetria em X e Y). |
-| `core/MapData.java` | ~400 | Ferramentas para construir mapas. **Por omissão tudo é espelhado por rotação de 180°** (`setM`, `place`, `flag`, `vehicle`). `finish()` (2 equipas) / `finish4()` (4 equipas) ligam edifícios a setores, abrem caminhos (`connect`/`carve`) e põem as tropas iniciais. |
+| `core/Level.java` | ~410 | Os 15 níveis (`Level.ALL`). Cada nível tem um `Builder` (lambda sobre `MapData`) e pode ter uma dica (`.tip(...)`, mostrada no início). Ajudantes dos níveis de 4 equipas: `corners()` (bases nos cantos), `pairFlags()`, `rect4/blob4/line4` (simetria em X e Y). |
+| `core/MapData.java` | ~430 | Ferramentas para construir mapas. **Por omissão tudo é espelhado por rotação de 180°** (`setM`, `place`, `flag`, `vehicle`). `finish()` (2 equipas) / `finish4()` (4 equipas) ligam edifícios a setores (`owners()`), abrem caminhos (`connect`/`carve`) e põem as tropas iniciais. Para níveis desequilibrados: `placeOne` (sem espelho), `own` (setores com dono no início), `start` (tropas iniciais), `fortHp` (forte reforçado). |
 | `core/Game.java` | ~1320 | Ecrãs (estados `TITLE`, `PLAY`, `PAUSE`, `END`, `LEVELS`, `NETMENU`, ...), câmara, toque, HUD, painéis, mensagens, botões (`B_*`), progresso (estrelas). Implementa `World.Listener`. |
 | `core/Ai.java` | ~190 | Adversário: produção conforme o exército inimigo, defesa, ocupar veículos, capturar bandeiras, ataque ao forte. Dificuldade muda `think`, `assault` e `prodMult`. |
 | `core/Draw.java` | ~550 | Arte: terreno, bandeiras, edifícios, unidades (16 direções), efeitos, minimapa. Cores das equipas em `C_PLAYER/C_ENEMY/C_TEAM3/C_TEAM4`. |
@@ -36,8 +36,8 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
 | `android/MainActivity.java` | 90 | Atividade, ecrã inteiro, `Store` sobre `SharedPreferences`, multicast Wi-Fi. |
 | `android/GameView.java` | 170 | `SurfaceView` com thread própria; desenha num bitmap pequeno e amplia; fila de eventos de toque → `Game`. |
 | `android/AndroidGfx.java`, `AndroidSfx.java` | ~100 cada | `Gfx` sobre `Canvas`; `Sfx` sobre `SoundPool`/`MediaPlayer`. |
-| `test/SimTest.java` | ~380 | **Teste principal** (corre no CI). Ver "Testes". |
-| `test/NetTest.java` | 75 | Dois jogos ligados pela rede local no mesmo computador (corre no CI). |
+| `test/SimTest.java` | ~450 | **Teste principal** (corre no CI). Ver "Testes". |
+| `test/NetTest.java` | ~80 | Dois jogos ligados pela rede local no mesmo computador, nos níveis 1, 6, 11 e no último (corre no CI). |
 | `test/DesktopGfx.java` | 75 | `Gfx` em Java2D (usado pelos testes e pelas capturas). |
 | `test/Shots.java` | 115 | Capturas de ecrã PNG de todos os ecrãs e níveis (não corre no CI). |
 | `test/AccessibilityTest.java`, `DebugTest.java`, `PositionTest.java` | pequenos | Utilitários de depuração dos níveis 12–14 (imprimem informação; não são verificações). |
@@ -75,9 +75,16 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
    Mantém bandeiras a ≥2 quadrículas de água/rocha: `flagTeam` limpa 3×3 à volta e apagaria canais ou paredes.
 4. Mapas de 4×4 setores devem ter 64×48 (setores de 16×12) e os de 3×3 48×36 — `homes()` e os testes assumem
    setores de 16 de largura.
-5. O `brief` tem de caber no ecrã (`PixelFont.width(brief) < 470`) e usar só carateres da `PixelFont`.
-6. Atualiza a tabela da campanha no `README.md`.
-7. Corre o `SimTest`: verifica acessibilidade de bandeiras/portas/canhões, edifícios sobrepostos ou fora do setor,
+5. O `brief` (e a dica, `.tip(...)`) tem de caber no ecrã (`PixelFont.width(...) < 470`) e usar só carateres da
+   `PixelFont`.
+6. Níveis desequilibrados de propósito (como o Cerco): `placeOne` para edifícios só de um lado,
+   `own(equipa, setores...)` para setores que começam com dono (os edifícios lá dentro passam a ser dessa equipa;
+   é assim que os canhões `placeOne(..., ENEMY)` fora da base ficam ativos), `start(equipa, unidades...)` para mudar
+   as tropas iniciais e `fortHp(equipa, mult)` para reforçar um forte. Os edifícios a mais contam na simetria
+   (< 3%): no 64×48 cabem ~20 canhões. Para calibrar a dificuldade, compara com os níveis 10 e 11 em partidas IA
+   contra IA (com `w.prodMult[PLAYER] = 1`, como um humano).
+7. Atualiza a tabela da campanha no `README.md`.
+8. Corre o `SimTest`: verifica acessibilidade de bandeiras/portas/canhões, edifícios sobrepostos ou fora do setor,
    unidades presas, bases nos cantos certos, número de fortes e simetria (< 3% de quadrículas diferentes).
 
 ### Mudar equilíbrio das unidades
@@ -94,8 +101,8 @@ Em `Game`: nova constante `B_*` (não colidir com os intervalos `B_DIFF+i`, `B_L
 cada frame (`btns`). Estados novos: constante em `Game` + `render` + `back()`.
 
 ### Jogo em rede
-Qualquer mudança no formato das mensagens de `Versus` exige mudar `Game.VERSION` (os dois telemóveis têm de ter a
-mesma versão). O convidado nunca simula: tudo o que ele vê vem da imagem de estado.
+Qualquer mudança no formato das mensagens de `Versus` **ou nos mapas** (níveis novos ou alterados) exige subir
+`Game.VERSION` e o `AndroidManifest.xml`: os dois telemóveis constroem o mapa cada um do seu lado e só comparam a versão. O convidado nunca simula: tudo o que ele vê vem da imagem de estado.
 
 ## Testes e compilação
 
@@ -107,7 +114,8 @@ java -Dfile.encoding=UTF-8 -Djava.awt.headless=true -cp build/test pt.setorzero.
 java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots   # capturas PNG para ver
 ```
 
-- O `SimTest` demora ~10 s (17 partidas IA contra IA). Inclui testes do minimapa/botão MAPA através do `Game`.
+- O `SimTest` demora ~10 s (18 partidas IA contra IA). Inclui testes do minimapa/botão MAPA através do `Game` e
+  do Cerco (`siege()`: regras do nível, canhões ao alcance do caminho direto vs. flancos, bateria que muda de dono).
 - APK: `bash build.sh` precisa do Android SDK (`ANDROID_HOME`, aapt2, d8, zipalign, apksigner) e de `KS_PASS`.
   Gera `build/SetorZero.apk`. **Não substituas o `build.sh` por uma versão "só javac"**: o workflow precisa do APK.
   Sem SDK, valida só com os testes acima.
@@ -123,9 +131,15 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
   desnecessários (campos públicos ou de pacote).
 - Depois de alterar ficheiros e os testes passarem, fazer commit com mensagem descritiva (pedido em `GEMINI.md`).
 
-## Estado atual e problemas conhecidos (verificado em 2026-11-29)
+## Estado atual e problemas conhecidos (verificado em 2026-11-30)
 
 - Todos os testes passam (`SimTest` e `NetTest`: ALL PASS).
+- Nível 15 Cerco à Cidadela (64×48, 2 equipas): muralha em escada do canto N-O ao S-E, portão a meio (ponte entre
+  dois fossos) batido por 4 canhões ciano, brechas sem canhões nas duas pontas (x1-4 e x59-62). O ciano começa
+  com a cidadela e os dois setores do portão (`own`), 3 unidades, 7 canhões e forte com 12000 de vida; o laranja
+  com 1 setor, 1 fábrica e 4 unidades (`start`). A Quinta Este (fábrica de veículos neutra, só do lado laranja)
+  é de quem lá chegar primeiro. Em partidas IA×IA com o laranja a produzir como um humano, a dificuldade fica
+  entre a Fortaleza Gelada e o Coração do Vulcão.
 - Níveis 12–14 (4 equipas) partilham só as bases (`Level.corners`); o terreno é próprio:
   12 Labirinto Subterrâneo = túneis e câmara central murada com 4 portões em cata-vento (2 fábricas e um canhão
   dentro); 13 Fortaleza Aérea = canais em cruz, 4 plataformas ligadas por pontes e praça central com uma ponte

@@ -20,7 +20,11 @@ public final class NetTest {
     }
 
     public static void main(String[] args) throws Exception {
-        for (int lv = 0; lv < Level.ALL.length; lv += 5) {
+        // um nível em cada cinco, e sempre o último (o mais recente)
+        java.util.ArrayList<Integer> levels = new java.util.ArrayList<>();
+        for (int lv = 0; lv < Level.ALL.length; lv += 5) levels.add(lv);
+        if (!levels.contains(Level.ALL.length - 1)) levels.add(Level.ALL.length - 1);
+        for (int lv : levels) {
             Game host = new Game(Sfx.NONE), guest = new Game(Sfx.NONE);
             host.resize(600, 270, 1);
             guest.resize(600, 270, 1);

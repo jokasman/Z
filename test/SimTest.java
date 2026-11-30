@@ -23,6 +23,7 @@ public final class SimTest {
         sounds();
         fonts();
         minimap();
+        siege();
         matches();
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FALHAS");
         if (fails > 0) System.exit(1);
@@ -296,6 +297,72 @@ public final class SimTest {
         System.out.println("tempo das partidas: " + (System.currentTimeMillis() - t0) + " ms");
     }
 
+    /** Canhões inimigos que alcançam algum ponto do caminho (de (sx, sy) pelos pontos de path). */
+    static int exposure(World w, float sx, float sy, float[] path) {
+        int n = 0;
+        for (Building b : w.buildings) {
+            if (b.kind != Building.TURRET || b.team != World.ENEMY || !b.alive) continue;
+            float reach = b.weapon().range + 0.35f * World.TILE;
+            boolean hit = false;
+            float px = sx, py = sy;
+            for (int i = 0; i + 1 < path.length && !hit; i += 2) {
+                float d = World.dist(px, py, path[i], path[i + 1]);
+                int steps = Math.max(1, (int) (d / 8));
+                for (int k = 0; k <= steps && !hit; k++) {
+                    float f = (float) k / steps;
+                    if (World.dist(px + (path[i] - px) * f, py + (path[i + 1] - py) * f, b.x, b.y) - b.radius < reach) hit = true;
+                }
+                px = path[i]; py = path[i + 1];
+            }
+            if (hit) n++;
+        }
+        return n;
+    }
+
+    /** Nível "Cerco à Cidadela": começa-se fraco contra um inimigo entrincheirado, e o caminho é pelos flancos. */
+    static void siege() {
+        Level L = null;
+        for (Level l : Level.ALL) if (l.name.startsWith("Cerco")) L = l;
+        check(L != null, "existe o nível do cerco");
+        if (L == null) return;
+        String n = "cerco: ";
+        World w = new World(1, 1, L);
+        int pFact = 0, eFact = 0, pTur = 0, eTur = 0;
+        for (Building b : w.buildings) {
+            if (b.isFactory() && b.team == World.PLAYER) pFact++;
+            if (b.isFactory() && b.team == World.ENEMY) eFact++;
+            if (b.kind == Building.TURRET && b.team == World.PLAYER) pTur++;
+            if (b.kind == Building.TURRET && b.team == World.ENEMY) eTur++;
+        }
+        check(w.ownedSectors(World.PLAYER) == 1 && pFact == 1, n + "começas com um só setor e uma só fábrica");
+        check(w.unitCount(World.PLAYER) <= 4, n + "começas com poucas tropas (" + w.unitCount(World.PLAYER) + ")");
+        check(eTur >= pTur + 6, n + "o inimigo tem muitos canhões (" + eTur + " contra " + pTur + ")");
+        check(w.forts[World.ENEMY].maxHp >= 1.5f * w.forts[World.PLAYER].maxHp, n + "o forte inimigo é reforçado ("
+            + (int) w.forts[World.ENEMY].maxHp + " de vida)");
+        check(eFact == pFact, n + "o inimigo não tem mais fábricas do que tu no início");
+
+        // caminhos: direto ao forte inimigo (pelo portão) e pelas brechas dos flancos até à retaguarda
+        Building pf = w.forts[World.PLAYER], ef = w.forts[World.ENEMY];
+        float sx = pf.x + 3 * World.TILE, sy = pf.y - 3 * World.TILE;
+        float[] direct = w.pf.find(sx, sy, ef.x, ef.y, 10);
+        Sector rearW = w.sectors[0], gateW = w.sectors[5], rearE = w.sectors[11], quinta = w.sectors[15];
+        float[] west = w.pf.find(sx, sy, rearW.fx, rearW.fy, 10);
+        float[] east = w.pf.find(quinta.fx, quinta.fy, rearE.fx, rearE.fy, 10);
+        check(direct != null && west != null && east != null, n + "há caminho direto e pelos dois flancos");
+        if (direct == null || west == null || east == null) return;
+        int ed = exposure(w, sx, sy, direct), ew = exposure(w, sx, sy, west), ee = exposure(w, quinta.fx, quinta.fy, east);
+        check(ed >= 5, n + "o caminho direto passa ao alcance de " + ed + " canhões inimigos");
+        check(ew == 0 && ee == 0, n + "os flancos não têm canhões até à retaguarda (oeste " + ew + ", este " + ee + ")");
+
+        // a bateria do portão vira-se contra o dono quando se captura a bandeira por trás
+        w.units.clear();
+        w.addUnit(UnitType.JIPE, World.PLAYER, gateW.fx, gateW.fy);
+        w.update(Game.STEP);
+        int flipped = 0;
+        for (Building b : gateW.buildings) if (b.kind == Building.TURRET && b.team == World.PLAYER) flipped++;
+        check(gateW.owner == World.PLAYER && flipped >= 2, n + "tomar a bandeira do " + gateW.name + " dá-te " + flipped + " canhões do portão");
+    }
+
     static void fonts() {
         boolean ok = true;
         String all = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ.,:;!?'\"-+×·()/%";
@@ -303,6 +370,7 @@ public final class SimTest {
         check(ok, "letra pixelizada tem todos os carateres usados");
         for (Level L : Level.ALL) {
             check(PixelFont.width(L.brief) < 470, "nível " + (L.idx + 1) + ": texto de apresentação cabe no ecrã");
+            if (L.tip != null) check(PixelFont.width(L.tip) < 470, "nível " + (L.idx + 1) + ": dica cabe no ecrã");
         }
     }
 
