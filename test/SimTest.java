@@ -24,6 +24,7 @@ public final class SimTest {
         fonts();
         minimap();
         siege();
+        hardLevels();
         matches();
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FALHAS");
         if (fails > 0) System.exit(1);
@@ -290,7 +291,9 @@ public final class SimTest {
             if (w.winner >= 0) wins[w.winner]++;
             System.out.printf("partida %d (%s, dif %d): %s em %.1f min · fabricadas %d/%d · capturas %d/%d · máx. unidades %d%n",
                 seed, L.name, diff, res, w.time / 60, w.produced[1], w.produced[2], w.captures[1], w.captures[2], maxUnits);
-            check(w.captures[1] + w.captures[2] >= 4, "partida " + seed + ": houve disputa de bandeiras");
+            // nos níveis feitos para serem muito difíceis o laranja pode cair antes de disputar bandeiras
+            check(w.captures[1] + w.captures[2] >= 4 || w.winner == World.ENEMY,
+                "partida " + seed + ": houve disputa de bandeiras (ou o ciano venceu)");
             check(!stuck, "partida " + seed + ": nenhuma unidade presa dentro de rocha/água");
         }
         check(wins[1] + wins[2] >= games * 0.5f, "pelo menos metade das partidas IA contra IA termina (" + (wins[1] + wins[2]) + "/" + games + ")");
@@ -361,6 +364,91 @@ public final class SimTest {
         int flipped = 0;
         for (Building b : gateW.buildings) if (b.kind == Building.TURRET && b.team == World.PLAYER) flipped++;
         check(gateW.owner == World.PLAYER && flipped >= 2, n + "tomar a bandeira do " + gateW.name + " dá-te " + flipped + " canhões do portão");
+    }
+
+    static Level byName(String prefix) {
+        for (Level l : Level.ALL) if (l.name.startsWith(prefix)) return l;
+        throw new IllegalStateException("não há nível " + prefix);
+    }
+
+    static void run(World w, float seconds) {
+        for (int i = 0; i < (int) (seconds * 30); i++) w.update(Game.STEP);
+    }
+
+    /** Níveis 16-18: comboios de reforços, sitiantes à porta e três aliados contra um. */
+    static void hardLevels() {
+        // Linha de Abastecimento: ondas na estação enquanto for ciana; capturá-la corta a linha
+        Level linha = byName("Linha");
+        World w = new World(1, 1, linha);
+        Sector st = w.sectors[linha.waveSector];
+        check(st.owner == World.ENEMY && w.nextWave() > 0, "linha: a estação começa ciana e o comboio vem a caminho");
+        int before = 0, got = 0;
+        for (Unit u : w.units) if (u.team == World.ENEMY && World.dist(u.x, u.y, st.fx, st.fy) < 6 * World.TILE) before++;
+        run(w, linha.waveEvery + 1);
+        for (Unit u : w.units) if (u.team == World.ENEMY && World.dist(u.x, u.y, st.fx, st.fy) < 6 * World.TILE) got++;
+        got -= before;
+        check(w.waves == 1 && got == linha.waveUnits.length, "linha: chegou um comboio com " + got + " unidades à estação");
+        // os soldados do comboio são derrotados e o laranja toma a bandeira
+        for (Unit u : w.units) if (u.team == World.ENEMY && World.dist(u.x, u.y, st.fx, st.fy) < 8 * World.TILE) u.alive = false;
+        w.capture(st, World.PLAYER);
+        int guns = 0;
+        for (Building b : st.buildings) if (b.kind == Building.TURRET && b.team == World.PLAYER) guns++;
+        run(w, 2 * linha.waveEvery + 1);
+        check(w.waves == 1 && w.nextWave() < 0 && guns >= 3,
+            "linha: tomar a estação corta os comboios e dá-te " + guns + " canhões");
+
+        // Último Bastião: só se sai do planalto pelas pontes, e os sitiantes estão à porta
+        Level bast = byName("Último");
+        w = new World(1, 1, bast);
+        check(w.ownedSectors(World.PLAYER) == 3 && w.ownedSectors(World.ENEMY) >= 12,
+            "bastião: começas com 3 setores e o ciano com " + w.ownedSectors(World.ENEMY));
+        Building pf = w.forts[World.PLAYER], ef = w.forts[World.ENEMY];
+        boolean[] seen = new boolean[w.W * w.H];
+        ArrayDeque<Integer> q = new ArrayDeque<>();
+        int s0 = (pf.ty - 1) * w.W + pf.tx;
+        seen[s0] = true;
+        q.add(s0);
+        while (!q.isEmpty()) {
+            int n = q.poll(), nx = n % w.W, ny = n / w.W;
+            int[][] d = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            for (int[] k : d) {
+                int ax = nx + k[0], ay = ny + k[1];
+                if (w.blockedTile(ax, ay) || w.tileAt(ax, ay) == World.BRIDGE || seen[ay * w.W + ax]) continue;
+                seen[ay * w.W + ax] = true;
+                q.add(ay * w.W + ax);
+            }
+        }
+        check(!seen[(ef.ty + ef.th) * w.W + ef.tx + 1], "bastião: sem as pontes não se sai do planalto");
+        int camp = 0;
+        for (Unit u : w.units) if (u.team == World.ENEMY && World.dist(u.x, u.y, pf.x, pf.y) < 30 * World.TILE) camp++;
+        check(camp >= 8, "bastião: há " + camp + " sitiantes acampados à porta do planalto");
+
+        // Três Contra Um: os aliados não se atacam, atacam-te a ti, e só ganhas quando os três caírem
+        Level tres = byName("Três");
+        w = new World(1, 1, tres);
+        check(w.allied(2, 3) && w.allied(3, 4) && w.allied(2, 4) && !w.allied(1, 2) && !w.allied(1, 4),
+            "três: ciano, verde e roxo são aliados e tu não");
+        w.units.clear();
+        float[] p = w.freeSpot(31 * World.TILE, 14 * World.TILE, 12);
+        Unit cyan = w.addUnit(UnitType.BATEDOR, World.ENEMY, p[0], p[1]);
+        Unit green = w.addUnit(UnitType.TANQUE, 3, p[0] + 40, p[1]);
+        run(w, 4);
+        check(cyan.alive && cyan.hp == cyan.maxHp && green.hp == green.maxHp, "três: os aliados não disparam uns contra os outros");
+        Unit mine = w.addUnit(UnitType.BATEDOR, World.PLAYER, p[0] + 40, p[1] + 50);
+        run(w, 4);
+        check(mine.hp < mine.maxHp, "três: os aliados disparam contra ti");
+        for (int t = 2; t <= 3; t++) {
+            w.forts[t].alive = false;
+            for (Unit u : w.units) if (u.team == t) u.alive = false;
+            for (Building b : w.buildings) if (b.team == t && b.isFactory()) b.team = World.NEUTRAL;
+        }
+        w.update(Game.STEP);
+        boolean notYet = w.winner < 0;
+        w.forts[4].alive = false;
+        for (Unit u : w.units) if (u.team == 4) u.alive = false;
+        for (Building b : w.buildings) if (b.team == 4 && b.isFactory()) b.team = World.NEUTRAL;
+        w.update(Game.STEP);
+        check(notYet && w.winner == World.PLAYER, "três: só ganhas quando os três caírem");
     }
 
     static void fonts() {

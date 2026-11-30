@@ -10,7 +10,7 @@ public final class Game implements World.Listener {
     public static final int TITLE = 0, HELP = 1, PLAY = 2, PAUSE = 3, END = 4, LEVELS = 5, NETMENU = 6, HOSTING = 7, JOINING = 8, KEYPAD = 9;
     static final float STEP = 1f / 30f;
     static final float T = World.TILE;
-    public static final String VERSION = "0.5.0";
+    public static final String VERSION = "0.6.0";
     static final String[] DIFF = {"FÁCIL", "NORMAL", "DIFÍCIL"};
     static final float[] ZOOMS = {0.5f, 1f, 1.5f};
 
@@ -82,7 +82,7 @@ public final class Game implements World.Listener {
     private int them() { return 3 - me; }
 
     private boolean isEnemy(int team) {
-        return team != World.NEUTRAL && team != me;
+        return team != World.NEUTRAL && team != me && (world == null || !world.allied(team, me));
     }
 
     private boolean showMinimap = true;
@@ -304,6 +304,10 @@ public final class Game implements World.Listener {
                 if (team == me) say("Setor capturado · " + a, true, true);
                 else if (other == me) say("Perdemos o setor " + a + "!", false, true);
                 else say("O inimigo tomou " + a, false, false);
+                break;
+            case World.EV_WAVE:
+                if (team == me) say("Chegaram reforços · " + a, true, true);
+                else if (isEnemy(team)) say("Comboio inimigo na " + a + " · " + other + " unidades", false, true);
                 break;
             case World.EV_TURRET:
                 if (team == me) say("Perdemos o canhão de " + a, false, false);
@@ -885,7 +889,14 @@ public final class Game implements World.Listener {
             x += PixelFont.width(s) + (maxTeams > 2 ? 6 : 14);
         }
         int secs = (int) world.time;
-        textC(g, String.format("%d:%02d", secs / 60, secs % 60), x, cy, ACCENT_L, 1, Gfx.LEFT);
+        String clockText = String.format("%d:%02d", secs / 60, secs % 60);
+        textC(g, clockText, x, cy, ACCENT_L, 1, Gfx.LEFT);
+        // reforços por comboio: segundos até ao próximo (o convidado em rede não simula, não sabe)
+        float wave = vs == null || vs.host ? world.nextWave() : -1;
+        if (wave >= 0) {
+            textC(g, "COMBOIO " + (int) Math.ceil(wave) + "S", x + PixelFont.width(clockText) + 8, cy,
+                wave < 10 ? BAD : DIM, 1, Gfx.LEFT);
+        }
         Btn pause = new Btn(sw - 22, 1, 21, BAR - 2, "", B_PAUSE, false);
         btns.add(pause);
         bevel(g, pause.x, pause.y, pause.w, pause.h, pressed == B_PAUSE ? METAL_D : 0xFF666E80, pressed == B_PAUSE);

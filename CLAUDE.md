@@ -12,16 +12,16 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
 - Gráficos, sons e música são **gerados por código** (sem ficheiros de imagem ou áudio).
 - Resolução virtual baixa (~270 px de altura) ampliada sem suavizar; letra própria em `PixelFont`.
 - Versão: `android:versionName`/`versionCode` em `AndroidManifest.xml` **e** `Game.VERSION` (têm de coincidir; a
-  versão é comparada no jogo em rede). Atual: 0.5.0 / versionCode 5.
+  versão é comparada no jogo em rede). Atual: 0.6.0 / versionCode 6.
 
 ## Mapa dos ficheiros
 
 | Ficheiro | Linhas | O que faz |
 |---|---|---|
-| `core/World.java` | ~840 | Estado e simulação da partida: terreno, setores, edifícios, unidades, tiros, efeitos. `update(dt)` = passo fixo. Movimento, combate, captura, produção, vitória. Constantes `TILE=32`, terrenos, equipas, `UNIT_CAP=32`. |
-| `core/Level.java` | ~410 | Os 15 níveis (`Level.ALL`). Cada nível tem um `Builder` (lambda sobre `MapData`) e pode ter uma dica (`.tip(...)`, mostrada no início). Ajudantes dos níveis de 4 equipas: `corners()` (bases nos cantos), `pairFlags()`, `rect4/blob4/line4` (simetria em X e Y). |
-| `core/MapData.java` | ~430 | Ferramentas para construir mapas. **Por omissão tudo é espelhado por rotação de 180°** (`setM`, `place`, `flag`, `vehicle`). `finish()` (2 equipas) / `finish4()` (4 equipas) ligam edifícios a setores (`owners()`), abrem caminhos (`connect`/`carve`) e põem as tropas iniciais. Para níveis desequilibrados: `placeOne` (sem espelho), `own` (setores com dono no início), `start` (tropas iniciais), `fortHp` (forte reforçado). |
-| `core/Game.java` | ~1320 | Ecrãs (estados `TITLE`, `PLAY`, `PAUSE`, `END`, `LEVELS`, `NETMENU`, ...), câmara, toque, HUD, painéis, mensagens, botões (`B_*`), progresso (estrelas). Implementa `World.Listener`. |
+| `core/World.java` | ~880 | Estado e simulação da partida: terreno, setores, edifícios, unidades, tiros, efeitos. `update(dt)` = passo fixo. Movimento, combate, captura, produção, vitória, reforços por comboio (`reinforce`, `nextWave`, evento `EV_WAVE`). **Quem é inimigo de quem decide-se só em `allied(a, b)`** (usado também pela `Ai` e pelo `Game`). Constantes `TILE=32`, terrenos, equipas, `UNIT_CAP=32`. |
+| `core/Level.java` | ~530 | Os 18 níveis (`Level.ALL`). Cada nível tem um `Builder` (lambda sobre `MapData`) e pode ter uma dica (`.tip(...)`, mostrada no início), uma coligação (`.coalition()`: as equipas 2, 3 e 4 são aliadas contra o jogador) e comboios de reforços (`.waves(setor, segundos, unidades...)`). Ajudantes dos níveis de 4 equipas: `corners()` (bases nos cantos), `pairFlags()`, `rect4/blob4/line4` (simetria em X e Y). |
+| `core/MapData.java` | ~450 | Ferramentas para construir mapas. **Por omissão tudo é espelhado por rotação de 180°** (`setM`, `place`, `flag`, `vehicle`). `finish()` (2 equipas) / `finish4()` (4 equipas) ligam edifícios a setores (`owners()`), abrem caminhos (`connect`/`carve`) e põem as tropas iniciais. Para níveis desequilibrados: `placeOne` (sem espelho), `own` (setores com dono no início), `start` (tropas iniciais), `army` (grupo de tropas fora da base, ex.: sitiantes), `fortHp` (forte reforçado). |
+| `core/Game.java` | ~1330 | Ecrãs (estados `TITLE`, `PLAY`, `PAUSE`, `END`, `LEVELS`, `NETMENU`, ...), câmara, toque, HUD, painéis, mensagens, botões (`B_*`), progresso (estrelas). Implementa `World.Listener`. |
 | `core/Ai.java` | ~190 | Adversário: produção conforme o exército inimigo, defesa, ocupar veículos, capturar bandeiras, ataque ao forte. Dificuldade muda `think`, `assault` e `prodMult`. |
 | `core/Draw.java` | ~550 | Arte: terreno, bandeiras, edifícios, unidades (16 direções), efeitos, minimapa. Cores das equipas em `C_PLAYER/C_ENEMY/C_TEAM3/C_TEAM4`. |
 | `core/TerrainArt.java` | ~260 | Pixel art do terreno (16 px/quadrícula) e paletas dos 5 temas (`TEMPERATE, DESERT, SNOW, VOLCANO, CITY`). |
@@ -36,8 +36,8 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
 | `android/MainActivity.java` | 90 | Atividade, ecrã inteiro, `Store` sobre `SharedPreferences`, multicast Wi-Fi. |
 | `android/GameView.java` | 170 | `SurfaceView` com thread própria; desenha num bitmap pequeno e amplia; fila de eventos de toque → `Game`. |
 | `android/AndroidGfx.java`, `AndroidSfx.java` | ~100 cada | `Gfx` sobre `Canvas`; `Sfx` sobre `SoundPool`/`MediaPlayer`. |
-| `test/SimTest.java` | ~450 | **Teste principal** (corre no CI). Ver "Testes". |
-| `test/NetTest.java` | ~80 | Dois jogos ligados pela rede local no mesmo computador, nos níveis 1, 6, 11 e no último (corre no CI). |
+| `test/SimTest.java` | ~540 | **Teste principal** (corre no CI). Ver "Testes". |
+| `test/NetTest.java` | ~80 | Dois jogos ligados pela rede local no mesmo computador, num nível em cada cinco e no último de 2 equipas (corre no CI). |
 | `test/DesktopGfx.java` | 75 | `Gfx` em Java2D (usado pelos testes e pelas capturas). |
 | `test/Shots.java` | 115 | Capturas de ecrã PNG de todos os ecrãs e níveis (não corre no CI). |
 | `test/AccessibilityTest.java`, `DebugTest.java`, `PositionTest.java` | pequenos | Utilitários de depuração dos níveis 12–14 (imprimem informação; não são verificações). |
@@ -80,9 +80,13 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
 6. Níveis desequilibrados de propósito (como o Cerco): `placeOne` para edifícios só de um lado,
    `own(equipa, setores...)` para setores que começam com dono (os edifícios lá dentro passam a ser dessa equipa;
    é assim que os canhões `placeOne(..., ENEMY)` fora da base ficam ativos), `start(equipa, unidades...)` para mudar
-   as tropas iniciais e `fortHp(equipa, mult)` para reforçar um forte. Os edifícios a mais contam na simetria
-   (< 3%): no 64×48 cabem ~20 canhões. Para calibrar a dificuldade, compara com os níveis 10 e 11 em partidas IA
-   contra IA (com `w.prodMult[PLAYER] = 1`, como um humano).
+   as tropas iniciais, `army(equipa, x, y, unidades...)` para tropas que começam fora da base e `fortHp(equipa, mult)`
+   para reforçar um forte. Nível com `.waves(...)`: os canhões e a estação têm de estar no setor certo (o setor de um
+   edifício é o do seu centro) e o setor tem de ser do ciano (`own`). Cuidado com árvores ao acaso (`noise`) nos
+   caminhos principais: corredores de 1 quadrícula encravam exércitos inteiros. Os edifícios a mais contam na simetria
+   (< 3%): no 64×48 cabem ~20 canhões. Para calibrar a dificuldade: partidas IA contra IA com a IA laranja a
+   produzir ×1, ×1,5, ×2 e ×3 (`w.prodMult[PLAYER]`; um jogador melhor equivale a mais produção) e comparar com os
+   níveis existentes (ver "Estado atual"). A IA laranja joga bem pior do que um humano.
 7. Atualiza a tabela da campanha no `README.md`.
 8. Corre o `SimTest`: verifica acessibilidade de bandeiras/portas/canhões, edifícios sobrepostos ou fora do setor,
    unidades presas, bases nos cantos certos, número de fortes e simetria (< 3% de quadrículas diferentes).
@@ -114,8 +118,10 @@ java -Dfile.encoding=UTF-8 -Djava.awt.headless=true -cp build/test pt.setorzero.
 java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots   # capturas PNG para ver
 ```
 
-- O `SimTest` demora ~10 s (18 partidas IA contra IA). Inclui testes do minimapa/botão MAPA através do `Game` e
-  do Cerco (`siege()`: regras do nível, canhões ao alcance do caminho direto vs. flancos, bateria que muda de dono).
+- O `SimTest` demora ~10 s (21 partidas IA contra IA). Inclui testes do minimapa/botão MAPA através do `Game`, do
+  Cerco (`siege()`: regras do nível, canhões ao alcance do caminho direto vs. flancos, bateria que muda de dono) e dos
+  níveis 16-18 (`hardLevels()`: comboios que param quando se toma a estação, planalto só com saída pelas pontes e
+  sitiantes à porta, aliados que não se atacam e vitória só com os três caídos).
 - APK: `bash build.sh` precisa do Android SDK (`ANDROID_HOME`, aapt2, d8, zipalign, apksigner) e de `KS_PASS`.
   Gera `build/SetorZero.apk`. **Não substituas o `build.sh` por uma versão "só javac"**: o workflow precisa do APK.
   Sem SDK, valida só com os testes acima.
@@ -134,6 +140,15 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
 ## Estado atual e problemas conhecidos (verificado em 2026-11-30)
 
 - Todos os testes passam (`SimTest` e `NetTest`: ALL PASS).
+- Níveis 16-18 ("realmente difíceis", ordem crescente). Vitórias da IA laranja em 8 partidas no Normal com produção
+  ×1 / ×1,5 / ×2 / ×3: Coração do Vulcão 2/7/–/–, Cerco 1/3/6/–, Linha de Abastecimento 0/1/2/7,
+  Último Bastião 0/0/0/5, Três Contra Um 0/0/1/5.
+  16 Linha de Abastecimento: comboios de reforços ciano (ondas a cada 40 s, crescem; ±2 unidades no fácil/difícil) na
+  Estação (setor 0, ao lado da base laranja, 3 canhões e um canhão no desfiladeiro); tomá-la corta-os. O HUD mostra
+  "COMBOIO NS". 17 Último Bastião: o laranja num planalto fechado por um rio com duas pontes (4 quadrículas, 2
+  canhões cada), o ciano com 13 setores, 6 fábricas (2 à saída das pontes) e dois acampamentos de sitiantes
+  (`army`). 18 Três Contra Um: coligação (ciano, verde e roxo aliados), cada base numa caldeira de lava com duas
+  pontes; o laranja tem 2 canhões e 3 unidades a mais.
 - Nível 15 Cerco à Cidadela (64×48, 2 equipas): muralha em escada do canto N-O ao S-E, portão a meio (ponte entre
   dois fossos) batido por 4 canhões ciano, brechas sem canhões nas duas pontas (x1-4 e x59-62). O ciano começa
   com a cidadela e os dois setores do portão (`own`), 3 unidades, 7 canhões e forte com 12000 de vida; o laranja
@@ -146,7 +161,7 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
   por base; 14 Labirinto de Espelhos = losango central de paredes diagonais aberto a meio de cada lado e funis
   diagonais à saída das bases.
 - Níveis de 4 equipas no modo **2 jogadores**: `Level.build` ignora `versus` quando `teams == 4`, e no jogo em rede
-  não há IA para as equipas 3 e 4 (ficam paradas). `Game.them()` assume 2 equipas.
-- `World.capture` só tem cor de anel para laranja/ciano (as equipas 3 e 4 aparecem a ciano no efeito).
+  não há IA para as equipas 3 e 4 (ficam paradas). `Game.them()` assume 2 equipas. Por isso o `NetTest` só usa
+  níveis de 2 equipas. No jogo em rede o convidado não vê o contador do comboio (não simula).
 - Nas partidas IA×IA do `SimTest` só as equipas 1 e 2 têm IA, mesmo nos níveis de 4 equipas.
 - Algumas partidas IA×IA terminam "sem vencedor" aos 25 min (aceite pelo teste: basta metade terminar).

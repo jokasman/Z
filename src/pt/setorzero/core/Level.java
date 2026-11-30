@@ -9,6 +9,7 @@ import static pt.setorzero.core.World.NEUTRAL;
 import static pt.setorzero.core.World.ROCK;
 import static pt.setorzero.core.World.TREE;
 import static pt.setorzero.core.World.WATER;
+import static pt.setorzero.core.World.BRIDGE;
 import static pt.setorzero.core.World.ENEMY;
 import static pt.setorzero.core.UnitType.BATEDOR;
 import static pt.setorzero.core.UnitType.ATIRADOR;
@@ -28,6 +29,12 @@ public final class Level {
     final Builder builder;
     /** Dica mostrada no início da partida, depois da apresentação (ou null). */
     public String tip;
+    /** Coligação: as equipas do computador (2, 3 e 4) são aliadas e só têm um inimigo, o jogador. */
+    public boolean coalition;
+    /** Reforços por comboio: ondas de waveUnits chegam à bandeira de waveSector enquanto for do ciano. */
+    int waveSector = -1;
+    float waveEvery;
+    UnitType[] waveUnits;
 
     Level(int idx, String name, int theme, int W, int H, float enemyProd, String brief,
                   UnitType[] playerExtra, UnitType[] enemyExtra, Builder builder) {
@@ -46,6 +53,24 @@ public final class Level {
     /** Define a dica do nível (usado na lista ALL: new Level(...).tip("...")). */
     Level tip(String t) {
         tip = t;
+        return this;
+    }
+
+    /** As equipas do computador lutam juntas contra o jogador. */
+    Level coalition() {
+        coalition = true;
+        return this;
+    }
+
+    /**
+     * Reforços por comboio: de every em every segundos em que o ciano tiver o setor, chega uma onda com as
+     * unidades dadas à bandeira desse setor. Cada duas ondas trazem mais uma unidade (até 10); no fácil vêm
+     * menos duas e no difícil mais duas.
+     */
+    Level waves(int sector, float every, UnitType... units) {
+        waveSector = sector;
+        waveEvery = every;
+        waveUnits = units;
         return this;
     }
 
@@ -348,6 +373,99 @@ public final class Level {
             m.start(ENEMY, BATEDOR, ATIRADOR, BAZUCA);
             m.fortHp(ENEMY, 1.5f);
         }).tip("Quem toca na bandeira fica com os canhões do setor. Ataca a bateria do portão por trás!"),
+
+        // Nível 16 (index 15): Linha de Abastecimento — um comboio traz reforços ciano à estação, mesmo ao lado da tua
+        // base, enquanto o ciano a tiver. As ondas crescem: corta a linha cedo.
+        new Level(15, "Linha de Abastecimento", TerrainArt.DESERT, 64, 48, 1.3f,
+            "Comboios trazem reforços ciano à estação. Corta a linha antes que as ondas cresçam.",
+            null, u(TANQUE), m -> {
+            m.sectors(4, 4, "Estação", "Carris Norte", "Oásis Norte", "Base Ciano",
+                "Desfiladeiro", "Dunas Altas", "Mesa", "Poço",
+                "Poço Sul", "Mesa Sul", "Dunas Baixas", "Desfiladeiro Sul",
+                "Base Laranja", "Oásis Sul", "Carris Sul", "Estação Velha");
+            m.dirtPatches(14, 171);
+            // a via férrea que chega à estação (e à velha, no canto oposto)
+            m.bridge(1, 5, 10, 5);
+            // desfiladeiro entre a estação e a tua base: uma só passagem
+            m.rect(ROCK, 1, 18, 9, 19).rect(ROCK, 12, 18, 17, 19);
+            m.blob(ROCK, 28, 22, 3, 2).blob(ROCK, 44, 12, 2, 1.4f);
+            m.scatter(ROCK, 7, 1, 1.8f, 172);
+            m.blob(WATER, 40, 5, 1.6f, 1.1f).blob(TREE, 42.5f, 6.5f, 0.8f, 0.8f);
+            m.flag(0, 11, 7).flag(1, 24, 5).flag(2, 36, 7).flag(4, 6, 14).flag(5, 22, 15).flag(6, 39, 17)
+                .flag(7, 55, 18);
+            m.homes();
+            m.place(FACT_VEH, 24, 9, NEUTRAL).place(FACT_ROBOT, 9, 29, NEUTRAL);
+            // canhões ciano na estação e na passagem do desfiladeiro
+            m.placeOne(TURRET, 5, 9, ENEMY).placeOne(TURRET, 13, 2, ENEMY).placeOne(TURRET, 14, 8, ENEMY);
+            m.placeOne(TURRET, 13, 15, ENEMY);
+            m.vehicle(JIPE, 20, 30).vehicle(TANQUE, 30, 13);
+            m.own(ENEMY, 0, 4);
+        }).waves(0, 40, BATEDOR, BAZUCA, ATIRADOR, TANQUE, BATEDOR)
+            .tip("Toca na bandeira da estação: os canhões dela passam para ti e os comboios param."),
+
+        // Nível 17 (index 16): Último Bastião — o cercado és tu. Planalto rodeado por um rio gelado com duas pontes,
+        // e o ciano começa com o resto do mapa e fábricas encostadas às tuas pontes.
+        new Level(16, "Último Bastião", TerrainArt.SNOW, 64, 48, 0.7f,
+            "Estás cercado no planalto. Aguenta nas pontes e rompe o cerco antes que te esmaguem.",
+            null, u(TANQUE, TANQUE), m -> {
+            m.sectors(4, 4, "Glaciar Norte", "Pinhal Alto", "Planalto Ciano", "Base Ciano",
+                "Margem Norte", "Acampamento Oeste", "Ponte Ciano", "Muralha de Gelo",
+                "Planalto Norte", "Vau", "Acampamento Este", "Margem Este",
+                "Base Laranja", "Planalto Sul", "Pinhal Baixo", "Glaciar Sul");
+            m.dirtPatches(10, 161);
+            // rio gelado em L que fecha o planalto laranja (e o ciano, no canto oposto)
+            m.rect(WATER, 1, 26, 27, 27).rect(WATER, 26, 28, 27, 46);
+            // as duas únicas pontes de cada planalto
+            m.bridge(7, 26, 10, 27).bridge(26, 37, 27, 40);
+            // bosques e rochedos soltos, longe dos caminhos para as pontes
+            m.blob(TREE, 4, 4, 2, 1.4f).blob(TREE, 20, 2.5f, 2.4f, 1.2f).blob(TREE, 46, 15, 1.6f, 1.6f)
+                .blob(TREE, 14, 33, 1.4f, 1.2f).blob(TREE, 3, 44, 1.2f, 1.6f);
+            m.blob(ROCK, 14, 9, 2, 1.2f).blob(ROCK, 30, 12, 1.4f, 2f);
+            m.flag(0, 8, 6).flag(1, 24, 6).flag(4, 8, 19).flag(5, 22, 18).flag(6, 33, 16).flag(7, 55, 16)
+                .flag(2, 41, 3);
+            m.homes();
+            // fábrica de veículos dentro de cada planalto
+            m.place(FACT_VEH, 17, 44, NEUTRAL);
+            // fábricas à saída das pontes: do ciano no início, o prémio de quem romper o cerco
+            m.place(FACT_ROBOT, 33, 30, NEUTRAL).place(FACT_VEH, 6, 21, NEUTRAL);
+            // dois canhões a guardar cada ponte do planalto laranja (o ciano não precisa: tem o mapa todo)
+            m.placeOne(TURRET, 5, 30, World.PLAYER).placeOne(TURRET, 11, 30, World.PLAYER)
+                .placeOne(TURRET, 21, 35, World.PLAYER).placeOne(TURRET, 23, 42, World.PLAYER);
+            m.vehicle(TANQUE, 30, 44).vehicle(JIPE, 3, 23);
+            // os sitiantes: dois acampamentos ciano à saída das pontes
+            m.army(ENEMY, 9, 21, TANQUE, BAZUCA, ATIRADOR, BATEDOR, BATEDOR);
+            m.army(ENEMY, 31, 35, TANQUE, BAZUCA, ATIRADOR, BATEDOR, BATEDOR);
+            // o laranja só tem o planalto; o ciano tem tudo o resto
+            m.own(World.PLAYER, 8, 13);
+            m.own(ENEMY, 0, 1, 2, 4, 5, 6, 7, 9, 10, 11, 14, 15);
+        }).tip("As fábricas à saída das pontes são do ciano. Toma-as e a produção dele cai a pique."),
+
+        // Nível 18 (index 17): Três Contra Um — os outros três exércitos são aliados e só têm um alvo: tu.
+        new Level(17, "Três Contra Um", TerrainArt.VOLCANO, 64, 48, 4, 0.6f,
+            "Ciano, verde e roxo aliaram-se contra ti. Para vencer, os três fortes têm de cair.",
+            u(TANQUE, BAZUCA, ATIRADOR), null, null, null, m -> {
+            m.sectors(4, 4,
+                "Base Verde (N-O)", "Escória Norte", "Fenda Norte", "Base Ciano (N-E)",
+                "Rio de Fogo Oeste", "Caldeira Oeste", "Caldeira Norte", "Rio de Fogo Este",
+                "Basalto Oeste", "Caldeira Sul", "Caldeira Este", "Basalto Este",
+                "Base Laranja (S-O)", "Fenda Sul", "Escória Sul", "Base Roxo (S-E)");
+            m.dirtPatches(12, 181);
+            // cada base fica numa caldeira fechada por lava, com uma ponte para o lado e outra para o centro
+            rect4(m, WATER, 1, 14, 18, 15);
+            rect4(m, WATER, 18, 1, 19, 13);
+            rect4(m, BRIDGE, 8, 14, 9, 15);
+            rect4(m, BRIDGE, 18, 6, 19, 7);
+            // lago de lava no centro e rochas
+            m.blob(WATER, 32, 24, 3.2f, 2.4f);
+            blob4(m, ROCK, 26f, 19f, 1.4f, 1.2f);
+            blob4(m, ROCK, 10f, 21f, 1.2f, 1.6f);
+            corners(m, FACT_ROBOT);
+            pairFlags(m, new int[][]{{1, 25, 6}, {2, 38, 6}, {4, 6, 20}, {7, 57, 20}, {5, 23, 15}, {6, 40, 15}});
+            m.place(FACT_VEH, 24, 22, NEUTRAL).place(FACT_ROBOT, 36, 18, NEUTRAL);
+            m.vehicle(TANQUE, 31, 18).vehicle(JIPE, 14, 24);
+            // dois canhões a mais na caldeira laranja, à saída das pontes
+            m.placeOne(TURRET, 14, 35, World.PLAYER).placeOne(TURRET, 14, 40, World.PLAYER);
+        }).coalition().tip("Os três atacam ao mesmo tempo. Defende as pontes da tua caldeira e derruba-os um a um."),
     };
 
     // ---------------------------------------------------------------- ajudantes dos níveis de 4 equipas

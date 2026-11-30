@@ -40,7 +40,7 @@ Requer Android 8.0 ou superior. Joga-se com o telemóvel deitado e não tem anú
 
 ### Campanha
 
-São 15 níveis, todos disponíveis desde o início, com três dificuldades. Cada nível vencido ganha uma estrela por dificuldade.
+São 18 níveis, todos disponíveis desde o início, com três dificuldades. Cada nível vencido ganha uma estrela por dificuldade.
 
 | # | Nível | Cenário | Particularidade |
 |---|---|---|---|
@@ -59,6 +59,9 @@ São 15 níveis, todos disponíveis desde o início, com três dificuldades. Cad
 | 13 | Fortaleza Aérea | Cidade | 4 exércitos; plataformas separadas por canais, uma ponte por base para a praça |
 | 14 | Labirinto de Espelhos | Deserto | 4 exércitos; paredes em diagonal e um losango central |
 | 15 | Cerco à Cidadela | Prados | Começas com pouco contra uma cidadela de canhões e forte reforçado: flanqueia pelas brechas |
+| 16 | Linha de Abastecimento | Deserto | Comboios trazem reforços ciano à estação ao lado da tua base, em ondas cada vez maiores, até a tomares |
+| 17 | Último Bastião | Neve | O cercado és tu: um planalto com duas pontes contra um inimigo com 13 setores, 6 fábricas e sitiantes à porta |
+| 18 | Três Contra Um | Vulcão | Ciano, verde e roxo aliados contra ti; para vencer, os três fortes têm de cair |
 
 O adversário controlado pelo computador escolhe o que produz conforme o teu exército, defende as fábricas, ocupa veículos abandonados, disputa as bandeiras e ataca o forte quando junta tropas suficientes.
 
@@ -69,7 +72,7 @@ Todos os níveis podem ser jogados por duas pessoas, cada uma no seu telemóvel,
 1. No primeiro telemóvel: **2 JOGADORES › CRIAR JOGO** e escolher o mapa. O ecrã mostra o endereço do telemóvel.
 2. No segundo: **2 JOGADORES › ENTRAR NUM JOGO**. O jogo aparece na lista ao fim de um ou dois segundos. Se não aparecer, toca em **ESCREVER ENDEREÇO** e escreve o endereço mostrado no primeiro telemóvel.
 
-Quem cria o jogo joga com o laranja (em baixo à esquerda) e quem entra joga com o ciano (em cima à direita). Não há reforços nem bónus de nenhum dos lados. Alguns mapas (Mar de Areia, Fortaleza Gelada e Coração do Vulcão) têm edifícios a mais do lado ciano, e no Cerco à Cidadela o ciano defende uma cidadela com canhões e forte reforçado. O telemóvel que criou o jogo faz a simulação e envia o estado ao outro cerca de 15 vezes por segundo. Se esse telemóvel for para segundo plano, o jogo para nos dois. Se a ligação cair, os dois veem "LIGAÇÃO PERDIDA".
+Quem cria o jogo joga com o laranja (em baixo à esquerda) e quem entra joga com o ciano (em cima à direita). Não há reforços nem bónus de nenhum dos lados. Alguns mapas (Mar de Areia, Fortaleza Gelada e Coração do Vulcão) têm edifícios a mais do lado ciano, e no Cerco à Cidadela, na Linha de Abastecimento e no Último Bastião o ciano começa com vantagem de propósito. Os níveis de 4 exércitos ainda não se jogam bem a dois. O telemóvel que criou o jogo faz a simulação e envia o estado ao outro cerca de 15 vezes por segundo. Se esse telemóvel for para segundo plano, o jogo para nos dois. Se a ligação cair, os dois veem "LIGAÇÃO PERDIDA".
 
 ### Aspeto e som
 
@@ -104,7 +107,7 @@ Guia detalhado para quem altera o código (pessoas ou agentes de IA): [`CLAUDE.m
 ```
 src/pt/setorzero/core/      lógica e desenho, sem dependências do Android
   World.java                simulação: movimento, combate, captura, produção
-  Level.java                os 15 níveis da campanha
+  Level.java                os 18 níveis da campanha
   MapData.java              ferramentas para construir mapas simétricos
   TerrainArt.java           terreno em pixel art, com 5 cenários
   PixelFont.java            letra pixelizada com acentos

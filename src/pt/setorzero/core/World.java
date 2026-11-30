@@ -12,7 +12,7 @@ public final class World {
     public static final int UNIT_CAP = 32;
     static final float LEASH = 7 * TILE;
 
-    public static final int EV_READY = 1, EV_CAPTURE = 2, EV_BOARD = 3, EV_FORT = 4, EV_TURRET = 5;
+    public static final int EV_READY = 1, EV_CAPTURE = 2, EV_BOARD = 3, EV_FORT = 4, EV_TURRET = 5, EV_WAVE = 6;
 
     /** Acontecimentos da partida; quem os mostra decide o texto conforme a equipa de quem joga. */
     public interface Listener {
@@ -21,7 +21,7 @@ public final class World {
         void onSound(int id, float x, float y, int team);
     }
 
-    public final int W, H, theme;
+    public final int W, H, theme, difficulty;
     public final Level level;
     public final boolean versus;
     public final byte[] terrain;
@@ -42,6 +42,9 @@ public final class World {
     public final int[] produced = new int[5], lost = new int[5], kills = new int[5], captures = new int[5];
     private int nextId = 1;
     private final float[] fortAlertT = new float[5];
+    /** Reforços por comboio (Level.waves): tempo até à próxima onda e número de ondas já chegadas. */
+    private float waveT = -1;
+    public int waves;
     /** Anfitrião em rede: efeitos novos a enviar ao convidado. */
     public ArrayList<Fx> netFx;
     private boolean recordFx = true;
@@ -56,6 +59,7 @@ public final class World {
         rnd = new Random(seed);
         this.versus = versus;
         this.level = level;
+        this.difficulty = difficulty;
         W = level.W;
         H = level.H;
         theme = level.theme;
@@ -167,6 +171,11 @@ public final class World {
 
     // ---------------------------------------------------------------- consultas
 
+    /** Equipas do mesmo lado: a mesma equipa ou, num nível com coligação, duas equipas do computador (2, 3 e 4). */
+    public boolean allied(int a, int b) {
+        return a == b || level.coalition && a >= ENEMY && b >= ENEMY;
+    }
+
     public int unitCount(int team) {
         int n = 0;
         for (Unit u : units) if (u.alive && u.team == team) n++;
@@ -220,14 +229,14 @@ public final class World {
         Entity best = null;
         float bs = Float.MAX_VALUE;
         for (Unit u : units) {
-            if (!u.alive || u.team == NEUTRAL || u.team == team) continue;
+            if (!u.alive || u.team == NEUTRAL || allied(u.team, team)) continue;
             float d = dist(src.x, src.y, u.x, u.y) - u.radius;
             if (d > range) continue;
             float s = d / Math.max(0.25f, w.mult(u.armor()));
             if (s < bs) { bs = s; best = u; }
         }
         for (Building b : buildings) {
-            if (!b.attackable() || b.team == team) continue;
+            if (!b.attackable() || allied(b.team, team)) continue;
             float d = dist(src.x, src.y, b.x, b.y) - b.radius;
             if (d > range) continue;
             float s = d / Math.max(0.25f, w.mult(UnitType.BLD)) + TILE;
@@ -315,6 +324,7 @@ public final class World {
             Unit u = units.get(i);
             if (u.alive) updateUnit(u, dt);
         }
+        reinforce(dt);
         separate();
         updateShots(dt);
         captureCheck(dt);
@@ -357,7 +367,7 @@ public final class World {
             b.scan = 0.3f;
             b.target = findTarget(b, b.team, w.range, w);
         }
-        if (b.target != null && (!b.target.alive || b.target.team == b.team || !inRange(b, b.target, w.range))) b.target = null;
+        if (b.target != null && (!b.target.alive || allied(b.target.team, b.team) || !inRange(b, b.target, w.range))) b.target = null;
         if (b.target != null) {
             float want = (float) Math.atan2(b.target.y - b.y, b.target.x - b.x);
             b.aim = approach(b.aim, want, 2.5f * dt);
@@ -382,10 +392,10 @@ public final class World {
             Entity f = findTarget(u, u.team, sight, t);
             if (f != null) u.auto = f;
         }
-        if (u.auto != null && (!u.auto.alive || u.auto.team == u.team || u.auto.team == NEUTRAL
+        if (u.auto != null && (!u.auto.alive || allied(u.auto.team, u.team) || u.auto.team == NEUTRAL
                 || dist(u.x, u.y, u.auto.x, u.auto.y) > sight + 4 * TILE)) u.auto = null;
         if (u.target != null && !u.target.alive) setIdle(u);
-        if (u.order == Unit.ATTACK && u.target != null && u.target.team == u.team) setIdle(u);
+        if (u.order == Unit.ATTACK && u.target != null && allied(u.target.team, u.team)) setIdle(u);
         if (u.order == Unit.BOARD && (u.target == null || u.target.team != NEUTRAL)) setIdle(u);
 
         Entity shoot = null;
@@ -604,7 +614,7 @@ public final class World {
         float r = w.splash;
         for (int i = 0; i < units.size(); i++) {
             Unit u = units.get(i);
-            if (!u.alive || u.team == team || u.team == NEUTRAL) continue;
+            if (!u.alive || allied(u.team, team) || u.team == NEUTRAL) continue;
             float d = dist(x, y, u.x, u.y) - u.radius;
             if (d > r) continue;
             float f = 1f - 0.5f * Math.max(0, d) / r;
@@ -612,7 +622,7 @@ public final class World {
         }
         for (int i = 0; i < buildings.size(); i++) {
             Building b = buildings.get(i);
-            if (!b.attackable() || b.team == team) continue;
+            if (!b.attackable() || allied(b.team, team)) continue;
             if (!b.contains(x, y, r)) continue;
             damage(b, w.damage * w.mult(UnitType.BLD), by, team);
         }
@@ -626,7 +636,7 @@ public final class World {
         e.flash = 0.12f;
         if (e instanceof Unit) {
             Unit u = (Unit) e;
-            if (by != null && by.alive && by.team != u.team && (u.auto == null || !u.auto.alive)) u.auto = by;
+            if (by != null && by.alive && !allied(by.team, u.team) && (u.auto == null || !u.auto.alive)) u.auto = by;
         } else if (e instanceof Building && ((Building) e).kind == Building.FORT && e.team > 0 && fortAlertT[e.team] <= 0) {
             fortAlertT[e.team] = 20;
             event(EV_FORT, e.team, 0, null, null);
@@ -674,6 +684,38 @@ public final class World {
         sound(Sfx.BOARD, v.x, v.y, u.team);
     }
 
+    // ---------------------------------------------------------------- reforços por comboio
+
+    /** Segundos até à próxima onda de reforços (negativo se o nível não tiver ondas ou a estação não for do ciano). */
+    public float nextWave() {
+        if (level.waveSector < 0 || sectors[level.waveSector].owner != ENEMY) return -1;
+        return waveT < 0 ? level.waveEvery : waveT;
+    }
+
+    private void reinforce(float dt) {
+        if (level.waveSector < 0) return;
+        Sector s = sectors[level.waveSector];
+        if (waveT < 0) waveT = level.waveEvery;
+        if (s.owner != ENEMY) return;
+        waveT -= dt;
+        if (waveT > 0) return;
+        waveT = level.waveEvery;
+        UnitType[] list = level.waveUnits;
+        int n = Math.max(1, Math.min(10, list.length + waves / 2 + 2 * (difficulty - 1)));
+        int made = 0;
+        for (int i = 0; i < n && unitCount(ENEMY) < UNIT_CAP; i++) {
+            UnitType t = list[i % list.length];
+            float[] p = freeSpot(s.fx, s.fy, t.radius);
+            addUnit(t, ENEMY, p[0], p[1]);
+            made++;
+        }
+        waves++;
+        if (made > 0) {
+            event(EV_WAVE, ENEMY, made, s.name, null);
+            sound(Sfx.ALERT, s.fx, s.fy, 0);
+        }
+    }
+
     // ---------------------------------------------------------------- bandeiras
 
     private void captureCheck(float dt) {
@@ -688,9 +730,9 @@ public final class World {
                 float dx = u.x - s.fx, dy = u.y - s.fy;
                 if (dx * dx + dy * dy > rr * rr) continue;
                 if (who < 0) who = u.team;
-                else if (who != u.team) contested = true;
+                else if (!allied(who, u.team)) contested = true;
             }
-            if (who > 0 && !contested && s.owner != who && !homeLocked(s)) capture(s, who);
+            if (who > 0 && !contested && !allied(s.owner, who) && !homeLocked(s)) capture(s, who);
         }
     }
 
@@ -713,7 +755,7 @@ public final class World {
             b.target = null;
         }
         Fx f = add(Fx.RING, s.fx, s.fy, 0.9f, 3 * TILE);
-        f.color = team == PLAYER ? 0xFFF28C28 : 0xFF2EC4D6;
+        f.color = Draw.teamColor(team);
         event(EV_CAPTURE, team, prev, s.name, null);
         sound(Sfx.CAPTURE, s.fx, s.fy, team);
         if (prev != NEUTRAL) sound(Sfx.ALERT, s.fx, s.fy, prev);

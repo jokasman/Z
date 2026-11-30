@@ -33,14 +33,14 @@ public final class Ai {
         attackOrCapture(mine);
     }
 
-    private boolean isEnemy(int t) { return t != World.NEUTRAL && t != team; }
+    private boolean isEnemy(int t) { return t != World.NEUTRAL && !w.allied(t, team); }
 
     private Building nearestEnemyFort() {
         Building home = w.forts[team];
         Building target = null;
         float bd = Float.MAX_VALUE;
         for (int t = 1; t <= w.level.teams; t++) {
-            if (t == team) continue;
+            if (w.allied(t, team)) continue;
             Building f = w.forts[t];
             if (f != null && f.alive) {
                 float d = World.dist(home != null ? home.x : 0, home != null ? home.y : 0, f.x, f.y);
@@ -153,7 +153,7 @@ public final class Ai {
             Sector best = null;
             float bs = Float.MAX_VALUE;
             for (Sector s : w.sectors) {
-                if (s.owner == team) continue;
+                if (w.allied(s.owner, team)) continue;
                 int need = s.owner == World.NEUTRAL ? 2 : 4;
                 if (hasGun(s)) need += 2;
                 if (heading(mine, s) >= need) continue;

@@ -15,6 +15,9 @@ public final class MapData {
     /** Tropas iniciais que substituem as habituais, por equipa (null = as habituais). */
     private final UnitType[][] startList = new UnitType[5][];
     private final float[] fortMult = {1, 1, 1, 1, 1};
+    /** Grupos de tropas que começam fora da base: {equipa, x, y} e as unidades de cada um. */
+    private final ArrayList<float[]> armyAt = new ArrayList<>();
+    private final ArrayList<UnitType[]> armyUnits = new ArrayList<>();
 
     MapData(World w) {
         this.w = w;
@@ -238,6 +241,7 @@ public final class MapData {
             spawn(team, extras[team], cx, cy);
             if (difficulty >= 2) spawn(team, new UnitType[]{UnitType.BATEDOR, UnitType.BATEDOR}, cx, cy);
         }
+        armies();
     }
 
     /** Base padrão da equipa inimiga no canto superior direito (e a do jogador no canto oposto). */
@@ -262,6 +266,13 @@ public final class MapData {
     /** Substitui as tropas iniciais habituais de uma equipa (os extras do nível e da dificuldade somam-se). */
     MapData start(int team, UnitType... list) {
         startList[team] = list;
+        return this;
+    }
+
+    /** Um grupo de tropas da equipa que começa à volta da quadrícula (tx, ty), fora da base (sem espelho). */
+    MapData army(int team, int tx, int ty, UnitType... list) {
+        armyAt.add(new float[]{team, (tx + 0.5f) * World.TILE, (ty + 0.5f) * World.TILE});
+        armyUnits.add(list);
         return this;
     }
 
@@ -301,6 +312,14 @@ public final class MapData {
             spawn(team, startList[team] != null ? startList[team] : start, cx, cy);
             spawn(team, team == World.PLAYER ? playerExtra : enemyExtra, cx, cy);
             if (team == World.ENEMY && difficulty >= 2) spawn(team, new UnitType[]{UnitType.BATEDOR, UnitType.BATEDOR}, cx, cy);
+        }
+        armies();
+    }
+
+    private void armies() {
+        for (int i = 0; i < armyAt.size(); i++) {
+            float[] a = armyAt.get(i);
+            spawn((int) a[0], armyUnits.get(i), a[1], a[2]);
         }
     }
 
