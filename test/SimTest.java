@@ -24,6 +24,7 @@ public final class SimTest {
         sounds();
         fonts();
         minimap();
+        restartLock();
         siege();
         hardLevels();
         matches();
@@ -625,6 +626,47 @@ public final class SimTest {
             check(PixelFont.width(L.brief) < 470, "nível " + (L.idx + 1) + ": texto de apresentação cabe no ecrã");
             if (L.tip != null) check(PixelFont.width(L.tip) < 470, "nível " + (L.idx + 1) + ": dica cabe no ecrã");
         }
+    }
+
+    /** Um nível só pode voltar a ser começado 10 minutos depois de ter sido começado. */
+    static void restartLock() {
+        final long[] t = {1_800_000_000_000L};
+        Store store = new Store.Memory();
+        Game g = new Game(Sfx.NONE, store);
+        g.wallClock = () -> t[0];
+        g.resize(480, 270, 1);
+        g.state = Game.LEVELS;
+        g.button(Game.B_LEVEL + 2);
+        World first = g.world;
+        check(g.state == Game.PLAY && first != null && g.lockedFor(2) == Game.RESTART_LOCK,
+            "espera: começar o nível 3 bloqueia-o durante 10 minutos");
+        t[0] += 5 * 60 * 1000;
+        g.state = Game.PAUSE;
+        g.button(Game.B_RESTART);
+        check(g.world == first && g.lockedFor(2) == 5 * 60, "espera: aos 5 minutos RECOMEÇAR não faz nada (faltam 5:00)");
+        g.state = Game.LEVELS;
+        g.button(Game.B_LEVEL + 2);
+        check(g.world == first && g.state == Game.LEVELS, "espera: escolher o mesmo nível na lista também não");
+        check(g.lockedFor(3) == 0, "espera: os outros níveis não ficam bloqueados");
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(480, 270, 1);
+        g.render(new DesktopGfx(img.createGraphics()));
+        boolean off = false;
+        for (Game.Btn b : g.btns) if (b.id == Game.B_LEVEL + 2 && b.off) off = true;
+        check(off, "espera: na lista de níveis o nível aparece bloqueado com o tempo que falta");
+        g.state = Game.PAUSE;
+        g.render(new DesktopGfx(img.createGraphics()));
+        String label = "";
+        for (Game.Btn b : g.btns) if (b.id == Game.B_RESTART) label = b.label;
+        check(label.endsWith("5:00"), "espera: o botão do menu de pausa mostra o tempo (" + label + ")");
+        Game again = new Game(Sfx.NONE, store);
+        again.wallClock = () -> t[0];
+        check(again.lockedFor(2) == 5 * 60, "espera: fechar e abrir o jogo não apaga a espera");
+        t[0] += 5 * 60 * 1000;
+        g.button(Game.B_RESTART);
+        check(g.world != first && g.state == Game.PLAY && g.lockedFor(2) == Game.RESTART_LOCK,
+            "espera: aos 10 minutos já se pode recomeçar (e a espera começa de novo)");
+        t[0] -= 3600 * 1000;
+        check(g.lockedFor(2) == Game.RESTART_LOCK, "espera: se o relógio do telemóvel recuar, a espera não fica eterna");
     }
 
     static void minimap() {

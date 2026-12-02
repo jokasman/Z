@@ -40,7 +40,7 @@ Requer Android 8.0 ou superior. Joga-se com o telemóvel deitado e não tem anú
 
 ### Campanha
 
-São 18 níveis, todos disponíveis desde o início, com três dificuldades. Cada nível vencido ganha uma estrela por dificuldade.
+São 18 níveis, todos disponíveis desde o início, com três dificuldades. Cada nível vencido ganha uma estrela por dificuldade. Depois de começares um nível, só o podes voltar a começar passados 10 minutos (mesmo que feches o jogo): nada de recomeçar ao primeiro aperto. Enquanto esperas, o nível mostra o tempo que falta.
 
 | # | Nível | Cenário | Particularidade |
 |---|---|---|---|

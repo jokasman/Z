@@ -12,7 +12,7 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
 - Gráficos, sons e música são **gerados por código** (sem ficheiros de imagem ou áudio).
 - Resolução virtual baixa (~270 px de altura) ampliada sem suavizar; letra própria em `PixelFont`.
 - Versão: `android:versionName`/`versionCode` em `AndroidManifest.xml` **e** `Game.VERSION` (têm de coincidir; a
-  versão é comparada no jogo em rede). Atual: 0.7.0 / versionCode 7.
+  versão é comparada no jogo em rede). Atual: 0.8.0 / versionCode 8.
 
 ## Mapa dos ficheiros
 
@@ -21,7 +21,7 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
 | `core/World.java` | ~930 | Estado e simulação da partida: terreno, setores, edifícios, unidades, tiros, efeitos. `update(dt)` = passo fixo. Movimento, combate, bandeiras (`captureCheck`, `present`, `intruded`, `neutralize`, `capture`; ver "Regras das bandeiras"), produção, vitória, reforços por comboio (`reinforce`, `nextWave`, evento `EV_WAVE`). **Quem é inimigo de quem decide-se só em `allied(a, b)`** (usado também pela `Ai` e pelo `Game`). Constantes `TILE=32`, terrenos, equipas, `UNIT_CAP=32`. |
 | `core/Level.java` | ~530 | Os 18 níveis (`Level.ALL`). Cada nível tem um `Builder` (lambda sobre `MapData`) e pode ter uma dica (`.tip(...)`, mostrada no início), uma coligação (`.coalition()`: as equipas 2, 3 e 4 são aliadas contra o jogador) e comboios de reforços (`.waves(setor, segundos, unidades...)`). Ajudantes dos níveis de 4 equipas: `corners()` (bases nos cantos), `pairFlags()`, `rect4/blob4/line4` (simetria em X e Y). |
 | `core/MapData.java` | ~450 | Ferramentas para construir mapas. **Por omissão tudo é espelhado por rotação de 180°** (`setM`, `place`, `flag`, `vehicle`). `finish()` (2 equipas) / `finish4()` (4 equipas) ligam edifícios a setores (`owners()`), abrem caminhos (`connect`/`carve`) e põem as tropas iniciais. Para níveis desequilibrados: `placeOne` (sem espelho), `own` (setores com dono no início, cada um com um batedor de guarda), `start` (tropas iniciais), `army` (grupo de tropas fora da base, ex.: sitiantes), `fortHp` (forte reforçado). |
-| `core/Game.java` | ~1330 | Ecrãs (estados `TITLE`, `PLAY`, `PAUSE`, `END`, `LEVELS`, `NETMENU`, ...), câmara, toque, HUD, painéis, mensagens, botões (`B_*`), progresso (estrelas). Implementa `World.Listener`. |
+| `core/Game.java` | ~1330 | Ecrãs (estados `TITLE`, `PLAY`, `PAUSE`, `END`, `LEVELS`, `NETMENU`, ...), câmara, toque, HUD, painéis, mensagens, botões (`B_*`), progresso (estrelas), espera de 10 minutos para recomeçar um nível (`lockedFor`, `tryStart`, `levelBtn`, `wallClock`). Implementa `World.Listener`. |
 | `core/Ai.java` | ~290 | Adversário: produção conforme o exército inimigo, guardas nos setores (`guard`, `guardsIn`, `isGuard`), defesa, ocupar veículos, capturar bandeiras, ataque ao forte. Dificuldade muda `think`, `assault`, `prodMult` e os guardas (`GUARD_SHARE`). Os guardas não entram na defesa, nas capturas nem no assalto. |
 | `core/Draw.java` | ~570 | Arte: terreno, bandeiras, edifícios, unidades (16 direções), efeitos, minimapa. Cores das equipas em `C_PLAYER/C_ENEMY/C_TEAM3/C_TEAM4`. `Draw.viewer` (posto pelo `Game`) = equipa de quem vê; as bandeiras dos setores dela com inimigos lá dentro piscam (`alert`, `blink`), também no minimapa. |
 | `core/TerrainArt.java` | ~260 | Pixel art do terreno (16 px/quadrícula) e paletas dos 5 temas (`TEMPERATE, DESERT, SNOW, VOLCANO, CITY`). |
@@ -64,6 +64,12 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
   `territoryFactor = 0.7 + 0.1 × setores`. Limite de 32 unidades por equipa.
 - **Veículos abandonados**: equipa NEUTRAL; um robô entra (`orderBoard`) e passa a conduzi-lo; ao ser destruído,
   50% de hipótese de o condutor sair com meia vida.
+- **Espera para recomeçar** (campanha, não no jogo a dois): um nível só pode voltar a ser começado 10 minutos
+  (`Game.RESTART_LOCK`) depois de ter sido começado, seja pela lista de níveis, por RECOMEÇAR/REPETIR ou por
+  SEGUINTE. A hora de início fica no `Store` (`inicio<nível>`, segundos do relógio de parede), por isso fechar a app
+  não a apaga; se o relógio recuar, a espera recomeça em 10 minutos. Os botões bloqueados aparecem escurecidos com
+  o tempo que falta. `Game.start()` não verifica a espera (os testes e as capturas usam-no); as ações do jogador
+  passam por `tryStart()`.
 - **Vitória** (`World.checkWin`): uma equipa está viva enquanto tiver forte, unidades ou fábricas.
 - **Passo fixo**: `Game.STEP = 1/30 s`. A simulação usa `world.rnd` (semente) — não uses `Math.random()` na lógica,
   senão as partidas deixam de ser reproduzíveis.
@@ -132,7 +138,8 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
 
 - O `SimTest` demora ~10 s (21 partidas IA contra IA). Inclui `captureRules()` (uma verificação por regra das
   bandeiras: presença, primeiro toque, manter, sem troca direta, 4 exércitos, fábricas, guardas da IA por
-  dificuldade, alerta na bandeira), testes do minimapa/botão MAPA através do `Game`, do
+  dificuldade, alerta na bandeira), `restartLock()` (espera de 10 minutos para recomeçar), testes do minimapa/botão
+  MAPA através do `Game`, do
   Cerco (`siege()`: regras do nível, canhões ao alcance do caminho direto vs. flancos, bateria que muda de dono) e dos
   níveis 16-18 (`hardLevels()`: comboios que param quando se toma a estação, planalto só com saída pelas pontes e
   sitiantes à porta, aliados que não se atacam e vitória só com os três caídos).

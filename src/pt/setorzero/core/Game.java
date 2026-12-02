@@ -10,7 +10,7 @@ public final class Game implements World.Listener {
     public static final int TITLE = 0, HELP = 1, PLAY = 2, PAUSE = 3, END = 4, LEVELS = 5, NETMENU = 6, HOSTING = 7, JOINING = 8, KEYPAD = 9;
     static final float STEP = 1f / 30f;
     static final float T = World.TILE;
-    public static final String VERSION = "0.7.0";
+    public static final String VERSION = "0.8.0";
     static final String[] DIFF = {"FÁCIL", "NORMAL", "DIFÍCIL"};
     static final float[] ZOOMS = {0.5f, 1f, 1.5f};
 
@@ -66,6 +66,8 @@ public final class Game implements World.Listener {
 
     static final class Btn {
         final float x, y, w, h; final String label; final int id; final boolean primary;
+        /** Desativado (desenhado escurecido; tocar não faz nada). */
+        boolean off;
         Btn(float x, float y, float w, float h, String label, int id, boolean primary) {
             this.x = Math.round(x); this.y = Math.round(y); this.w = Math.round(w); this.h = Math.round(h);
             this.label = label; this.id = id; this.primary = primary;
@@ -124,7 +126,49 @@ public final class Game implements World.Listener {
     public void start(int lvl) {
         closeNet();
         me = World.PLAYER;
+        store.put(START_KEY + lvl, (int) (wallClock.getAsLong() / 1000));
         begin(lvl, System.nanoTime());
+    }
+
+    // ---------------------------------------------------------------- espera para recomeçar um nível
+
+    /** Segundos desde que um nível começa até poder ser começado outra vez (para não se recomeçar ao primeiro aperto). */
+    static final int RESTART_LOCK = 600;
+    static final String START_KEY = "inicio";
+    /** Relógio de parede em milissegundos (os testes trocam-no). Guarda-se nas preferências: fechar a app não o apaga. */
+    java.util.function.LongSupplier wallClock = new java.util.function.LongSupplier() {
+        public long getAsLong() { return System.currentTimeMillis(); }
+    };
+
+    /** Segundos que faltam até se poder voltar a começar este nível (0 = pode-se já). */
+    public int lockedFor(int lvl) {
+        int started = store.get(START_KEY + lvl, 0);
+        if (started <= 0) return 0;
+        int now = (int) (wallClock.getAsLong() / 1000);
+        if (now < started) {
+            // o relógio do telemóvel andou para trás: conta 10 minutos a partir de agora, não para sempre
+            store.put(START_KEY + lvl, now);
+            return RESTART_LOCK;
+        }
+        return Math.max(0, started + RESTART_LOCK - now);
+    }
+
+    /** Começa o nível se já passaram 10 minutos desde a última vez que foi começado. */
+    boolean tryStart(int lvl) {
+        if (lvl < 0 || lvl >= Level.ALL.length || lockedFor(lvl) > 0) return false;
+        start(lvl);
+        return true;
+    }
+
+    static String mmss(int s) { return s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60; }
+
+    /** Botão que começa um nível: com espera, mostra o tempo que falta e fica desativado. */
+    private void levelBtn(float x, float y, float w, float h, String label, int id, boolean primary, int lvl, Gfx g) {
+        int left = lockedFor(lvl);
+        Btn b = new Btn(x, y, w, h, left > 0 ? label + " " + mmss(left) : label, id, primary && left == 0);
+        b.off = left > 0;
+        btns.add(b);
+        drawBtn(g, b);
     }
 
     /** Começa uma partida (a solo, ou em rede quando vs está definido). */
@@ -646,10 +690,10 @@ public final class Game implements World.Listener {
         sel.clear();
     }
 
-    private void button(int id) {
+    void button(int id) {
         play(Sfx.CLICK, 0.7f);
         if (id >= B_LEVEL && id < B_LEVEL + Level.ALL.length && versusPick) { hostGame(id - B_LEVEL); return; }
-        if (id >= B_LEVEL && id < B_LEVEL + Level.ALL.length) { start(id - B_LEVEL); return; }
+        if (id >= B_LEVEL && id < B_LEVEL + Level.ALL.length) { tryStart(id - B_LEVEL); return; }
         if (id >= B_DIFF && id < B_DIFF + 3) { difficulty = id - B_DIFF; store.put("dif", difficulty); return; }
         if (id >= B_FOUND && id < B_FOUND + 8 && net != null) {
             java.util.List<String[]> f = net.found();
@@ -682,8 +726,8 @@ public final class Game implements World.Listener {
             case B_HELP: state = HELP; break;
             case B_BACK: state = TITLE; break;
             case B_RESUME: state = PLAY; break;
-            case B_RESTART: if (vs == null) start(levelIdx); break;
-            case B_NEXT: start(levelIdx + 1); break;
+            case B_RESTART: if (vs == null) tryStart(levelIdx); break;
+            case B_NEXT: tryStart(levelIdx + 1); break;
             case B_MENU: closeNet(); state = TITLE; world = null; break;
             case B_PAUSE: state = PAUSE; break;
             case B_MAP: showMinimap = !showMinimap; store.put("mapa", showMinimap ? 1 : 0); break;
@@ -779,10 +823,10 @@ public final class Game implements World.Listener {
     }
 
     private void drawBtn(Gfx g, Btn b) {
-        boolean down = pressed == b.id;
-        int base = b.primary ? 0xFFB86A14 : METAL;
+        boolean down = pressed == b.id && !b.off;
+        int base = b.off ? METAL_D : b.primary ? 0xFFB86A14 : METAL;
         bevel(g, b.x, b.y, b.w, b.h, base, down);
-        int c = b.primary ? 0xFFFFF0C0 : TXT;
+        int c = b.off ? DIM : b.primary ? 0xFFFFF0C0 : TXT;
         textC(g, b.label, b.x + b.w / 2 + (down ? 1 : 0), b.y + b.h / 2 + (down ? 1 : 0), c, 1, Gfx.CENTER);
     }
 
@@ -1102,6 +1146,14 @@ public final class Game implements World.Listener {
             String name = (i + 1) + ". " + L.name.toUpperCase();
             while (PixelFont.width(name) > cw - 6 && name.length() > 4) name = name.substring(0, name.length() - 2) + ".";
             text(g, name, x + 3, y + ch - 10, TXT, 1, Gfx.LEFT);
+            int left = versusPick ? 0 : lockedFor(i);
+            if (left > 0) {
+                // começado há menos de 10 minutos: imagem escurecida e o tempo que falta
+                b.off = true;
+                g.color(0xB0000000);
+                g.fillRect(px, py, Math.round(pw), Math.round(ph));
+                textC(g, "ESPERA " + mmss(left), px + pw / 2, py + ph / 2, ACCENT_L, 1, Gfx.CENTER);
+            }
             int done = versusPick ? 0 : store.get("lvl" + i, 0);
             for (int k = 0; k < done; k++) {
                 g.color(SHADOW); star(g, x + cw - 9 - k * 8 + 1, py + 3);
@@ -1303,7 +1355,7 @@ public final class Game implements World.Listener {
         text(g, "PAUSA", sw / 2, y + 7, ACCENT, 2, Gfx.CENTER);
         text(g, Level.ALL[levelIdx].name.toUpperCase() + " · " + DIFF[difficulty], sw / 2, y + 25, DIM, 1, Gfx.CENTER);
         btn(sw / 2 - bw / 2, y + 38, bw, bh, "CONTINUAR", B_RESUME, true, g);
-        btn(sw / 2 - bw / 2, y + 60, bw, bh, "RECOMEÇAR", B_RESTART, false, g);
+        levelBtn(sw / 2 - bw / 2, y + 60, bw, bh, "RECOMEÇAR", B_RESTART, false, levelIdx, g);
         btn(sw / 2 - bw / 2, y + 82, bw, bh, "NÍVEIS", B_LEVELS, false, g);
     }
 
@@ -1332,8 +1384,8 @@ public final class Game implements World.Listener {
         boolean hasNext = win && levelIdx + 1 < Level.ALL.length;
         int nb = hasNext ? 3 : 2;
         float bx = Math.round(sw / 2 - (nb * bw + (nb - 1) * 4) / 2);
-        if (hasNext) btn(bx, by, bw, bh, "SEGUINTE", B_NEXT, true, g);
-        btn(bx + (bw + 4) * (hasNext ? 1 : 0), by, bw, bh, "REPETIR", B_RESTART, !hasNext, g);
+        if (hasNext) levelBtn(bx, by, bw, bh, "SEGUINTE", B_NEXT, true, levelIdx + 1, g);
+        levelBtn(bx + (bw + 4) * (hasNext ? 1 : 0), by, bw, bh, "REPETIR", B_RESTART, !hasNext, levelIdx, g);
         btn(bx + (bw + 4) * (hasNext ? 2 : 1), by, bw, bh, "NÍVEIS", B_LEVELS, false, g);
     }
 }
