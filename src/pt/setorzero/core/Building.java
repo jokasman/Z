@@ -7,6 +7,8 @@ public final class Building extends Entity {
     public Sector sector;
     public UnitType making;
     public float progress;
+    /** Cor a quem pertence a produção a meio (fica guardada enquanto a bandeira estiver neutra). */
+    public int savedTeam;
     public boolean justMade;
     public float aim, cd, scan, smokeT;
     public Entity target;

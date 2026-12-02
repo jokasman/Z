@@ -10,7 +10,7 @@ public final class Game implements World.Listener {
     public static final int TITLE = 0, HELP = 1, PLAY = 2, PAUSE = 3, END = 4, LEVELS = 5, NETMENU = 6, HOSTING = 7, JOINING = 8, KEYPAD = 9;
     static final float STEP = 1f / 30f;
     static final float T = World.TILE;
-    public static final String VERSION = "0.6.0";
+    public static final String VERSION = "0.7.0";
     static final String[] DIFF = {"FÁCIL", "NORMAL", "DIFÍCIL"};
     static final float[] ZOOMS = {0.5f, 1f, 1.5f};
 
@@ -304,6 +304,9 @@ public final class Game implements World.Listener {
                 if (team == me) say("Setor capturado · " + a, true, true);
                 else if (other == me) say("Perdemos o setor " + a + "!", false, true);
                 else say("O inimigo tomou " + a, false, false);
+                break;
+            case World.EV_NEUTRAL:
+                if (team == me) say("Sem guarda, o setor ficou neutro · " + a, false, false);
                 break;
             case World.EV_WAVE:
                 if (team == me) say("Chegaram reforços · " + a, true, true);
@@ -864,6 +867,7 @@ public final class Game implements World.Listener {
         g.save();
         g.scale(z);
         g.translate(-cx, -cy);
+        Draw.viewer = w == world ? me : World.NEUTRAL;
         Draw.world(g, w, cx, cy, cx + sw / z, cy + sh / z, clock);
         g.restore();
     }
@@ -1256,9 +1260,10 @@ public final class Game implements World.Listener {
             "#OBJETIVO",
             "Destrói o forte ciano antes que destruam o teu.",
             "#SETORES E BANDEIRAS",
-            "Uma unidade na bandeira captura o setor, com fábricas e canhões.",
-            "Mais setores = fábricas mais rápidas. A bandeira de uma base",
-            "só pode ser tomada depois de o forte dessa base cair.",
+            "Um robô que toque numa bandeira neutra captura o setor.",
+            "O setor só é teu enquanto lá tiveres um robô; sem nenhum, fica",
+            "neutro e as fábricas param. Para tomar um setor inimigo, elimina",
+            "ou expulsa os robôs dele. A base é tua enquanto o forte resistir.",
             "#CONTROLOS",
             "Arrastar: selecionar · Tocar na unidade: selecionar (2x: tipo)",
             "Tocar no chão: mover · Tocar no inimigo: atacar",

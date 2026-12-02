@@ -17,6 +17,7 @@ public final class SimTest {
         symmetry();
         capture();
         production();
+        captureRules();
         boarding();
         combat();
         buildingCollision();
@@ -187,13 +188,177 @@ public final class SimTest {
         int before = w.unitCount(World.PLAYER);
         for (int i = 0; i < 30 * 40; i++) w.update(Game.STEP);
         check(w.unitCount(World.PLAYER) > before, "a fábrica capturada produz unidades");
-        // contestado: duas equipas na bandeira não muda de dono
-        World w2 = new World(3, 1);
-        Sector m = w2.sectors[4];
-        w2.addUnit(UnitType.BATEDOR, World.PLAYER, m.fx - 4, m.fy);
-        w2.addUnit(UnitType.BATEDOR, World.ENEMY, m.fx + 4, m.fy);
-        w2.update(Game.STEP);
-        check(m.owner == World.NEUTRAL, "bandeira disputada não muda de dono");
+    }
+
+    /** Mundo do Vale das Bandeiras sem unidades; regista os acontecimentos em ev. */
+    static World empty(long seed, Level L, final ArrayList<String> ev) {
+        World w = new World(seed, 1, L);
+        w.units.clear();
+        w.listener = new World.Listener() {
+            public void onEvent(int kind, int team, int other, String a, String b) { ev.add(kind + ":" + team); }
+            public void onSound(int id, float x, float y, int team) { }
+        };
+        return w;
+    }
+
+    static void steps(World w, int n) { for (int i = 0; i < n; i++) w.update(Game.STEP); }
+
+    static Building first(Sector s, int kind) {
+        for (Building b : s.buildings) if (b.kind == kind || kind < 0 && b.isFactory()) return b;
+        return null;
+    }
+
+    /** As regras das bandeiras, uma a uma. */
+    static void captureRules() {
+        float T = World.TILE;
+        ArrayList<String> ev = new ArrayList<>();
+        Level vale = Level.ALL[0];
+
+        // 1. presença: só contam robôs (a pé ou a conduzir); veículos vazios e canhões não
+        World w = empty(11, vale, ev);
+        Sector s = w.sectors[0];
+        Unit empty = w.addUnit(UnitType.JIPE, World.NEUTRAL, s.fx, s.fy);
+        steps(w, 30);
+        check(s.owner == World.NEUTRAL, "regra 1: um veículo vazio na bandeira não a captura");
+        empty.alive = false;
+        w.addUnit(UnitType.JIPE, World.PLAYER, s.fx, s.fy);
+        steps(w, 30);
+        check(s.owner == World.PLAYER, "regra 1: um robô a conduzir um veículo captura e guarda o setor");
+        Sector s1 = w.sectors[1];
+        Building gun = first(s1, Building.TURRET);
+        Unit g1 = w.addUnit(UnitType.BATEDOR, World.PLAYER, s1.fx, s1.fy);
+        steps(w, 1);
+        boolean had = s1.owner == World.PLAYER && gun.team == World.PLAYER;
+        g1.alive = false;
+        steps(w, 1);
+        check(had && s1.owner == World.NEUTRAL && gun.team == World.NEUTRAL, "regra 1: um canhão não guarda o setor");
+
+        // 2. bandeira neutra: de quem lhe tocar primeiro, mesmo com outras cores no setor
+        w = empty(12, vale, ev);
+        s = w.sectors[0];
+        w.addUnit(UnitType.BATEDOR, World.ENEMY, s.fx + 3 * T, s.fy);
+        w.addUnit(UnitType.BATEDOR, World.PLAYER, s.fx, s.fy);
+        steps(w, 1);
+        check(s.owner == World.PLAYER, "regra 2: tocar numa bandeira neutra captura-a, mesmo com inimigos no setor");
+        w = empty(13, vale, ev);
+        s = w.sectors[0];
+        w.addUnit(UnitType.BATEDOR, World.PLAYER, s.fx - 6, s.fy);
+        w.addUnit(UnitType.BATEDOR, World.ENEMY, s.fx + 3, s.fy);
+        steps(w, 1);
+        check(s.owner == World.ENEMY, "regra 2: duas cores a tocar ao mesmo tempo: fica a unidade mais perto");
+
+        // 3. manter: só enquanto houver um robô da cor do dono no setor; sem nenhum, neutra logo
+        w = empty(14, vale, ev);
+        s = w.sectors[0];
+        Unit a = w.addUnit(UnitType.BATEDOR, World.PLAYER, s.fx, s.fy);
+        Unit b = w.addUnit(UnitType.BATEDOR, World.PLAYER, s.fx + 3 * T, s.fy);
+        steps(w, 1);
+        a.x = 20 * T;
+        a.y = 20 * T;
+        steps(w, 1);
+        boolean kept = s.owner == World.PLAYER;
+        ev.clear();
+        b.alive = false;
+        steps(w, 1);
+        check(kept && s.owner == World.NEUTRAL && ev.contains(World.EV_NEUTRAL + ":" + World.PLAYER),
+            "regra 3: o setor fica do dono enquanto lá houver um robô dele e fica neutro logo que não haja");
+
+        // 4. uma bandeira com dono não se toma: primeiro eliminar os robôs do dono, a bandeira fica neutra
+        w = empty(15, vale, ev);
+        s = w.sectors[0];
+        Unit p = w.addUnit(UnitType.BATEDOR, World.PLAYER, s.fx, s.fy);
+        steps(w, 1);
+        p.x = s.fx + 3 * T;
+        w.addUnit(UnitType.BATEDOR, World.ENEMY, s.fx, s.fy);
+        steps(w, 10);
+        boolean held = s.owner == World.PLAYER;
+        ev.clear();
+        p.alive = false;
+        steps(w, 1);
+        int iN = ev.indexOf(World.EV_NEUTRAL + ":" + World.PLAYER), iC = ev.indexOf(World.EV_CAPTURE + ":" + World.ENEMY);
+        check(held && s.owner == World.ENEMY && iN >= 0 && iC > iN,
+            "regra 4: tocar numa bandeira com dono não a troca; sem robôs do dono fica neutra e só depois é tomada");
+
+        // 5. 4 exércitos: o dono só perde a bandeira quando não tiver robôs no setor, haja quantas cores houver
+        Level four = null;
+        for (Level L : Level.ALL) if (L.teams == 4 && !L.coalition) { four = L; break; }
+        w = empty(16, four, ev);
+        s = w.sectors[5];
+        Unit green = w.addUnit(UnitType.BATEDOR, 3, s.fx, s.fy);
+        steps(w, 1);
+        green.x = s.fx - 3 * T;
+        w.addUnit(UnitType.BATEDOR, World.PLAYER, s.fx + 4, s.fy);
+        w.addUnit(UnitType.BATEDOR, World.ENEMY, s.fx - 4, s.fy);
+        w.addUnit(UnitType.BATEDOR, 4, s.fx, s.fy + 5);
+        steps(w, 10);
+        boolean stays = s.owner == 3;
+        green.alive = false;
+        steps(w, 1);
+        check(stays && s.owner != 3 && s.owner != World.NEUTRAL,
+            "regra 5: com 4 exércitos o dono mantém a bandeira até não ter robôs no setor (depois fica " + s.owner + ")");
+
+        // 6. fábricas: param com a bandeira neutra; a produção a meio só continua para a cor anterior
+        w = empty(17, vale, ev);
+        s = w.sectors[0];
+        Building f = first(s, -1);
+        Unit q = w.addUnit(UnitType.BATEDOR, World.PLAYER, s.fx, s.fy);
+        steps(w, 30 * 8);
+        float p1 = f.progress;
+        q.alive = false;
+        steps(w, 1);
+        float p2 = f.progress;
+        steps(w, 30 * 5);
+        boolean stopped = f.team == World.NEUTRAL && p1 > 0.05f && f.progress == p2;
+        w.addUnit(UnitType.BATEDOR, World.PLAYER, s.fx, s.fy);
+        steps(w, 1);
+        check(stopped && f.team == World.PLAYER && f.progress >= p2,
+            "regra 6: a fábrica para com a bandeira neutra e a mesma cor continua de onde estava ("
+                + (int) (p2 * 100) + "%)");
+        for (Unit u : w.units) if (u.team == World.PLAYER) u.alive = false;
+        steps(w, 1);
+        w.addUnit(UnitType.BATEDOR, World.ENEMY, s.fx, s.fy);
+        steps(w, 1);
+        check(f.team == World.ENEMY && f.progress < 0.01f, "regra 6: se outra cor capturar, a produção recomeça do zero");
+
+        // 7. a IA deixa guardas, mais ou menos conforme a dificuldade
+        int[] guarded = new int[3], guards = new int[3];
+        boolean factoriesHard = true;
+        for (int d = 0; d < 3; d++) {
+            World g = new World(18, d, vale);
+            Ai ai = new Ai(g, World.ENEMY, d);
+            g.ais.add(ai);
+            run(g, 240);
+            for (Sector x : g.sectors) {
+                int n = ai.guardsIn(x);
+                guards[d] += n;
+                if (n > 0) guarded[d]++;
+                if (d == 2 && x.owner == World.ENEMY && first(x, -1) != null && !g.homeLocked(x) && n < 2) factoriesHard = false;
+            }
+        }
+        check(guarded[0] <= 1 && guards[0] < guards[1] && guards[1] < guards[2] && factoriesHard,
+            "regra 7: guardas da IA no fácil/normal/difícil: " + guards[0] + "/" + guards[1] + "/" + guards[2]
+                + " (setores guardados " + guarded[0] + "/" + guarded[1] + "/" + guarded[2] + "), no difícil 2 por fábrica");
+
+        // 8. alerta: um setor meu com inimigos lá dentro faz piscar a bandeira
+        w = empty(19, vale, ev);
+        s = w.sectors[0];
+        w.addUnit(UnitType.BATEDOR, World.PLAYER, s.fx, s.fy);
+        steps(w, 1);
+        boolean quiet = !w.intruded(s);
+        Unit intruder = w.addUnit(UnitType.BATEDOR, World.ENEMY, s.x0 * T + T * 1.5f, s.y0 * T + T * 1.5f);
+        boolean alarm = w.intruded(s);
+        intruder.x = 30 * T;
+        intruder.y = 30 * T;
+        check(quiet && alarm && !w.intruded(s), "regra 8: o setor sabe quando tem inimigos lá dentro");
+        java.awt.image.BufferedImage i1 = new java.awt.image.BufferedImage(64, 64, 1), i2 = new java.awt.image.BufferedImage(64, 64, 1);
+        Gfx gfxA = new DesktopGfx(i1.createGraphics()), gfxB = new DesktopGfx(i2.createGraphics());
+        gfxA.translate(32 - s.fx, 48 - s.fy);
+        gfxB.translate(32 - s.fx, 48 - s.fy);
+        Draw.flag(gfxA, s, 0.01f, false);
+        Draw.flag(gfxB, s, 0.01f, true);
+        int diff = 0;
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) if (i1.getRGB(x, y) != i2.getRGB(x, y)) diff++;
+        check(diff > 40, "regra 8: com inimigos no setor a bandeira muda de cor (" + diff + " píxeis)");
     }
 
     static void production() {

@@ -89,7 +89,7 @@ public final class Level {
             m.homes();
             m.place(FACT_ROBOT, 4, 3, NEUTRAL).place(TURRET, 25, 4, NEUTRAL).place(FACT_VEH, 4, 15, NEUTRAL).place(TURRET, 18, 13, NEUTRAL);
             m.vehicle(JIPE, 12, 4).vehicle(TANQUE, 28, 8).vehicle(JIPE, 17, 20);
-        }).tip("Mais setores, fábricas mais rápidas. Destruam o forte ciano!"),
+        }).tip("Mais setores, fábricas mais rápidas. Um setor só é teu enquanto lá tiveres um robô!"),
 
         new Level(1, "Dunas de Ferro", TerrainArt.DESERT, 48, 36, 1f,
             "Deserto aberto: os jipes são rápidos aqui. Há tanques abandonados nas mesas.", null, null, m -> {

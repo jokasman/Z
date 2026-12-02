@@ -7,10 +7,10 @@ Requer Android 8.0 ou superior. Joga-se com o telemóvel deitado e não tem anú
 ## Como se joga
 
 - **Objetivo**: destruir o forte ciano, no canto superior direito, antes que o inimigo destrua o teu, no canto inferior esquerdo.
-- **Bandeiras**: basta uma unidade (robô ou veículo) tocar na bandeira para capturar o setor. Se houver unidades das duas equipas na bandeira, ninguém a captura. A bandeira de cada base só pode ser tomada depois de o forte dessa base cair.
-- **Fábricas**: produzem sem parar o tipo de unidade escolhido. A velocidade depende do número de setores (×0,8 com 1 setor, ×1,0 com 3, ×1,5 com 8). Fábricas de robôs: Batedor, Atirador e Bazuca. Fábricas de veículos: Jipe e Tanque.
+- **Bandeiras**: uma bandeira neutra é de quem lhe tocar primeiro com um robô (a pé ou a conduzir um veículo), mesmo que haja tropas de outras cores no setor. O setor só continua teu enquanto lá tiveres pelo menos um robô: quando o último sai ou morre, a bandeira fica logo neutra. Por isso, para tomar um setor inimigo, primeiro tens de eliminar ou expulsar os robôs dele. Veículos vazios e canhões não contam. A base é de quem tem o forte enquanto o forte estiver de pé. Quando há inimigos num setor teu, a bandeira (e o seu ponto no minimapa) pisca.
+- **Fábricas**: produzem sem parar o tipo de unidade escolhido, mas param quando a bandeira do setor fica neutra. A produção a meio fica guardada: se a mesma cor recapturar o setor, continua; se for outra cor, recomeça do zero. A velocidade depende do número de setores (×0,8 com 1 setor, ×1,0 com 3, ×1,5 com 8). Fábricas de robôs: Batedor, Atirador e Bazuca. Fábricas de veículos: Jipe e Tanque.
 - **Veículos abandonados**: estão espalhados pelo mapa. Um robô que entre num fica a conduzi-lo. Quando um veículo é destruído, o condutor pode sair com vida.
-- **Canhões**: pertencem a quem tem o setor e disparam sozinhos. Podem ser destruídos.
+- **Canhões**: pertencem a quem tem o setor e disparam sozinhos; com a bandeira neutra param. Podem ser destruídos.
 
 ### Controlos
 
@@ -63,7 +63,7 @@ São 18 níveis, todos disponíveis desde o início, com três dificuldades. Cad
 | 17 | Último Bastião | Neve | O cercado és tu: um planalto com duas pontes contra um inimigo com 13 setores, 6 fábricas e sitiantes à porta |
 | 18 | Três Contra Um | Vulcão | Ciano, verde e roxo aliados contra ti; para vencer, os três fortes têm de cair |
 
-O adversário controlado pelo computador escolhe o que produz conforme o teu exército, defende as fábricas, ocupa veículos abandonados, disputa as bandeiras e ataca o forte quando junta tropas suficientes.
+O adversário controlado pelo computador escolhe o que produz conforme o teu exército, deixa guardas nos setores (poucos no fácil, dois nos setores importantes no difícil), defende as fábricas, ocupa veículos abandonados, disputa as bandeiras e ataca o forte quando junta tropas suficientes.
 
 ### 2 jogadores
 

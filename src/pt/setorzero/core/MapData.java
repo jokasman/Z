@@ -257,7 +257,10 @@ public final class MapData {
 
     // ---------------------------------------------------------------- níveis desequilibrados de propósito
 
-    /** Os setores dados começam já desta equipa, com os edifícios que lá estão (sem espelho). */
+    /**
+     * Os setores dados começam já desta equipa, com os edifícios que lá estão (sem espelho), e com um batedor de
+     * guarda junto à bandeira: sem um robô da cor do dono, a bandeira ficava logo neutra.
+     */
     MapData own(int team, int... sectors) {
         for (int s : sectors) owned.add(new int[]{s, team});
         return this;
@@ -320,6 +323,10 @@ public final class MapData {
         for (int i = 0; i < armyAt.size(); i++) {
             float[] a = armyAt.get(i);
             spawn((int) a[0], armyUnits.get(i), a[1], a[2]);
+        }
+        for (int[] o : owned) {
+            Sector s = w.sectors[o[0]];
+            spawn(o[1], new UnitType[]{UnitType.BATEDOR}, s.fx + World.TILE, s.fy + World.TILE * 0.5f);
         }
     }
 

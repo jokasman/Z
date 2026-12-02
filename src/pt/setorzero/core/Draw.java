@@ -8,6 +8,18 @@ public final class Draw {
 
     private Draw() { }
 
+    /** Equipa de quem está a ver (para o alerta nas bandeiras dos seus setores); NEUTRAL = ninguém (demonstração). */
+    public static int viewer = World.NEUTRAL;
+    static final int ALERT = 0xFFFF5A3C;
+
+    /** Alerta ligeiro: um setor de quem está a ver tem robôs inimigos lá dentro. */
+    static boolean alert(World w, Sector s) {
+        return viewer != World.NEUTRAL && s.owner == viewer && w.intruded(s);
+    }
+
+    /** O alerta pisca 3 vezes por segundo. */
+    static boolean blink(float time) { return ((int) (time * 6) & 1) == 0; }
+
     public static int teamColor(int team) {
         if (team == World.PLAYER) return C_PLAYER;
         if (team == 2) return C_ENEMY;
@@ -67,7 +79,7 @@ public final class Draw {
             if (!visible(b.x, b.y, 3 * T, vx0, vy0, vx1, vy1)) continue;
             building(g, b, time);
         }
-        for (Sector s : w.sectors) if (visible(s.fx, s.fy, T, vx0, vy0, vx1, vy1)) flag(g, s, time);
+        for (Sector s : w.sectors) if (visible(s.fx, s.fy, T, vx0, vy0, vx1, vy1)) flag(g, s, time, alert(w, s));
 
         for (int pass = 0; pass < 2; pass++) {
             for (Unit u : w.units) {
@@ -174,10 +186,16 @@ public final class Draw {
 
     // ---------------------------------------------------------------- bandeira
 
-    static void flag(Gfx g, Sector s, float time) {
+    static void flag(Gfx g, Sector s, float time, boolean alert) {
         float x = s.fx, y = s.fy;
         int c = teamColor(s.owner);
         if (s.owner == World.NEUTRAL) c = 0xFFE6E6DE;
+        if (alert) {
+            // inimigos no setor: anel ténue à volta do mastro e o pano a piscar
+            g.color(alpha(ALERT, 0.35f + 0.25f * (float) Math.sin(time * 9)));
+            g.strokeCircle(x, y, 10, 1.6f);
+            if (blink(time)) c = ALERT;
+        }
         g.color(0x55000000);
         g.fillOval(x + 3, y + 2, 9, 5);
         g.color(0xFF7A7468);
@@ -501,8 +519,9 @@ public final class Draw {
         for (Sector s : w.sectors) {
             g.color(0xFF000000);
             g.fillCircle(x + s.fx * sx, y + s.fy * sy, 3.2f);
-            g.color(s.owner == World.NEUTRAL ? 0xFFFFFFFF : teamColor(s.owner));
-            g.fillCircle(x + s.fx * sx, y + s.fy * sy, 2.2f);
+            boolean on = alert(w, s) && blink(w.time);
+            g.color(on ? ALERT : s.owner == World.NEUTRAL ? 0xFFFFFFFF : teamColor(s.owner));
+            g.fillCircle(x + s.fx * sx, y + s.fy * sy, on ? 2.8f : 2.2f);
         }
         for (Unit u : w.units) {
             if (!u.alive) continue;

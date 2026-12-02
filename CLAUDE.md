@@ -12,22 +12,22 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
 - Gráficos, sons e música são **gerados por código** (sem ficheiros de imagem ou áudio).
 - Resolução virtual baixa (~270 px de altura) ampliada sem suavizar; letra própria em `PixelFont`.
 - Versão: `android:versionName`/`versionCode` em `AndroidManifest.xml` **e** `Game.VERSION` (têm de coincidir; a
-  versão é comparada no jogo em rede). Atual: 0.6.0 / versionCode 6.
+  versão é comparada no jogo em rede). Atual: 0.7.0 / versionCode 7.
 
 ## Mapa dos ficheiros
 
 | Ficheiro | Linhas | O que faz |
 |---|---|---|
-| `core/World.java` | ~880 | Estado e simulação da partida: terreno, setores, edifícios, unidades, tiros, efeitos. `update(dt)` = passo fixo. Movimento, combate, captura, produção, vitória, reforços por comboio (`reinforce`, `nextWave`, evento `EV_WAVE`). **Quem é inimigo de quem decide-se só em `allied(a, b)`** (usado também pela `Ai` e pelo `Game`). Constantes `TILE=32`, terrenos, equipas, `UNIT_CAP=32`. |
+| `core/World.java` | ~930 | Estado e simulação da partida: terreno, setores, edifícios, unidades, tiros, efeitos. `update(dt)` = passo fixo. Movimento, combate, bandeiras (`captureCheck`, `present`, `intruded`, `neutralize`, `capture`; ver "Regras das bandeiras"), produção, vitória, reforços por comboio (`reinforce`, `nextWave`, evento `EV_WAVE`). **Quem é inimigo de quem decide-se só em `allied(a, b)`** (usado também pela `Ai` e pelo `Game`). Constantes `TILE=32`, terrenos, equipas, `UNIT_CAP=32`. |
 | `core/Level.java` | ~530 | Os 18 níveis (`Level.ALL`). Cada nível tem um `Builder` (lambda sobre `MapData`) e pode ter uma dica (`.tip(...)`, mostrada no início), uma coligação (`.coalition()`: as equipas 2, 3 e 4 são aliadas contra o jogador) e comboios de reforços (`.waves(setor, segundos, unidades...)`). Ajudantes dos níveis de 4 equipas: `corners()` (bases nos cantos), `pairFlags()`, `rect4/blob4/line4` (simetria em X e Y). |
-| `core/MapData.java` | ~450 | Ferramentas para construir mapas. **Por omissão tudo é espelhado por rotação de 180°** (`setM`, `place`, `flag`, `vehicle`). `finish()` (2 equipas) / `finish4()` (4 equipas) ligam edifícios a setores (`owners()`), abrem caminhos (`connect`/`carve`) e põem as tropas iniciais. Para níveis desequilibrados: `placeOne` (sem espelho), `own` (setores com dono no início), `start` (tropas iniciais), `army` (grupo de tropas fora da base, ex.: sitiantes), `fortHp` (forte reforçado). |
+| `core/MapData.java` | ~450 | Ferramentas para construir mapas. **Por omissão tudo é espelhado por rotação de 180°** (`setM`, `place`, `flag`, `vehicle`). `finish()` (2 equipas) / `finish4()` (4 equipas) ligam edifícios a setores (`owners()`), abrem caminhos (`connect`/`carve`) e põem as tropas iniciais. Para níveis desequilibrados: `placeOne` (sem espelho), `own` (setores com dono no início, cada um com um batedor de guarda), `start` (tropas iniciais), `army` (grupo de tropas fora da base, ex.: sitiantes), `fortHp` (forte reforçado). |
 | `core/Game.java` | ~1330 | Ecrãs (estados `TITLE`, `PLAY`, `PAUSE`, `END`, `LEVELS`, `NETMENU`, ...), câmara, toque, HUD, painéis, mensagens, botões (`B_*`), progresso (estrelas). Implementa `World.Listener`. |
-| `core/Ai.java` | ~190 | Adversário: produção conforme o exército inimigo, defesa, ocupar veículos, capturar bandeiras, ataque ao forte. Dificuldade muda `think`, `assault` e `prodMult`. |
-| `core/Draw.java` | ~550 | Arte: terreno, bandeiras, edifícios, unidades (16 direções), efeitos, minimapa. Cores das equipas em `C_PLAYER/C_ENEMY/C_TEAM3/C_TEAM4`. |
+| `core/Ai.java` | ~290 | Adversário: produção conforme o exército inimigo, guardas nos setores (`guard`, `guardsIn`, `isGuard`), defesa, ocupar veículos, capturar bandeiras, ataque ao forte. Dificuldade muda `think`, `assault`, `prodMult` e os guardas (`GUARD_SHARE`). Os guardas não entram na defesa, nas capturas nem no assalto. |
+| `core/Draw.java` | ~570 | Arte: terreno, bandeiras, edifícios, unidades (16 direções), efeitos, minimapa. Cores das equipas em `C_PLAYER/C_ENEMY/C_TEAM3/C_TEAM4`. `Draw.viewer` (posto pelo `Game`) = equipa de quem vê; as bandeiras dos setores dela com inimigos lá dentro piscam (`alert`, `blink`), também no minimapa. |
 | `core/TerrainArt.java` | ~260 | Pixel art do terreno (16 px/quadrícula) e paletas dos 5 temas (`TEMPERATE, DESERT, SNOW, VOLCANO, CITY`). |
 | `core/PathFinder.java` | ~175 | A* em quadrículas com alisamento do caminho; `nearestFree`. |
 | `core/UnitType.java` | 50 | Tipos de unidade e armas (vida, velocidade, alcance, dano, multiplicadores contra INF/VEH/BLD). Valores em quadrículas, guardados em píxeis. |
-| `core/Unit.java`, `Building.java`, `Entity.java`, `Sector.java`, `Projectile.java`, `Fx.java` | pequenos | Dados das entidades. `Building`: FORT 3×3, fábricas 3×2, TURRET 2×2. |
+| `core/Unit.java`, `Building.java`, `Entity.java`, `Sector.java`, `Projectile.java`, `Fx.java` | pequenos | Dados das entidades. `Building`: FORT 3×3, fábricas 3×2, TURRET 2×2; `savedTeam` = cor a quem pertence a produção a meio. |
 | `core/Versus.java` | ~345 | Jogo a dois: o anfitrião (laranja, equipa 1) simula e envia imagens de estado ~15/s; o convidado (ciano, equipa 2) só anima e envia ordens (`C_MOVE`, `C_ATTACK`, `C_BOARD`, `C_PRODUCE`). |
 | `core/Net.java` | ~240 | Rede local: descoberta por UDP (porta 47322), jogo por TCP (porta 47321). Threads próprias; `send`/`poll`. |
 | `core/SoundSynth.java` | ~265 | Síntese dos efeitos (`Sfx.*`) e das duas músicas em WAV. |
@@ -36,7 +36,8 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
 | `android/MainActivity.java` | 90 | Atividade, ecrã inteiro, `Store` sobre `SharedPreferences`, multicast Wi-Fi. |
 | `android/GameView.java` | 170 | `SurfaceView` com thread própria; desenha num bitmap pequeno e amplia; fila de eventos de toque → `Game`. |
 | `android/AndroidGfx.java`, `AndroidSfx.java` | ~100 cada | `Gfx` sobre `Canvas`; `Sfx` sobre `SoundPool`/`MediaPlayer`. |
-| `test/SimTest.java` | ~540 | **Teste principal** (corre no CI). Ver "Testes". |
+| `test/SimTest.java` | ~700 | **Teste principal** (corre no CI). Ver "Testes". |
+| `test/Snowball.java` | ~80 | Mede o efeito bola de neve em partidas IA contra IA (quem tem mais setores/unidades aos 2 e 5 min ganha?). Não corre no CI. |
 | `test/NetTest.java` | ~80 | Dois jogos ligados pela rede local no mesmo computador, num nível em cada cinco e no último de 2 equipas (corre no CI). |
 | `test/DesktopGfx.java` | 75 | `Gfx` em Java2D (usado pelos testes e pelas capturas). |
 | `test/Shots.java` | 115 | Capturas de ecrã PNG de todos os ecrãs e níveis (não corre no CI). |
@@ -47,8 +48,18 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
 - **Equipas**: `NEUTRAL=0`, `PLAYER=1` (laranja, canto inferior esquerdo), `ENEMY=2` (ciano, canto superior direito);
   nos níveis de 4 equipas há ainda 3 (verde, N-O) e 4 (roxo, S-E). Arrays por equipa têm tamanho 5.
 - **Setores**: grelha `cols×rows` (`MapData.sectors`). Cada setor tem bandeira (`fx, fy` em píxeis) e dono.
-  Uma unidade sozinha na bandeira captura o setor e os edifícios dele (exceto o forte). Disputada = ninguém captura.
-  A bandeira da base só pode ser tomada depois de o forte cair (`World.homeLocked`).
+  **Regras das bandeiras** (versão 0.7.0, `World.captureCheck`), pensadas contra o efeito bola de neve:
+  1. presença: só contam robôs, a pé ou a conduzir (unidades com equipa); veículos vazios (NEUTRAL) e canhões não;
+  2. bandeira neutra: é de quem lhe tocar primeiro com um robô **dentro do setor**, haja ou não outras cores no setor
+     (no mesmo passo ganha a unidade mais perto); quem captura fica com os edifícios do setor (exceto o forte);
+  3. manter: o setor só é de uma cor enquanto lá houver pelo menos um robô dessa cor (`present`); quando o último
+     sai ou morre, fica logo neutro (`neutralize`, evento `EV_NEUTRAL`) e os edifícios dele ficam neutros;
+  4. por isso uma bandeira com dono nunca troca de cor diretamente: primeiro tem de ficar neutra;
+  5. com 4 exércitos é igual (o dono é uma cor, os aliados não o guardam);
+  6. fábricas: com a bandeira neutra param; `Building.savedTeam` guarda a cor da produção a meio: a mesma cor
+     continua, outra recomeça do zero (`capture`);
+  - exceção: a base com o forte de pé é sempre do dono do forte (`homeLocked`), mesmo sem robôs lá dentro.
+  Num setor com dono e inimigos dentro (`intruded`), a bandeira pisca para o dono.
 - **Produção**: fábricas produzem sem parar; tempo = `buildTime / (territoryFactor * prodMult)`,
   `territoryFactor = 0.7 + 0.1 × setores`. Limite de 32 unidades por equipa.
 - **Veículos abandonados**: equipa NEUTRAL; um robô entra (`orderBoard`) e passa a conduzi-lo; ao ser destruído,
@@ -79,7 +90,8 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
    `PixelFont`.
 6. Níveis desequilibrados de propósito (como o Cerco): `placeOne` para edifícios só de um lado,
    `own(equipa, setores...)` para setores que começam com dono (os edifícios lá dentro passam a ser dessa equipa;
-   é assim que os canhões `placeOne(..., ENEMY)` fora da base ficam ativos), `start(equipa, unidades...)` para mudar
+   é assim que os canhões `placeOne(..., ENEMY)` fora da base ficam ativos; cada setor recebe um batedor de guarda,
+   senão ficava neutro no primeiro passo), `start(equipa, unidades...)` para mudar
    as tropas iniciais, `army(equipa, x, y, unidades...)` para tropas que começam fora da base e `fortHp(equipa, mult)`
    para reforçar um forte. Nível com `.waves(...)`: os canhões e a estação têm de estar no setor certo (o setor de um
    edifício é o do seu centro) e o setor tem de ser do ciano (`own`). Cuidado com árvores ao acaso (`noise`) nos
@@ -118,10 +130,15 @@ java -Dfile.encoding=UTF-8 -Djava.awt.headless=true -cp build/test pt.setorzero.
 java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots   # capturas PNG para ver
 ```
 
-- O `SimTest` demora ~10 s (21 partidas IA contra IA). Inclui testes do minimapa/botão MAPA através do `Game`, do
+- O `SimTest` demora ~10 s (21 partidas IA contra IA). Inclui `captureRules()` (uma verificação por regra das
+  bandeiras: presença, primeiro toque, manter, sem troca direta, 4 exércitos, fábricas, guardas da IA por
+  dificuldade, alerta na bandeira), testes do minimapa/botão MAPA através do `Game`, do
   Cerco (`siege()`: regras do nível, canhões ao alcance do caminho direto vs. flancos, bateria que muda de dono) e dos
   níveis 16-18 (`hardLevels()`: comboios que param quando se toma a estação, planalto só com saída pelas pontes e
   sitiantes à porta, aliados que não se atacam e vitória só com os três caídos).
+- Bola de neve: `java -cp build/test pt.setorzero.core.Snowball 6` (~1 min, 198 partidas nos níveis 1-11 + 54 nos
+  desequilibrados). Para comparar com outra versão, compila o `core` dessa versão (ex.: `git worktree`) com o mesmo
+  `test/Snowball.java`.
 - APK: `bash build.sh` precisa do Android SDK (`ANDROID_HOME`, aapt2, d8, zipalign, apksigner) e de `KS_PASS`.
   Gera `build/SetorZero.apk`. **Não substituas o `build.sh` por uma versão "só javac"**: o workflow precisa do APK.
   Sem SDK, valida só com os testes acima.
@@ -137,12 +154,21 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
   desnecessários (campos públicos ou de pacote).
 - Depois de alterar ficheiros e os testes passarem, fazer commit com mensagem descritiva (pedido em `GEMINI.md`).
 
-## Estado atual e problemas conhecidos (verificado em 2026-11-30)
+## Estado atual e problemas conhecidos (verificado em 2026-12-02)
 
 - Todos os testes passam (`SimTest` e `NetTest`: ALL PASS).
-- Níveis 16-18 ("realmente difíceis", ordem crescente). Vitórias da IA laranja em 8 partidas no Normal com produção
-  ×1 / ×1,5 / ×2 / ×3: Coração do Vulcão 2/7/–/–, Cerco 1/3/6/–, Linha de Abastecimento 0/1/2/7,
-  Último Bastião 0/0/0/5, Três Contra Um 0/0/1/5.
+- **Bola de neve (`Snowball 6`, níveis 1-11, IA contra IA)**. Regras antigas (0.6.0): quem tinha mais setores aos
+  2 min ganhou 144 de 183 (79%), perdeu 21, 18 sem vencedor. Regras novas (0.7.0): ganhou 134 de 176 (76%), perdeu
+  15, 27 sem vencedor; partidas mais longas (10,8 → 13,9 min). Ou seja, **as regras das bandeiras quase não mudaram
+  quem ganha** entre IAs iguais: a descida vem de haver mais empates. Experiências (não guardadas): sem guardas da IA
+  117/15, com o dobro dos guardas 116/7, e até sem bónus de território (`territoryFactor = 1`) 114/13. Quem tem mais
+  unidades aos 2 min ganha ~75% nos dois casos. A bola de neve entre IAs vem do combate (quem ganha as primeiras
+  escaramuças, e a IA atrasada não se reagrupa), não da captura. Próximos passos possíveis: IA que se reagrupa e
+  defende quando fica para trás, ou vantagem de defesa perto da própria base; medir também com pessoas.
+- Níveis 16-18 ("realmente difíceis"). Vitórias da IA laranja em 8 partidas no Normal com produção ×1 / ×1,5 / ×2 / ×3,
+  com as regras 0.7.0: Coração do Vulcão 0/7/8/8, Cerco 0/4/5/5, Linha de Abastecimento 0/0/0/3,
+  Último Bastião 0/0/0/6, Três Contra Um 0/1/2/3 (antes, com as regras 0.6.0: CdV 2/7/–/–, Cerco 1/3/6/–,
+  Linha 0/1/2/7, Bastião 0/0/0/5, Três 0/0/1/5). Com as regras novas a Linha ficou mais difícil do que o Bastião.
   16 Linha de Abastecimento: comboios de reforços ciano (ondas a cada 40 s, crescem; ±2 unidades no fácil/difícil) na
   Estação (setor 0, ao lado da base laranja, 3 canhões e um canhão no desfiladeiro); tomá-la corta-os. O HUD mostra
   "COMBOIO NS". 17 Último Bastião: o laranja num planalto fechado por um rio com duas pontes (4 quadrículas, 2
@@ -151,7 +177,7 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
   pontes; o laranja tem 2 canhões e 3 unidades a mais.
 - Nível 15 Cerco à Cidadela (64×48, 2 equipas): muralha em escada do canto N-O ao S-E, portão a meio (ponte entre
   dois fossos) batido por 4 canhões ciano, brechas sem canhões nas duas pontas (x1-4 e x59-62). O ciano começa
-  com a cidadela e os dois setores do portão (`own`), 3 unidades, 7 canhões e forte com 12000 de vida; o laranja
+  com a cidadela e os dois setores do portão (`own`, com um batedor de guarda cada), 3 unidades, 7 canhões e forte com 12000 de vida; o laranja
   com 1 setor, 1 fábrica e 4 unidades (`start`). A Quinta Este (fábrica de veículos neutra, só do lado laranja)
   é de quem lá chegar primeiro. Em partidas IA×IA com o laranja a produzir como um humano, a dificuldade fica
   entre a Fortaleza Gelada e o Coração do Vulcão.

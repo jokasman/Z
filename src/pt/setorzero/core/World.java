@@ -12,7 +12,7 @@ public final class World {
     public static final int UNIT_CAP = 32;
     static final float LEASH = 7 * TILE;
 
-    public static final int EV_READY = 1, EV_CAPTURE = 2, EV_BOARD = 3, EV_FORT = 4, EV_TURRET = 5, EV_WAVE = 6;
+    public static final int EV_READY = 1, EV_CAPTURE = 2, EV_BOARD = 3, EV_FORT = 4, EV_TURRET = 5, EV_WAVE = 6, EV_NEUTRAL = 7;
 
     /** Acontecimentos da partida; quem os mostra decide o texto conforme a equipa de quem joga. */
     public interface Listener {
@@ -718,22 +718,65 @@ public final class World {
 
     // ---------------------------------------------------------------- bandeiras
 
+    /**
+     * Regras das bandeiras (contra o efeito bola de neve):
+     * 1. só contam robôs, a pé ou a conduzir (unidades de uma equipa); veículos vazios e canhões não contam;
+     * 2. uma bandeira neutra é de quem lhe tocar primeiro, haja ou não outras cores no setor (no mesmo passo,
+     *    a unidade mais perto da bandeira);
+     * 3. um setor só é de uma cor enquanto lá houver pelo menos um robô dessa cor; quando o último sai ou morre,
+     *    a bandeira fica logo neutra (a base com o forte de pé conta sempre como guardada);
+     * 4. logo, uma bandeira com dono não se toma: primeiro é preciso eliminar ou expulsar os robôs do dono.
+     * Vale o mesmo com 4 exércitos: o dono só a perde quando não tiver robôs no setor.
+     */
     private void captureCheck(float dt) {
         for (Sector s : sectors) {
             s.flashT -= dt;
-            int who = -1;
-            boolean contested = false;
+            if (s.owner != NEUTRAL && !homeLocked(s) && !present(s, s.owner)) neutralize(s);
+            if (s.owner != NEUTRAL) continue;
+            Unit first = null;
+            float best = Float.MAX_VALUE;
             for (int i = 0; i < units.size(); i++) {
                 Unit u = units.get(i);
-                if (!u.alive || u.team == NEUTRAL) continue;
+                // só conta quem está dentro do setor (uma bandeira perto da fronteira toca-se do setor ao lado)
+                if (!u.alive || u.team == NEUTRAL || !s.contains(u.x, u.y)) continue;
                 float rr = u.radius + TILE * 0.45f;
-                float dx = u.x - s.fx, dy = u.y - s.fy;
-                if (dx * dx + dy * dy > rr * rr) continue;
-                if (who < 0) who = u.team;
-                else if (!allied(who, u.team)) contested = true;
+                float dx = u.x - s.fx, dy = u.y - s.fy, d2 = dx * dx + dy * dy;
+                if (d2 <= rr * rr && d2 < best) { best = d2; first = u; }
             }
-            if (who > 0 && !contested && !allied(s.owner, who) && !homeLocked(s)) capture(s, who);
+            if (first != null) capture(s, first.team);
         }
+    }
+
+    /** Há pelo menos um robô (a pé ou a conduzir) desta equipa dentro do setor. */
+    public boolean present(Sector s, int team) {
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            if (u.alive && u.team == team && s.contains(u.x, u.y)) return true;
+        }
+        return false;
+    }
+
+    /** Há robôs inimigos do dono dentro de um setor com dono (para o alerta na bandeira). */
+    public boolean intruded(Sector s) {
+        if (s.owner == NEUTRAL) return false;
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            if (u.alive && u.team != NEUTRAL && !allied(u.team, s.owner) && s.contains(u.x, u.y)) return true;
+        }
+        return false;
+    }
+
+    /** A bandeira fica neutra: os edifícios param, e a produção a meio fica guardada para a cor anterior. */
+    void neutralize(Sector s) {
+        int prev = s.owner;
+        s.owner = NEUTRAL;
+        for (Building b : s.buildings) {
+            if (b.kind == Building.FORT || !b.alive) continue;
+            if (b.team != NEUTRAL) b.savedTeam = b.team;
+            b.team = NEUTRAL;
+            b.target = null;
+        }
+        event(EV_NEUTRAL, prev, 0, s.name, null);
     }
 
     /** A bandeira da base só pode ser tomada depois de o forte dessa equipa cair. */
@@ -749,9 +792,13 @@ public final class World {
         captures[team]++;
         for (Building b : s.buildings) {
             if (b.kind == Building.FORT || !b.alive) continue;
+            // a produção a meio só continua para a cor que a tinha; outra cor recomeça do zero
+            if (b.savedTeam != team) {
+                b.progress = 0;
+                b.making = null;
+            }
+            b.savedTeam = team;
             b.team = team;
-            b.progress = 0;
-            b.making = null;
             b.target = null;
         }
         Fx f = add(Fx.RING, s.fx, s.fy, 0.9f, 3 * TILE);
