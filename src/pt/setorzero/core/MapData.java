@@ -285,6 +285,14 @@ public final class MapData {
         return this;
     }
 
+    /** Pedestal com a relíquia da equipa (e o espelho, com a relíquia da outra equipa). */
+    MapData relic(int team, int tx, int ty) {
+        clear(tx - 1, ty - 1, tx + 1, ty + 1, World.DIRT);
+        w.relics.add(new World.Relic(team, (tx + 0.5f) * World.TILE, (ty + 0.5f) * World.TILE));
+        w.relics.add(new World.Relic(mirrorTeam(team), (W - 1 - tx + 0.5f) * World.TILE, (H - 1 - ty + 0.5f) * World.TILE));
+        return this;
+    }
+
     MapData vehicle(UnitType t, int tx, int ty) {
         clear(tx - 1, ty - 1, tx + 1, ty + 1, World.GRASS);
         for (int k = 0; k < 2; k++) {

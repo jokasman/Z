@@ -14,9 +14,9 @@ public final class Snowball {
         // níveis clássicos de 2 exércitos, simétricos (1 a 11)
         report("níveis 1-11 (simétricos)", 0, 10, n);
         // níveis de 2 exércitos desequilibrados de propósito (Cerco, Linha, Bastião)
-        int first = -1, last = -1;
-        for (Level L : Level.ALL) if (L.idx >= 14 && L.teams == 2) { if (first < 0) first = L.idx; last = L.idx; }
-        if (first >= 0) report("níveis " + (first + 1) + "-" + (last + 1) + " (desequilibrados)", first, last, n);
+        report("níveis 15-17 (desequilibrados)", 14, 16, n);
+        // níveis com dinâmicas especiais (coroa, noite, relíquias, antena, fogo)
+        if (Level.ALL.length > 22) report("níveis 19-23 (dinâmicas especiais)", 18, 22, n);
     }
 
     static void report(String title, int from, int to, int n) {

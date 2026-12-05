@@ -10,7 +10,7 @@ public final class Game implements World.Listener {
     public static final int TITLE = 0, HELP = 1, PLAY = 2, PAUSE = 3, END = 4, LEVELS = 5, NETMENU = 6, HOSTING = 7, JOINING = 8, KEYPAD = 9;
     static final float STEP = 1f / 30f;
     static final float T = World.TILE;
-    public static final String VERSION = "0.8.0";
+    public static final String VERSION = "0.9.0";
     static final String[] DIFF = {"FÁCIL", "NORMAL", "DIFÍCIL"};
     static final float[] ZOOMS = {0.5f, 1f, 1.5f};
 
@@ -352,6 +352,31 @@ public final class Game implements World.Listener {
             case World.EV_NEUTRAL:
                 if (team == me) say("Sem guarda, o setor ficou neutro · " + a, false, false);
                 break;
+            case World.EV_FIRE:
+                say("A lava avançou! Fica dentro do retângulo seguro", false, true);
+                break;
+            case World.EV_SIGNAL:
+                if (team == me) say("Sinal · um " + a + " inimigo passou para o teu lado!", true, true);
+                else if (other == me) say("Sinal · perdemos um " + a + " para a antena!", false, true);
+                break;
+            case World.EV_RELIC: {
+                int owner = Integer.parseInt(a);
+                String sc = b + " de " + world.level.relicsToWin;
+                if (other == World.RELIC_TAKEN) {
+                    if (team == me) say("Tens a relíquia! Leva-a ao teu pedestal", true, true);
+                    else if (owner == me) say("Roubaram a nossa relíquia! Apanhem o ladrão", false, true);
+                } else if (other == World.RELIC_DROPPED) {
+                    if (owner == me) say("A nossa relíquia caiu · toca-lhe para a devolver", true, true);
+                    else say("A relíquia inimiga caiu", false, false);
+                } else if (other == World.RELIC_RETURNED) {
+                    if (owner == me) say("A nossa relíquia voltou ao pedestal", true, false);
+                    else say("A relíquia inimiga voltou ao pedestal", false, false);
+                } else if (other == World.RELIC_SCORED) {
+                    if (team == me) say("Relíquia entregue! " + sc, true, true);
+                    else say("O inimigo entregou a nossa relíquia · " + sc, false, true);
+                }
+                break;
+            }
             case World.EV_WAVE:
                 if (team == me) say("Chegaram reforços · " + a, true, true);
                 else if (isEnemy(team)) say("Comboio inimigo na " + a + " · " + other + " unidades", false, true);
@@ -503,7 +528,7 @@ public final class Game implements World.Listener {
         Unit u = null;
         float bd = Float.MAX_VALUE;
         for (Unit o : world.units) {
-            if (!o.alive) continue;
+            if (!o.alive || isEnemy(o.team) && !world.seen(me, o.x, o.y)) continue;
             float d = World.dist(wx, wy, o.x, o.y) - o.radius;
             if (d < tol && d < bd) { bd = d; u = o; }
         }
@@ -692,7 +717,10 @@ public final class Game implements World.Listener {
 
     void button(int id) {
         play(Sfx.CLICK, 0.7f);
-        if (id >= B_LEVEL && id < B_LEVEL + Level.ALL.length && versusPick) { hostGame(id - B_LEVEL); return; }
+        if (id >= B_LEVEL && id < B_LEVEL + Level.ALL.length && versusPick) {
+            if (Level.ALL[id - B_LEVEL].versusOk()) hostGame(id - B_LEVEL);
+            return;
+        }
         if (id >= B_LEVEL && id < B_LEVEL + Level.ALL.length) { tryStart(id - B_LEVEL); return; }
         if (id >= B_DIFF && id < B_DIFF + 3) { difficulty = id - B_DIFF; store.put("dif", difficulty); return; }
         if (id >= B_FOUND && id < B_FOUND + 8 && net != null) {
@@ -939,12 +967,26 @@ public final class Game implements World.Listener {
         int secs = (int) world.time;
         String clockText = String.format("%d:%02d", secs / 60, secs % 60);
         textC(g, clockText, x, cy, ACCENT_L, 1, Gfx.LEFT);
-        // reforços por comboio: segundos até ao próximo (o convidado em rede não simula, não sabe)
-        float wave = vs == null || vs.host ? world.nextWave() : -1;
-        if (wave >= 0) {
-            textC(g, "COMBOIO " + (int) Math.ceil(wave) + "S", x + PixelFont.width(clockText) + 8, cy,
-                wave < 10 ? BAD : DIM, 1, Gfx.LEFT);
+        // contadores das dinâmicas especiais (o convidado em rede não simula: só vê os que dependem do tempo)
+        String status = null;
+        int statusColor = DIM;
+        boolean host = vs == null || vs.host;
+        float wave = host ? world.nextWave() : -1, fire = world.nextFire(), signal = host ? world.nextSignal() : -1;
+        Level lv = world.level;
+        if (wave >= 0) { status = "COMBOIO " + (int) Math.ceil(wave) + "S"; if (wave < 10) statusColor = BAD; }
+        else if (fire >= 0) { status = "FOGO " + (int) Math.ceil(fire) + "S"; if (fire < 10) statusColor = BAD; }
+        else if (signal >= 0) {
+            status = "SINAL " + (int) Math.ceil(signal) + "S";
+            statusColor = world.sectors[lv.keySector].owner == me ? GOOD : BAD;
+        } else if (lv.holdToWin > 0) {
+            status = "COROA " + mmss((int) world.hold[me]) + " · " + mmss((int) world.hold[them()]) + " / " + mmss((int) lv.holdToWin);
+            statusColor = ACCENT_L;
+            if (world.intruded(world.sectors[lv.keySector])) { status += " PARADA"; statusColor = DIM; }
+        } else if (lv.relicsToWin > 0) {
+            status = "RELÍQUIAS " + world.relicScore[me] + " · " + world.relicScore[them()] + " / " + lv.relicsToWin;
+            statusColor = ACCENT_L;
         }
+        if (status != null) textC(g, status, x + PixelFont.width(clockText) + 8, cy, statusColor, 1, Gfx.LEFT);
         Btn pause = new Btn(sw - 22, 1, 21, BAR - 2, "", B_PAUSE, false);
         btns.add(pause);
         bevel(g, pause.x, pause.y, pause.w, pause.h, pressed == B_PAUSE ? METAL_D : 0xFF666E80, pressed == B_PAUSE);
@@ -1146,6 +1188,13 @@ public final class Game implements World.Listener {
             String name = (i + 1) + ". " + L.name.toUpperCase();
             while (PixelFont.width(name) > cw - 6 && name.length() > 4) name = name.substring(0, name.length() - 2) + ".";
             text(g, name, x + 3, y + ch - 10, TXT, 1, Gfx.LEFT);
+            if (versusPick && !L.versusOk()) {
+                // a coroa, as relíquias e os 4 exércitos ainda não se jogam a dois
+                b.off = true;
+                g.color(0xB0000000);
+                g.fillRect(px, py, Math.round(pw), Math.round(ph));
+                textC(g, "SÓ A SOLO", px + pw / 2, py + ph / 2, DIM, 1, Gfx.CENTER);
+            }
             int left = versusPick ? 0 : lockedFor(i);
             if (left > 0) {
                 // começado há menos de 10 minutos: imagem escurecida e o tempo que falta

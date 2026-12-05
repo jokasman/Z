@@ -40,7 +40,7 @@ Requer Android 8.0 ou superior. Joga-se com o telemóvel deitado e não tem anú
 
 ### Campanha
 
-São 18 níveis, todos disponíveis desde o início, com três dificuldades. Cada nível vencido ganha uma estrela por dificuldade. Depois de começares um nível, só o podes voltar a começar passados 10 minutos (mesmo que feches o jogo): nada de recomeçar ao primeiro aperto. Enquanto esperas, o nível mostra o tempo que falta.
+São 23 níveis, todos disponíveis desde o início, com três dificuldades. Cada nível vencido ganha uma estrela por dificuldade. Depois de começares um nível, só o podes voltar a começar passados 10 minutos (mesmo que feches o jogo): nada de recomeçar ao primeiro aperto. Enquanto esperas, o nível mostra o tempo que falta.
 
 | # | Nível | Cenário | Particularidade |
 |---|---|---|---|
@@ -62,6 +62,11 @@ São 18 níveis, todos disponíveis desde o início, com três dificuldades. Cad
 | 16 | Linha de Abastecimento | Deserto | Comboios trazem reforços ciano à estação ao lado da tua base, em ondas cada vez maiores, até a tomares |
 | 17 | Último Bastião | Neve | O cercado és tu: um planalto com duas pontes contra um inimigo com 13 setores, 6 fábricas e sitiantes à porta |
 | 18 | Três Contra Um | Vulcão | Ciano, verde e roxo aliados contra ti; para vencer, os três fortes têm de cair |
+| 19 | Coroa de Ferro | Cidade | Rei da colina: ganha quem segurar a praça central 4 minutos (o tempo para com inimigos lá dentro) |
+| 20 | Noite Sem Lua | Prados | Nevoeiro de guerra: só vês perto das tuas tropas e edifícios |
+| 21 | Roubo da Relíquia | Deserto | Captura a bandeira: leva a relíquia ciano ao teu pedestal três vezes (só pontuas com a tua em casa) |
+| 22 | Sinal Fantasma | Neve | Quem dominar a antena central converte, a cada 20 s, o robô inimigo mais perto dela |
+| 23 | Anel de Fogo | Vulcão | A lava avança das bordas, as bases ardem e a batalha acaba no centro |
 
 O adversário controlado pelo computador escolhe o que produz conforme o teu exército, deixa guardas nos setores (poucos no fácil, dois nos setores importantes no difícil), defende as fábricas, ocupa veículos abandonados, disputa as bandeiras e ataca o forte quando junta tropas suficientes.
 
@@ -72,7 +77,7 @@ Todos os níveis podem ser jogados por duas pessoas, cada uma no seu telemóvel,
 1. No primeiro telemóvel: **2 JOGADORES › CRIAR JOGO** e escolher o mapa. O ecrã mostra o endereço do telemóvel.
 2. No segundo: **2 JOGADORES › ENTRAR NUM JOGO**. O jogo aparece na lista ao fim de um ou dois segundos. Se não aparecer, toca em **ESCREVER ENDEREÇO** e escreve o endereço mostrado no primeiro telemóvel.
 
-Quem cria o jogo joga com o laranja (em baixo à esquerda) e quem entra joga com o ciano (em cima à direita). Não há reforços nem bónus de nenhum dos lados. Alguns mapas (Mar de Areia, Fortaleza Gelada e Coração do Vulcão) têm edifícios a mais do lado ciano, e no Cerco à Cidadela, na Linha de Abastecimento e no Último Bastião o ciano começa com vantagem de propósito. Os níveis de 4 exércitos ainda não se jogam bem a dois. O telemóvel que criou o jogo faz a simulação e envia o estado ao outro cerca de 15 vezes por segundo. Se esse telemóvel for para segundo plano, o jogo para nos dois. Se a ligação cair, os dois veem "LIGAÇÃO PERDIDA".
+Quem cria o jogo joga com o laranja (em baixo à esquerda) e quem entra joga com o ciano (em cima à direita). Não há reforços nem bónus de nenhum dos lados. Alguns mapas (Mar de Areia, Fortaleza Gelada e Coração do Vulcão) têm edifícios a mais do lado ciano, e no Cerco à Cidadela, na Linha de Abastecimento e no Último Bastião o ciano começa com vantagem de propósito. Os níveis de 4 exércitos, a Coroa de Ferro e o Roubo da Relíquia só se jogam a solo (aparecem bloqueados na lista). O telemóvel que criou o jogo faz a simulação e envia o estado ao outro cerca de 15 vezes por segundo. Se esse telemóvel for para segundo plano, o jogo para nos dois. Se a ligação cair, os dois veem "LIGAÇÃO PERDIDA".
 
 ### Aspeto e som
 
@@ -107,7 +112,7 @@ Guia detalhado para quem altera o código (pessoas ou agentes de IA): [`CLAUDE.m
 ```
 src/pt/setorzero/core/      lógica e desenho, sem dependências do Android
   World.java                simulação: movimento, combate, captura, produção
-  Level.java                os 18 níveis da campanha
+  Level.java                os 23 níveis da campanha
   MapData.java              ferramentas para construir mapas simétricos
   TerrainArt.java           terreno em pixel art, com 5 cenários
   PixelFont.java            letra pixelizada com acentos

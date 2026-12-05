@@ -27,6 +27,7 @@ public final class SimTest {
         restartLock();
         siege();
         hardLevels();
+        specialLevels();
         matches();
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FALHAS");
         if (fails > 0) System.exit(1);
@@ -449,7 +450,8 @@ public final class SimTest {
                 steps++;
                 maxUnits = Math.max(maxUnits, w.units.size());
                 if (steps % 300 == 0) {
-                    for (Unit u : w.units) if (!w.freeCircle(u.x, u.y, u.radius * 0.5f)) stuck = true;
+                    // quem está na lava do Anel de Fogo não conta como preso (está a fugir ou a arder)
+                    for (Unit u : w.units) if (!w.freeCircle(u.x, u.y, u.radius * 0.5f) && !w.burning(u.x, u.y)) stuck = true;
                 }
             }
             games++;
@@ -615,6 +617,125 @@ public final class SimTest {
         for (Building b : w.buildings) if (b.team == 4 && b.isFactory()) b.team = World.NEUTRAL;
         w.update(Game.STEP);
         check(notYet && w.winner == World.PLAYER, "três: só ganhas quando os três caírem");
+    }
+
+    /** Níveis 19-23: coroa, noite, relíquias, antena e anel de fogo. */
+    static void specialLevels() {
+        float T = World.TILE;
+        ArrayList<String> ev = new ArrayList<>();
+
+        // Coroa de Ferro: o tempo na praça soma-se, para com inimigos lá dentro, e quem chegar à meta ganha
+        Level coroa = byName("Coroa");
+        World w = empty(1, coroa, ev);
+        Sector k = w.sectors[coroa.keySector];
+        w.addUnit(UnitType.BATEDOR, World.PLAYER, k.fx, k.fy);
+        steps(w, 30 * 10);
+        float h1 = w.hold[World.PLAYER];
+        Unit spy = w.addUnit(UnitType.BATEDOR, World.ENEMY, (k.x0 + 1.5f) * T, (k.y0 + 1.5f) * T);
+        steps(w, 30 * 5);
+        float h2 = w.hold[World.PLAYER];
+        spy.alive = false;
+        w.hold[World.PLAYER] = coroa.holdToWin - 1;
+        steps(w, 30 * 2);
+        check(h1 > 9.5f && h1 < 10.5f && Math.abs(h2 - h1) < 0.1f && w.winner == World.PLAYER,
+            "coroa: o tempo na praça soma-se (" + (int) h1 + " s), para com um inimigo lá dentro e dá a vitória");
+
+        // Noite Sem Lua: só se vê perto das próprias unidades; os inimigos fora de vista ficam escondidos
+        Level noite = byName("Noite");
+        w = empty(2, noite, ev);
+        Unit eye = w.addUnit(UnitType.BATEDOR, World.PLAYER, 30 * T, 24 * T);
+        Unit near = w.addUnit(UnitType.BATEDOR, World.ENEMY, 34 * T, 24 * T);
+        Unit far = w.addUnit(UnitType.BATEDOR, World.ENEMY, 30 * T, 4 * T);
+        steps(w, 1);
+        Draw.viewer = World.PLAYER;
+        boolean nightOk = w.seen(World.PLAYER, eye.x, eye.y) && !w.seen(World.PLAYER, far.x, far.y)
+            && !Draw.hidden(w, near) && Draw.hidden(w, far) && !Draw.hidden(w, eye);
+        Draw.viewer = World.NEUTRAL;
+        World day = empty(2, Level.ALL[0], ev);
+        check(nightOk && day.seen(World.PLAYER, 40 * T, 30 * T),
+            "noite: vês perto das tuas tropas, o inimigo longe fica escondido (de dia vê-se tudo)");
+
+        // Roubo da Relíquia: apanhar, andar devagar, entregar só com a própria em casa, cair e voltar
+        Level rel = byName("Roubo");
+        w = empty(3, rel, ev);
+        World.Relic theirs = w.relicOf(World.ENEMY), mine = w.relicOf(World.PLAYER);
+        Unit thief = w.addUnit(UnitType.JIPE, World.PLAYER, theirs.hx, theirs.hy);
+        steps(w, 1);
+        boolean took = theirs.carrier == thief && thief.carrying;
+        ArrayList<Unit> list = new ArrayList<>();
+        list.add(thief);
+        w.orderMove(list, theirs.hx - 12 * T, theirs.hy, false);
+        float x0 = thief.x;
+        steps(w, 30);
+        float speed = Math.abs(thief.x - x0) / T;
+        check(took && speed < World.CARRY_SPEED / T * 1.1f,
+            "relíquia: tocar na relíquia inimiga apanha-a, e o portador anda devagar (" + String.format("%.1f", speed) + " q/s)");
+        Unit robber = w.addUnit(UnitType.BATEDOR, World.ENEMY, mine.hx, mine.hy);
+        steps(w, 1);
+        thief.x = mine.hx;
+        thief.y = mine.hy - 20;
+        steps(w, 2);
+        boolean blocked = w.relicScore[World.PLAYER] == 0 && mine.carrier == robber;
+        robber.x += 3 * T;
+        steps(w, 1);
+        robber.alive = false;
+        steps(w, 2);
+        boolean dropped = mine.carrier == null && !mine.home();
+        w.addUnit(UnitType.BATEDOR, World.PLAYER, mine.x, mine.y);
+        steps(w, 2);
+        boolean back = mine.home();
+        thief.x = mine.hx + 6;
+        thief.y = mine.hy;
+        steps(w, 2);
+        check(blocked && dropped && back && w.relicScore[World.PLAYER] == 1 && theirs.home(),
+            "relíquia: sem a tua em casa não pontuas; a caída volta quando lhe tocas; depois a entrega conta");
+        theirs.carrier = thief;
+        w.relicScore[World.PLAYER] = rel.relicsToWin - 1;
+        steps(w, 2);
+        check(w.winner == World.PLAYER, "relíquia: " + rel.relicsToWin + " entregas dão a vitória");
+        w = empty(4, rel, ev);
+        theirs = w.relicOf(World.ENEMY);
+        Unit lost = w.addUnit(UnitType.BATEDOR, World.PLAYER, theirs.hx, theirs.hy);
+        steps(w, 1);
+        lost.x -= 3 * T;
+        steps(w, 1);
+        lost.alive = false;
+        run(w, World.RELIC_BACK + 1);
+        check(theirs.home(), "relíquia: uma relíquia caída volta sozinha ao pedestal ao fim de " + (int) World.RELIC_BACK + " s");
+
+        // Sinal Fantasma: quem tem a antena converte o robô inimigo mais perto, dentro do alcance
+        Level sinal = byName("Sinal");
+        w = empty(5, sinal, ev);
+        k = w.sectors[sinal.keySector];
+        w.addUnit(UnitType.BATEDOR, World.PLAYER, k.fx, k.fy);
+        // longe uns dos outros, para não se verem nem dispararem
+        Unit victim = w.addUnit(UnitType.BATEDOR, World.ENEMY, k.fx + 8 * T, k.fy);
+        Unit safe = w.addUnit(UnitType.BATEDOR, World.ENEMY, k.fx - 11 * T, k.fy);
+        run(w, sinal.antennaEvery + 0.5f);
+        World w2 = empty(5, sinal, ev);
+        Sector k2 = w2.sectors[sinal.keySector];
+        Unit alone = w2.addUnit(UnitType.BATEDOR, World.ENEMY, k2.fx + 8 * T, k2.fy);
+        run(w2, sinal.antennaEvery + 1);
+        check(victim.team == World.PLAYER && safe.team == World.ENEMY && alone.team == World.ENEMY,
+            "sinal: a antena converte o inimigo mais perto (a 8 q), não o que está longe, e sem dono não faz nada");
+
+        // Anel de Fogo: a lava avança das bordas, bloqueia, queima unidades e edifícios, e o centro fica sempre
+        Level anel = byName("Anel");
+        w = empty(6, anel, ev);
+        boolean before = !w.burning(T, T) && w.nextFire() > 0;
+        Unit victimF = w.addUnit(UnitType.TANQUE, World.PLAYER, 1.5f * T, 24 * T);
+        run(w, anel.fireStart + anel.fireEvery + 1);
+        boolean edge = w.burning(1.5f * T, 24 * T) && w.blockedTile(1, 24) && !w.burning(w.W * T / 2, w.H * T / 2);
+        boolean hurt = victimF.hp < victimF.maxHp;
+        run(w, anel.fireEvery * 4);
+        check(before && edge && hurt && !w.forts[World.PLAYER].alive && !w.forts[World.ENEMY].alive,
+            "fogo: a lava chega às bordas, bloqueia-as, queima quem lá está e acaba por destruir os fortes");
+        check(Math.abs(w.fireSafe(1e6f) - World.FIRE_MIN) < 1e-4f && !w.outsideSafe(w.W * T / 2, w.H * T / 2, World.FIRE_MIN, T),
+            "fogo: no fim fica um retângulo seguro no centro (" + (int) (World.FIRE_MIN * 100) + "% do mapa)");
+
+        // jogo a dois: só os níveis cujo estado o convidado recebe
+        check(!coroa.versusOk() && !rel.versusOk() && noite.versusOk() && sinal.versusOk() && anel.versusOk(),
+            "a coroa e as relíquias só se jogam a solo; a noite, o sinal e o fogo também a dois");
     }
 
     static void fonts() {

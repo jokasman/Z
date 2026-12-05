@@ -69,6 +69,14 @@ public final class Draw {
             g.strokeRect(x + 3, y + 3, ww - 6, hh - 6, 2);
         }
 
+        fire(g, w, time);
+        if (w.level.holdToWin > 0) {
+            // a praça da coroa: contorno dourado a pulsar
+            Sector k = w.sectors[w.level.keySector];
+            g.color(alpha(0xFFFFD040, 0.45f + 0.25f * (float) Math.sin(time * 3)));
+            g.strokeRect(k.x0 * T + 6, k.y0 * T + 6, (k.x1 - k.x0 + 1) * T - 12, (k.y1 - k.y0 + 1) * T - 12, 3);
+        }
+
         for (Fx f : w.fx) if (f.kind == Fx.SCORCH && visible(f.x, f.y, f.size, vx0, vy0, vx1, vy1)) {
             float p = f.t / f.life;
             g.color(alpha(0xFF1A1410, 0.45f * (1 - p * p * p)));
@@ -80,11 +88,14 @@ public final class Draw {
             building(g, b, time);
         }
         for (Sector s : w.sectors) if (visible(s.fx, s.fy, T, vx0, vy0, vx1, vy1)) flag(g, s, time, alert(w, s));
+        if (w.level.holdToWin > 0) crown(g, w.sectors[w.level.keySector], time);
+        if (w.level.antennaEvery > 0) antenna(g, w, w.sectors[w.level.keySector], time);
+        for (World.Relic r : w.relics) pedestal(g, r);
 
         for (int pass = 0; pass < 2; pass++) {
             for (Unit u : w.units) {
                 if (!u.alive || u.type.vehicle != (pass == 1)) continue;
-                if (!visible(u.x, u.y, u.radius * 2, vx0, vy0, vx1, vy1)) continue;
+                if (!visible(u.x, u.y, u.radius * 2, vx0, vy0, vx1, vy1) || hidden(w, u)) continue;
                 if (u.selected) {
                     g.color(0xFF7CFC6A);
                     g.strokeOval(u.x, u.y + 1, u.radius + 4, (u.radius + 4) * 0.85f, 1.6f);
@@ -123,8 +134,15 @@ public final class Draw {
             effect(g, f);
         }
 
+        for (World.Relic r : w.relics) {
+            if (r.carrier != null && hidden(w, r.carrier)) continue;
+            float bob = (float) Math.sin(time * 4 + r.team) * 2;
+            gem(g, r.x, r.carrier != null ? r.y - r.carrier.radius - 12 + bob : r.y - 6 + bob, r.team, time);
+        }
+        if (w.level.night && viewer != World.NEUTRAL) darkness(g, w, vx0, vy0, vx1, vy1);
+
         for (Unit u : w.units) {
-            if (!u.alive || u.team == World.NEUTRAL) continue;
+            if (!u.alive || u.team == World.NEUTRAL || hidden(w, u)) continue;
             if (!(u.selected || u.hp < u.maxHp)) continue;
             if (!visible(u.x, u.y, u.radius * 2, vx0, vy0, vx1, vy1)) continue;
             hpBar(g, u.x, u.y - u.radius - 7, Math.max(18, u.radius * 2), u.hp / u.maxHp);
@@ -135,6 +153,124 @@ public final class Draw {
             if (!visible(b.x, b.y, 3 * T, vx0, vy0, vx1, vy1)) continue;
             hpBar(g, b.x, b.ty * T - 6, b.tw * T * 0.8f, b.hp / b.maxHp);
         }
+    }
+
+    // ---------------------------------------------------------------- dinâmicas especiais
+
+    /** Noite: unidade inimiga fora da vista de quem está a ver. */
+    static boolean hidden(World w, Unit u) {
+        return w.level.night && viewer != World.NEUTRAL && u.team != World.NEUTRAL && !w.allied(u.team, viewer)
+            && !w.seen(viewer, u.x, u.y);
+    }
+
+    /** Noite: escurece as quadrículas que quem está a ver não vê (mais leve junto às que vê). */
+    static void darkness(Gfx g, World w, float vx0, float vy0, float vx1, float vy1) {
+        boolean[] v = w.vision(viewer);
+        int x0 = Math.max(0, (int) (vx0 / T)), x1 = Math.min(w.W - 1, (int) (vx1 / T));
+        int y0 = Math.max(0, (int) (vy0 / T)), y1 = Math.min(w.H - 1, (int) (vy1 / T));
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++) {
+                if (v[y * w.W + x]) continue;
+                boolean edge = x > 0 && v[y * w.W + x - 1] || x < w.W - 1 && v[y * w.W + x + 1]
+                    || y > 0 && v[(y - 1) * w.W + x] || y < w.H - 1 && v[(y + 1) * w.W + x];
+                g.color(edge ? 0x9A05070E : 0xC805070E);
+                g.fillRect(x * T, y * T, T, T);
+            }
+    }
+
+    static final int LAVA = 0xFFE0480C, LAVA_L = 0xFFFFB030;
+
+    /** Anel de fogo: lava fora do retângulo seguro; nos 10 s antes de avançar, a próxima faixa pisca. */
+    static void fire(Gfx g, World w, float time) {
+        if (w.level.firePulses <= 0) return;
+        float r = w.fireSafe(w.time), mw = w.W * T, mh = w.H * T;
+        float hw = r * mw / 2, hh = r * mh / 2, x0 = mw / 2 - hw, x1 = mw / 2 + hw, y0 = mh / 2 - hh, y1 = mh / 2 + hh;
+        if (r < 1) {
+            g.color(alpha(LAVA, 0.82f + 0.08f * (float) Math.sin(time * 2)));
+            g.fillRect(0, 0, mw, y0);
+            g.fillRect(0, y1, mw, mh - y1);
+            g.fillRect(0, y0, x0, y1 - y0);
+            g.fillRect(x1, y0, mw - x1, y1 - y0);
+            g.color(alpha(LAVA_L, 0.7f + 0.3f * (float) Math.sin(time * 5)));
+            g.strokeRect(x0, y0, x1 - x0, y1 - y0, 3);
+        }
+        float next = w.nextFire();
+        if (next >= 0 && next <= 10 && blink(time)) {
+            float rn = w.fireSafe(w.time + next + 0.01f), nw = rn * mw / 2, nh = rn * mh / 2;
+            g.color(alpha(LAVA_L, 0.8f));
+            g.strokeRect(mw / 2 - nw, mh / 2 - nh, 2 * nw, 2 * nh, 2);
+        }
+    }
+
+    /** Coroa por cima da bandeira da praça, da cor de quem a tem. */
+    static void crown(Gfx g, Sector s, float time) {
+        float x = s.fx, y = s.fy - 44 + (float) Math.sin(time * 3) * 1.5f;
+        int c = s.owner == World.NEUTRAL ? 0xFFFFD040 : teamColor(s.owner);
+        g.color(0x66000000);
+        g.fillOval(x, s.fy + 3, 8, 3);
+        g.color(0xFF3A2A08);
+        POLY[0] = x - 9; POLY[1] = y + 6; POLY[2] = x - 9; POLY[3] = y - 4; POLY[4] = x - 4; POLY[5] = y + 1;
+        POLY[6] = x; POLY[7] = y - 7; POLY[8] = x + 4; POLY[9] = y + 1; POLY[10] = x + 9; POLY[11] = y - 4;
+        POLY[12] = x + 9; POLY[13] = y + 6;
+        g.fillPoly(POLY, 7);
+        for (int i = 0; i < 14; i += 2) POLY[i + 1] -= 1;
+        for (int i = 0; i < 14; i += 2) POLY[i] += POLY[i] < x ? 1 : POLY[i] > x ? -1 : 0;
+        g.color(0xFFFFD040);
+        g.fillPoly(POLY, 7);
+        g.color(c);
+        g.fillCircle(x, y + 2, 2);
+    }
+
+    /** Antena do Sinal: mastro com luz da cor do dono e anéis a mostrar o alcance da conversão. */
+    static void antenna(Gfx g, World w, Sector s, float time) {
+        float x = s.fx + 1.3f * T, y = s.fy;
+        int c = s.owner == World.NEUTRAL ? 0xFFDDDDDD : teamColor(s.owner);
+        if (s.owner != World.NEUTRAL) {
+            float p = (time * 0.6f) % 1f;
+            g.color(alpha(c, 0.35f * (1 - p)));
+            g.strokeCircle(s.fx, s.fy, World.ANTENNA_RANGE * p, 2);
+            g.color(alpha(c, 0.18f));
+            g.strokeCircle(s.fx, s.fy, World.ANTENNA_RANGE, 1.2f);
+        }
+        g.color(0x55000000);
+        g.fillOval(x + 4, y + 3, 10, 4);
+        g.color(0xFF4A4D52);
+        g.line(x - 6, y + 2, x, y - 34, 2);
+        g.line(x + 6, y + 2, x, y - 34, 2);
+        g.line(x - 4, y - 8, x + 4, y - 8, 1.5f);
+        g.line(x - 2, y - 20, x + 2, y - 20, 1.5f);
+        g.color(0xFF2C2E32);
+        g.fillCircle(x, y - 34, 3.2f);
+        g.color(blink(time) ? c : shade(c, 0.6f));
+        g.fillCircle(x, y - 34, 2.2f);
+    }
+
+    static void pedestal(Gfx g, World.Relic r) {
+        g.color(0x55000000);
+        g.fillOval(r.hx + 2, r.hy + 4, 11, 5);
+        g.color(0xFF6E6A66);
+        g.fillRect(r.hx - 9, r.hy - 2, 18, 8);
+        g.color(0xFF9A948C);
+        g.fillRect(r.hx - 9, r.hy - 4, 18, 3);
+        g.color(teamColor(r.team));
+        g.fillRect(r.hx - 7, r.hy + 1, 14, 2);
+    }
+
+    /** Relíquia: gema da cor da equipa dona, com brilho. */
+    static void gem(Gfx g, float x, float y, int team, float time) {
+        int c = teamColor(team);
+        g.color(alpha(c, 0.3f + 0.15f * (float) Math.sin(time * 6)));
+        g.fillCircle(x, y, 9);
+        POLY[0] = x; POLY[1] = y - 8; POLY[2] = x + 6; POLY[3] = y;
+        POLY[4] = x; POLY[5] = y + 8; POLY[6] = x - 6; POLY[7] = y;
+        g.color(shade(c, 0.55f));
+        g.fillPoly(POLY, 4);
+        POLY[0] = x; POLY[1] = y - 6; POLY[2] = x + 4; POLY[3] = y;
+        POLY[4] = x; POLY[5] = y + 6; POLY[6] = x - 4; POLY[7] = y;
+        g.color(shade(c, 1.3f));
+        g.fillPoly(POLY, 4);
+        g.color(0xFFFFFFFF);
+        g.fillRect(x - 1.5f, y - 3, 1.5f, 2);
     }
 
     static boolean visible(float x, float y, float r, float vx0, float vy0, float vx1, float vy1) {
@@ -511,6 +647,14 @@ public final class Draw {
             g.color(alpha(teamColor(s.owner), 0.28f));
             g.fillRect(x + s.x0 * T * sx, y + s.y0 * T * sy, (s.x1 - s.x0 + 1) * T * sx, (s.y1 - s.y0 + 1) * T * sy);
         }
+        if (w.level.firePulses > 0 && w.fireSafe(w.time) < 1) {
+            float r = w.fireSafe(w.time), hw = r * mw / 2, hh = r * mh / 2;
+            g.color(alpha(LAVA, 0.75f));
+            g.fillRect(x, y, mw, mh / 2 - hh);
+            g.fillRect(x, y + mh / 2 + hh, mw, mh / 2 - hh);
+            g.fillRect(x, y + mh / 2 - hh, mw / 2 - hw, 2 * hh);
+            g.fillRect(x + mw / 2 + hw, y + mh / 2 - hh, mw / 2 - hw, 2 * hh);
+        }
         for (Building b : w.buildings) {
             if (!b.alive) continue;
             g.color(b.team == World.NEUTRAL ? 0xFFDDDDDD : teamColor(b.team));
@@ -523,8 +667,15 @@ public final class Draw {
             g.color(on ? ALERT : s.owner == World.NEUTRAL ? 0xFFFFFFFF : teamColor(s.owner));
             g.fillCircle(x + s.fx * sx, y + s.fy * sy, on ? 2.8f : 2.2f);
         }
+        for (World.Relic r : w.relics) {
+            if (r.carrier != null && hidden(w, r.carrier)) continue;
+            g.color(0xFFFFFFFF);
+            g.fillRect(x + r.x * sx - 2.5f, y + r.y * sy - 2.5f, 5, 5);
+            g.color(r.carrier != null && blink(w.time) ? 0xFFFFFFFF : teamColor(r.team));
+            g.fillRect(x + r.x * sx - 1.5f, y + r.y * sy - 1.5f, 3, 3);
+        }
         for (Unit u : w.units) {
-            if (!u.alive) continue;
+            if (!u.alive || hidden(w, u)) continue;
             g.color(u.team == World.NEUTRAL ? 0xFFCCCCCC : u.selected ? 0xFF7CFC6A : shade(teamColor(u.team), 1.25f));
             float d = u.type.vehicle ? 2.4f : 1.8f;
             g.fillRect(x + u.x * sx - d / 2, y + u.y * sy - d / 2, d, d);

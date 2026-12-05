@@ -12,18 +12,18 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
 - Gráficos, sons e música são **gerados por código** (sem ficheiros de imagem ou áudio).
 - Resolução virtual baixa (~270 px de altura) ampliada sem suavizar; letra própria em `PixelFont`.
 - Versão: `android:versionName`/`versionCode` em `AndroidManifest.xml` **e** `Game.VERSION` (têm de coincidir; a
-  versão é comparada no jogo em rede). Atual: 0.8.0 / versionCode 8.
+  versão é comparada no jogo em rede). Atual: 0.9.0 / versionCode 9.
 
 ## Mapa dos ficheiros
 
 | Ficheiro | Linhas | O que faz |
 |---|---|---|
-| `core/World.java` | ~930 | Estado e simulação da partida: terreno, setores, edifícios, unidades, tiros, efeitos. `update(dt)` = passo fixo. Movimento, combate, bandeiras (`captureCheck`, `present`, `intruded`, `neutralize`, `capture`; ver "Regras das bandeiras"), produção, vitória, reforços por comboio (`reinforce`, `nextWave`, evento `EV_WAVE`). **Quem é inimigo de quem decide-se só em `allied(a, b)`** (usado também pela `Ai` e pelo `Game`). Constantes `TILE=32`, terrenos, equipas, `UNIT_CAP=32`. |
-| `core/Level.java` | ~530 | Os 18 níveis (`Level.ALL`). Cada nível tem um `Builder` (lambda sobre `MapData`) e pode ter uma dica (`.tip(...)`, mostrada no início), uma coligação (`.coalition()`: as equipas 2, 3 e 4 são aliadas contra o jogador) e comboios de reforços (`.waves(setor, segundos, unidades...)`). Ajudantes dos níveis de 4 equipas: `corners()` (bases nos cantos), `pairFlags()`, `rect4/blob4/line4` (simetria em X e Y). |
-| `core/MapData.java` | ~450 | Ferramentas para construir mapas. **Por omissão tudo é espelhado por rotação de 180°** (`setM`, `place`, `flag`, `vehicle`). `finish()` (2 equipas) / `finish4()` (4 equipas) ligam edifícios a setores (`owners()`), abrem caminhos (`connect`/`carve`) e põem as tropas iniciais. Para níveis desequilibrados: `placeOne` (sem espelho), `own` (setores com dono no início, cada um com um batedor de guarda), `start` (tropas iniciais), `army` (grupo de tropas fora da base, ex.: sitiantes), `fortHp` (forte reforçado). |
-| `core/Game.java` | ~1330 | Ecrãs (estados `TITLE`, `PLAY`, `PAUSE`, `END`, `LEVELS`, `NETMENU`, ...), câmara, toque, HUD, painéis, mensagens, botões (`B_*`), progresso (estrelas), espera de 10 minutos para recomeçar um nível (`lockedFor`, `tryStart`, `levelBtn`, `wallClock`). Implementa `World.Listener`. |
-| `core/Ai.java` | ~290 | Adversário: produção conforme o exército inimigo, guardas nos setores (`guard`, `guardsIn`, `isGuard`), defesa, ocupar veículos, capturar bandeiras, ataque ao forte. Dificuldade muda `think`, `assault`, `prodMult` e os guardas (`GUARD_SHARE`). Os guardas não entram na defesa, nas capturas nem no assalto. |
-| `core/Draw.java` | ~570 | Arte: terreno, bandeiras, edifícios, unidades (16 direções), efeitos, minimapa. Cores das equipas em `C_PLAYER/C_ENEMY/C_TEAM3/C_TEAM4`. `Draw.viewer` (posto pelo `Game`) = equipa de quem vê; as bandeiras dos setores dela com inimigos lá dentro piscam (`alert`, `blink`), também no minimapa. |
+| `core/World.java` | ~1190 | Estado e simulação da partida: terreno, setores, edifícios, unidades, tiros, efeitos. `update(dt)` = passo fixo. Movimento, combate, bandeiras (`captureCheck`, `present`, `intruded`, `neutralize`, `capture`; ver "Regras das bandeiras"), produção, vitória, reforços por comboio (`reinforce`, `nextWave`, evento `EV_WAVE`), dinâmicas especiais (`crown`/`hold`, `vision`/`seen`, `fire`/`fireSafe`/`burning`/`nextFire`, `antenna`/`nextSignal`, `relics`/`Relic`/`relicScore`; eventos `EV_FIRE`, `EV_SIGNAL`, `EV_RELIC`). **Quem é inimigo de quem decide-se só em `allied(a, b)`** (usado também pela `Ai` e pelo `Game`). Constantes `TILE=32`, terrenos, equipas, `UNIT_CAP=32`. |
+| `core/Level.java` | ~680 | Os 23 níveis (`Level.ALL`). Cada nível tem um `Builder` (lambda sobre `MapData`) e pode ter uma dica (`.tip(...)`, mostrada no início), uma coligação (`.coalition()`: as equipas 2, 3 e 4 são aliadas contra o jogador) comboios de reforços (`.waves(setor, segundos, unidades...)`) e as dinâmicas dos níveis 19-23: `.crown(setor, s)`, `.night()`, `.relics(n)`, `.antenna(setor, s)`, `.fire(início, intervalo, pulsos)`; `versusOk()` diz se o nível se joga a dois. Ajudantes dos níveis de 4 equipas: `corners()` (bases nos cantos), `pairFlags()`, `rect4/blob4/line4` (simetria em X e Y). |
+| `core/MapData.java` | ~450 | Ferramentas para construir mapas. **Por omissão tudo é espelhado por rotação de 180°** (`setM`, `place`, `flag`, `vehicle`). `finish()` (2 equipas) / `finish4()` (4 equipas) ligam edifícios a setores (`owners()`), abrem caminhos (`connect`/`carve`) e põem as tropas iniciais. Para níveis desequilibrados: `placeOne` (sem espelho), `own` (setores com dono no início, cada um com um batedor de guarda), `start` (tropas iniciais), `army` (grupo de tropas fora da base, ex.: sitiantes), `fortHp` (forte reforçado), `relic` (pedestal com relíquia e o espelho). |
+| `core/Game.java` | ~1440 | Ecrãs (estados `TITLE`, `PLAY`, `PAUSE`, `END`, `LEVELS`, `NETMENU`, ...), câmara, toque, HUD, painéis, mensagens, botões (`B_*`), progresso (estrelas), contadores das dinâmicas na barra de cima (COMBOIO/FOGO/SINAL/COROA/RELÍQUIAS), níveis "SÓ A SOLO" na escolha do jogo a dois, espera de 10 minutos para recomeçar um nível (`lockedFor`, `tryStart`, `levelBtn`, `wallClock`). Implementa `World.Listener`. |
+| `core/Ai.java` | ~430 | Adversário: produção conforme o exército inimigo, guardas nos setores (`guard`, `guardsIn`, `isGuard`), setor-chave (`keySector`: o exército vai para lá; na Coroa infiltra um robô para parar o relógio), relíquias (`relicPlay`: assalto, portador, caça ao ladrão), fuga ao fogo (`escapeFire`, `doomed`), defesa, ocupar veículos, capturar bandeiras, ataque ao forte. Dificuldade muda `think`, `assault`, `prodMult` e os guardas (`GUARD_SHARE`). Os guardas não entram na defesa, nas capturas nem no assalto. |
+| `core/Draw.java` | ~720 | Arte: terreno, bandeiras, edifícios, unidades (16 direções), efeitos, minimapa. Cores das equipas em `C_PLAYER/C_ENEMY/C_TEAM3/C_TEAM4`. `Draw.viewer` (posto pelo `Game`) = equipa de quem vê; as bandeiras dos setores dela com inimigos lá dentro piscam (`alert`, `blink`), também no minimapa. Dinâmicas: `darkness`/`hidden` (noite), `fire` (lava e aviso), `crown`, `antenna`, `pedestal`/`gem` (relíquias). |
 | `core/TerrainArt.java` | ~260 | Pixel art do terreno (16 px/quadrícula) e paletas dos 5 temas (`TEMPERATE, DESERT, SNOW, VOLCANO, CITY`). |
 | `core/PathFinder.java` | ~175 | A* em quadrículas com alisamento do caminho; `nearestFree`. |
 | `core/UnitType.java` | 50 | Tipos de unidade e armas (vida, velocidade, alcance, dano, multiplicadores contra INF/VEH/BLD). Valores em quadrículas, guardados em píxeis. |
@@ -36,9 +36,9 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
 | `android/MainActivity.java` | 90 | Atividade, ecrã inteiro, `Store` sobre `SharedPreferences`, multicast Wi-Fi. |
 | `android/GameView.java` | 170 | `SurfaceView` com thread própria; desenha num bitmap pequeno e amplia; fila de eventos de toque → `Game`. |
 | `android/AndroidGfx.java`, `AndroidSfx.java` | ~100 cada | `Gfx` sobre `Canvas`; `Sfx` sobre `SoundPool`/`MediaPlayer`. |
-| `test/SimTest.java` | ~700 | **Teste principal** (corre no CI). Ver "Testes". |
+| `test/SimTest.java` | ~860 | **Teste principal** (corre no CI). Ver "Testes". |
 | `test/Snowball.java` | ~80 | Mede o efeito bola de neve em partidas IA contra IA (quem tem mais setores/unidades aos 2 e 5 min ganha?). Não corre no CI. |
-| `test/NetTest.java` | ~80 | Dois jogos ligados pela rede local no mesmo computador, num nível em cada cinco e no último de 2 equipas (corre no CI). |
+| `test/NetTest.java` | ~80 | Dois jogos ligados pela rede local no mesmo computador, num nível em cada cinco e no último que se joga a dois (`versusOk`) (corre no CI). |
 | `test/DesktopGfx.java` | 75 | `Gfx` em Java2D (usado pelos testes e pelas capturas). |
 | `test/Shots.java` | 115 | Capturas de ecrã PNG de todos os ecrãs e níveis (não corre no CI). |
 | `test/AccessibilityTest.java`, `DebugTest.java`, `PositionTest.java` | pequenos | Utilitários de depuração dos níveis 12–14 (imprimem informação; não são verificações). |
@@ -64,6 +64,20 @@ Assim não precisas de ler o repositório todo. Mantém-no atualizado quando mud
   `territoryFactor = 0.7 + 0.1 × setores`. Limite de 32 unidades por equipa.
 - **Veículos abandonados**: equipa NEUTRAL; um robô entra (`orderBoard`) e passa a conduzi-lo; ao ser destruído,
   50% de hipótese de o condutor sair com meia vida.
+- **Dinâmicas especiais (níveis 19-23, versão 0.9.0)**:
+  - Coroa (`crown`): `hold[equipa]` soma os segundos com o setor-chave, mas só sem inimigos lá dentro (`intruded`);
+    quem chegar a `holdToWin` ganha (o forte continua a poder ser destruído).
+  - Noite (`night`): `vision(equipa)` = quadrículas a (alcance + 2) das unidades e a 5-7 dos edifícios (e aliados).
+    Só afeta o desenho e o toque: as unidades inimigas fora de vista não se desenham nem se podem escolher; os
+    disparos e as explosões continuam visíveis. A IA vê tudo.
+  - Relíquias (`relics`): um robô que toque na relíquia inimiga leva-a (anda a `CARRY_SPEED`); entrega-a ao tocar no
+    próprio pedestal, e só se a própria relíquia estiver em casa. Se o portador morrer, cai; o dono que lhe toque
+    devolve-a; ao fim de `RELIC_BACK` s volta sozinha. `relicsToWin` entregas ganham.
+  - Antena (`antenna`): enquanto o setor-chave tiver dono, de `antennaEvery` em `antennaEvery` s o robô inimigo mais
+    perto da bandeira (até `ANTENNA_RANGE`) passa para o dono.
+  - Fogo (`fire`): o retângulo seguro (`fireSafe(t)`, de 1 até `FIRE_MIN` do mapa) só depende do tempo, por isso o
+    convidado em rede calcula-o igual. A cada pulso as quadrículas de fora ficam bloqueadas, os edifícios lá
+    morrem e as bandeiras ficam neutras; as unidades na lava perdem `FIRE_DPS` de vida por segundo.
 - **Espera para recomeçar** (campanha, não no jogo a dois): um nível só pode voltar a ser começado 10 minutos
   (`Game.RESTART_LOCK`) depois de ter sido começado, seja pela lista de níveis, por RECOMEÇAR/REPETIR ou por
   SEGUINTE. A hora de início fica no `Store` (`inicio<nível>`, segundos do relógio de parede), por isso fechar a app
@@ -138,7 +152,8 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
 
 - O `SimTest` demora ~10 s (21 partidas IA contra IA). Inclui `captureRules()` (uma verificação por regra das
   bandeiras: presença, primeiro toque, manter, sem troca direta, 4 exércitos, fábricas, guardas da IA por
-  dificuldade, alerta na bandeira), `restartLock()` (espera de 10 minutos para recomeçar), testes do minimapa/botão
+  dificuldade, alerta na bandeira), `restartLock()` (espera de 10 minutos para recomeçar), `specialLevels()` (uma verificação por dinâmica dos níveis
+  19-23 e quais se jogam a dois), testes do minimapa/botão
   MAPA através do `Game`, do
   Cerco (`siege()`: regras do nível, canhões ao alcance do caminho direto vs. flancos, bateria que muda de dono) e dos
   níveis 16-18 (`hardLevels()`: comboios que param quando se toma a estação, planalto só com saída pelas pontes e
@@ -161,9 +176,16 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
   desnecessários (campos públicos ou de pacote).
 - Depois de alterar ficheiros e os testes passarem, fazer commit com mensagem descritiva (pedido em `GEMINI.md`).
 
-## Estado atual e problemas conhecidos (verificado em 2026-12-02)
+## Estado atual e problemas conhecidos (verificado em 2026-12-05)
 
 - Todos os testes passam (`SimTest` e `NetTest`: ALL PASS).
+- Níveis 19-23 (dinâmicas especiais). IA contra IA, 12 partidas por nível (3 dificuldades): Coroa de Ferro 6-6
+  (~6 min; entre IAs ganha quase sempre quem chega primeiro à praça), Noite Sem Lua 7-4 (~11 min), Roubo da
+  Relíquia 2-10 (~5,5 min; em 60 partidas 23-37, no limite do ruído), Sinal Fantasma 3-6 com 3 empates (~18 min),
+  Anel de Fogo 6-6 (~6 min; entre IAs acaba quase sempre quando a lava come os fortes, por volta dos 7 min).
+  Mapas: Coroa 48×36 com praça aberta e pilares; Noite 64×48 com matas; Relíquia 64×36 com três corredores e os
+  pedestais dentro das bases, fora do alcance do forte e do canhão; Sinal 48×36 com serra à volta da antena;
+  Fogo 64×48 com as fábricas no centro (`fire(240, 60, 18)`: os fortes ardem por volta dos 7 min).
 - **Bola de neve (`Snowball 6`, níveis 1-11, IA contra IA)**. Regras antigas (0.6.0): quem tinha mais setores aos
   2 min ganhou 144 de 183 (79%), perdeu 21, 18 sem vencedor. Regras novas (0.7.0): ganhou 134 de 176 (76%), perdeu
   15, 27 sem vencedor; partidas mais longas (10,8 → 13,9 min). Ou seja, **as regras das bandeiras quase não mudaram
@@ -194,7 +216,8 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
   por base; 14 Labirinto de Espelhos = losango central de paredes diagonais aberto a meio de cada lado e funis
   diagonais à saída das bases.
 - Níveis de 4 equipas no modo **2 jogadores**: `Level.build` ignora `versus` quando `teams == 4`, e no jogo em rede
-  não há IA para as equipas 3 e 4 (ficam paradas). `Game.them()` assume 2 equipas. Por isso o `NetTest` só usa
-  níveis de 2 equipas. No jogo em rede o convidado não vê o contador do comboio (não simula).
+  não há IA para as equipas 3 e 4 (ficam paradas). `Game.them()` assume 2 equipas. Por isso estes níveis, a Coroa
+  e a Relíquia (o convidado não recebe a posse nem as relíquias) não se escolhem no jogo a dois (`versusOk`). No
+  jogo em rede o convidado não vê os contadores do comboio e do sinal (não simula); o do fogo vê (depende do tempo).
 - Nas partidas IA×IA do `SimTest` só as equipas 1 e 2 têm IA, mesmo nos níveis de 4 equipas.
 - Algumas partidas IA×IA terminam "sem vencedor" aos 25 min (aceite pelo teste: basta metade terminar).

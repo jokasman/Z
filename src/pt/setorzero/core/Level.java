@@ -35,6 +35,19 @@ public final class Level {
     int waveSector = -1;
     float waveEvery;
     UnitType[] waveUnits;
+    /** Setor-chave em que a IA se concentra (Coroa de Ferro: a praça; Sinal Fantasma: a antena); -1 = nenhum. */
+    public int keySector = -1;
+    /** Coroa: segundos (somados) com o setor-chave para ganhar; 0 = sem esta vitória. */
+    public float holdToWin;
+    /** Noite: cada um só vê perto das suas unidades e edifícios. */
+    public boolean night;
+    /** Relíquias: capturas para ganhar; 0 = sem relíquias. */
+    public int relicsToWin;
+    /** Sinal: de quantos em quantos segundos a antena converte um robô inimigo; 0 = sem antena. */
+    public float antennaEvery;
+    /** Anel de fogo: primeiro pulso, intervalo entre pulsos e número de pulsos; 0 pulsos = sem fogo. */
+    public float fireStart, fireEvery;
+    public int firePulses;
 
     Level(int idx, String name, int theme, int W, int H, float enemyProd, String brief,
                   UnitType[] playerExtra, UnitType[] enemyExtra, Builder builder) {
@@ -54,6 +67,45 @@ public final class Level {
     Level tip(String t) {
         tip = t;
         return this;
+    }
+
+    /** Coroa: quem tiver o setor durante seconds segundos (somados) ganha. */
+    Level crown(int sector, float seconds) {
+        keySector = sector;
+        holdToWin = seconds;
+        return this;
+    }
+
+    /** Noite: nevoeiro de guerra (só se vê perto das próprias unidades e edifícios). */
+    Level night() {
+        night = true;
+        return this;
+    }
+
+    /** Relíquias: cada base tem uma (MapData.relic); quem levar a do inimigo ao seu pedestal toWin vezes ganha. */
+    Level relics(int toWin) {
+        relicsToWin = toWin;
+        return this;
+    }
+
+    /** Antena no setor: de every em every segundos, o dono do setor converte o robô inimigo mais perto dela. */
+    Level antenna(int sector, float every) {
+        keySector = sector;
+        antennaEvery = every;
+        return this;
+    }
+
+    /** Anel de fogo: a partir de start segundos, de every em every, a lava avança das bordas (pulses vezes). */
+    Level fire(float start, float every, int pulses) {
+        fireStart = start;
+        fireEvery = every;
+        firePulses = pulses;
+        return this;
+    }
+
+    /** Joga-se a dois em rede? O convidado não simula: não lhe chegam a posse da coroa nem as relíquias. */
+    public boolean versusOk() {
+        return teams == 2 && holdToWin <= 0 && relicsToWin <= 0;
     }
 
     /** As equipas do computador lutam juntas contra o jogador. */
@@ -466,6 +518,100 @@ public final class Level {
             // dois canhões a mais na caldeira laranja, à saída das pontes
             m.placeOne(TURRET, 14, 35, World.PLAYER).placeOne(TURRET, 14, 40, World.PLAYER);
         }).coalition().tip("Os três atacam ao mesmo tempo. Defende as pontes da tua caldeira e derruba-os um a um."),
+
+        // Nível 19 (index 18): Coroa de Ferro — ganha quem segurar a praça central 4 minutos (somados, e só sem
+        // inimigos lá dentro), não quem destruir o forte. A praça é aberta, com um pilar em cada canto.
+        new Level(18, "Coroa de Ferro", TerrainArt.CITY, 48, 36, 1f,
+            "Ganha quem segurar a Praça da Coroa 4 minutos, somados. Com inimigos lá, o tempo para.", null, null, m -> {
+            m.sectors(3, 3, "Bairro Norte", "Avenida Norte", "Base Ciano", "Mercado Oeste", "Praça da Coroa",
+                "Mercado Este", "Base Laranja", "Avenida Sul", "Bairro Sul");
+            m.scatter(DIRT, 10, 0.8f, 1.8f, 191);
+            // praça aberta, só com um pilar em cada canto: entra-se por todos os lados
+            rect4(m, ROCK, 16, 11, 18, 13);
+            rect4(m, ROCK, 19, 15, 19, 15);
+            // quarteirões em ruínas
+            rect4(m, ROCK, 3, 2, 5, 4);
+            rect4(m, ROCK, 10, 13, 11, 14);
+            m.blob(ROCK, 20, 6, 1.4f, 1).blob(ROCK, 9, 22, 1.2f, 1.4f);
+            m.flag(0, 7, 8).flag(1, 24, 4).flag(3, 5, 18).centerFlag(4);
+            m.homes();
+            m.place(FACT_VEH, 2, 14, NEUTRAL).place(FACT_ROBOT, 12, 2, NEUTRAL);
+            m.vehicle(JIPE, 13, 8).vehicle(TANQUE, 20, 30);
+        }).crown(4, 240).tip("Basta ter um robô na praça para o tempo contar. Para o travar, elimina os do inimigo."),
+
+        // Nível 20 (index 19): Noite Sem Lua — nevoeiro de guerra: só se vê perto das próprias tropas e edifícios.
+        new Level(19, "Noite Sem Lua", TerrainArt.TEMPERATE, 64, 48, 1.05f,
+            "Noite cerrada: só vês perto das tuas tropas e edifícios. Os disparos denunciam o inimigo.", null, null, m -> {
+            m.sectors(4, 4, "Clareira Norte", "Charneca", "Pinhal Escuro", "Base Ciano",
+                "Lagoa Oeste", "Mata Velha", "Encruzilhada", "Ribeiro Este",
+                "Ribeiro Oeste", "Encruzilhada Sul", "Mata Nova", "Lagoa Este",
+                "Base Laranja", "Pinhal Baixo", "Charneca Sul", "Clareira Sul");
+            m.dirtPatches(14, 201);
+            // matas que dividem o mapa em trilhos
+            m.blob(TREE, 14, 12, 3, 2).blob(TREE, 26, 7, 2.4f, 1.6f).blob(TREE, 40, 15, 3, 2)
+                .blob(TREE, 22, 20, 2.2f, 2.6f).blob(TREE, 8, 26, 2, 1.4f).blob(TREE, 33, 4, 1.6f, 1.2f);
+            m.blob(WATER, 6, 18, 1.8f, 1.4f).blob(WATER, 30, 15, 1.4f, 1.2f);
+            m.flag(0, 8, 6).flag(1, 22, 5).flag(2, 38, 8).flag(4, 7, 15).flag(5, 25, 15).flag(6, 39, 20)
+                .flag(7, 55, 18);
+            m.homes();
+            m.place(FACT_VEH, 17, 15, NEUTRAL).place(FACT_ROBOT, 44, 9, NEUTRAL);
+            m.vehicle(JIPE, 11, 9).vehicle(TANQUE, 30, 21);
+        }).night().tip("Espalha batedores como sentinelas: o que eles veem, tu vês."),
+
+        // Nível 21 (index 20): Roubo da Relíquia — captura a bandeira: leva a relíquia ciano ao teu pedestal.
+        new Level(20, "Roubo da Relíquia", TerrainArt.DESERT, 64, 36, 1f,
+            "Rouba a relíquia ciano e leva-a ao teu pedestal. Três entregas ganham.", null, null, m -> {
+            m.sectors(4, 3, "Templo Norte", "Dunas Norte", "Oásis", "Base Ciano",
+                "Ravina Oeste", "Cruzamento", "Cruzamento Este", "Ravina Este",
+                "Base Laranja", "Oásis Sul", "Dunas Sul", "Templo Sul");
+            m.dirtPatches(12, 211);
+            // duas cristas dividem o mapa em três corredores
+            m.rect(ROCK, 14, 11, 30, 12).rect(ROCK, 38, 6, 40, 10);
+            m.blob(ROCK, 31.5f, 17.5f, 2, 1.4f).blob(ROCK, 8, 5, 1.6f, 1.2f);
+            m.blob(WATER, 44, 4, 1.6f, 1).blob(TREE, 46, 5.5f, 0.8f, 0.8f);
+            m.flag(0, 7, 8).flag(1, 22, 5).flag(2, 36, 4).flag(4, 8, 16).flag(5, 24, 15);
+            m.homes();
+            // os pedestais ficam dentro da base, mas fora do alcance do forte e do canhão
+            m.relic(ENEMY, 50, 9);
+            m.place(FACT_VEH, 19, 2, NEUTRAL).place(FACT_ROBOT, 3, 13, NEUTRAL);
+            m.vehicle(JIPE, 26, 8).vehicle(JIPE, 12, 14);
+        }).relics(3).tip("Só pontuas com a tua relíquia em casa. Quem a leva anda devagar: escolta-o."),
+
+        // Nível 22 (index 21): Sinal Fantasma — a antena no centro converte robôs inimigos para quem a dominar.
+        new Level(21, "Sinal Fantasma", TerrainArt.SNOW, 48, 36, 1f,
+            "Quem dominar a antena converte, a cada 20 s, o robô inimigo mais perto dela.", null, null, m -> {
+            m.sectors(3, 3, "Pico Norte", "Colo Norte", "Base Ciano", "Vertente Oeste", "Antena",
+                "Vertente Este", "Base Laranja", "Colo Sul", "Pico Sul");
+            m.dirtPatches(8, 221);
+            // serra à volta da antena, com dois colos
+            m.line(ROCK, 15, 10, 21, 10, 1.8f).line(ROCK, 27, 10, 33, 13, 1.8f).line(ROCK, 14, 13, 14, 18, 1.8f);
+            m.blob(ROCK, 6, 10, 2, 1.2f).blob(ROCK, 30, 4, 1.6f, 1.2f);
+            m.blob(WATER, 9, 20, 1.6f, 1.2f);
+            m.blob(TREE, 29, 2, 1.6f, 1).blob(TREE, 4, 28, 1.2f, 1.4f).blob(TREE, 36, 21, 1.2f, 1);
+            m.flag(0, 7, 6).flag(1, 24, 5).flag(3, 6, 15).centerFlag(4);
+            m.homes();
+            m.place(FACT_VEH, 2, 22, NEUTRAL).place(TURRET, 19, 3, NEUTRAL);
+            m.vehicle(JIPE, 12, 5).vehicle(TANQUE, 24, 28);
+        }).antenna(4, 20).tip("Ataca a antena com tudo de uma vez: às pinguinhas, as tuas tropas mudam de lado."),
+
+        // Nível 23 (index 22): Anel de Fogo — a lava avança das bordas, as bases ardem e a batalha acaba no centro.
+        new Level(22, "Anel de Fogo", TerrainArt.VOLCANO, 64, 48, 1f,
+            "A lava avança das bordas e as bases vão arder. Leva o exército para o centro.", null, null, m -> {
+            m.sectors(4, 4, "Escória Norte", "Fumarola", "Cinzas", "Base Ciano",
+                "Basalto Oeste", "Coração Oeste", "Coração Norte", "Basalto Este",
+                "Basalto Sul", "Coração Sul", "Coração Este", "Basalto Leste",
+                "Base Laranja", "Cinzas Sul", "Fumarola Sul", "Escória Sul");
+            m.dirtPatches(12, 231);
+            m.blob(ROCK, 14, 10, 2, 1.4f).blob(ROCK, 26, 6, 1.4f, 2).blob(ROCK, 44, 14, 2, 1.2f)
+                .blob(ROCK, 31.5f, 23.5f, 1.4f, 1);
+            m.line(WATER, 8, 18, 14, 22, 1.4f).line(WATER, 36, 4, 40, 8, 1.4f);
+            m.flag(0, 7, 6).flag(1, 21, 6).flag(2, 39, 4).flag(4, 7, 17).flag(5, 28, 20).flag(6, 35, 21)
+                .flag(7, 55, 17);
+            m.homes();
+            // fábricas no coração do mapa: as últimas a arder
+            m.place(FACT_VEH, 26, 17, NEUTRAL).place(FACT_ROBOT, 36, 17, NEUTRAL).place(FACT_ROBOT, 12, 3, NEUTRAL);
+            m.vehicle(TANQUE, 24, 12).vehicle(JIPE, 9, 13);
+        }).fire(240, 60, 18).tip("O retângulo seguro pisca antes de cada avanço. As fábricas do centro ardem por último."),
     };
 
     // ---------------------------------------------------------------- ajudantes dos níveis de 4 equipas

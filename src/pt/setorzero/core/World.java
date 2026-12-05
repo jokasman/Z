@@ -12,7 +12,8 @@ public final class World {
     public static final int UNIT_CAP = 32;
     static final float LEASH = 7 * TILE;
 
-    public static final int EV_READY = 1, EV_CAPTURE = 2, EV_BOARD = 3, EV_FORT = 4, EV_TURRET = 5, EV_WAVE = 6, EV_NEUTRAL = 7;
+    public static final int EV_READY = 1, EV_CAPTURE = 2, EV_BOARD = 3, EV_FORT = 4, EV_TURRET = 5, EV_WAVE = 6, EV_NEUTRAL = 7,
+        EV_FIRE = 8, EV_SIGNAL = 9, EV_RELIC = 10;
 
     /** Acontecimentos da partida; quem os mostra decide o texto conforme a equipa de quem joga. */
     public interface Listener {
@@ -325,9 +326,13 @@ public final class World {
             if (u.alive) updateUnit(u, dt);
         }
         reinforce(dt);
+        fire(dt);
         separate();
         updateShots(dt);
         captureCheck(dt);
+        crown(dt);
+        antenna(dt);
+        relics(dt);
         for (int i = units.size() - 1; i >= 0; i--) if (!units.get(i).alive) units.remove(i);
         checkWin();
     }
@@ -496,6 +501,7 @@ public final class World {
         u.angle = approach(u.angle, want, (t.vehicle ? 3.2f : 14f) * dt);
         float step = maxStep;
         float mx, my;
+        if (u.carrying) step = Math.min(step, CARRY_SPEED * dt);
         if (t.vehicle) {
             float diff = Math.abs(angleDiff(u.angle, want));
             step *= Math.max(0f, (float) Math.cos(diff * 1.3f));
@@ -716,6 +722,257 @@ public final class World {
         }
     }
 
+    // ---------------------------------------------------------------- dinâmicas especiais (níveis 19-23)
+
+    static final float FIRE_MIN = 0.25f, FIRE_DPS = 50, ANTENNA_RANGE = 9 * TILE, RELIC_BACK = 30,
+        CARRY_SPEED = 1.3f * TILE;
+    /** Coroa: segundos que cada equipa já teve o setor-chave. */
+    public final float[] hold = new float[5];
+
+    private void crown(float dt) {
+        if (level.holdToWin <= 0) return;
+        Sector s = sectors[level.keySector];
+        // o tempo só conta com a praça sem inimigos lá dentro
+        if (s.owner == NEUTRAL || intruded(s)) return;
+        hold[s.owner] += dt;
+        if (hold[s.owner] >= level.holdToWin && winner < 0) winner = s.owner;
+    }
+
+    // --- noite: nevoeiro de guerra
+
+    private boolean[] vis;
+    private int visTeam = -1, visUnits = -1;
+    private float visTime = -1;
+
+    /** Quadrículas que a equipa vê agora (perto das suas unidades e edifícios, e dos aliados). */
+    public boolean[] vision(int team) {
+        if (vis == null) vis = new boolean[W * H];
+        if (team == visTeam && time == visTime && units.size() == visUnits) return vis;
+        visTeam = team;
+        visTime = time;
+        visUnits = units.size();
+        java.util.Arrays.fill(vis, false);
+        for (Unit u : units)
+            if (u.alive && u.team != NEUTRAL && allied(u.team, team)) see(u.x, u.y, u.type.range / TILE + 2);
+        for (Building b : buildings)
+            if (b.alive && b.team != NEUTRAL && allied(b.team, team)) see(b.x, b.y, b.kind == Building.FORT ? 7 : 5);
+        return vis;
+    }
+
+    private void see(float px, float py, float r) {
+        int cx = (int) (px / TILE), cy = (int) (py / TILE), ri = (int) Math.ceil(r);
+        for (int y = Math.max(0, cy - ri); y <= Math.min(H - 1, cy + ri); y++)
+            for (int x = Math.max(0, cx - ri); x <= Math.min(W - 1, cx + ri); x++)
+                if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) vis[y * W + x] = true;
+    }
+
+    /** A equipa vê este ponto? (sempre, fora dos níveis de noite) */
+    public boolean seen(int team, float px, float py) {
+        if (!level.night) return true;
+        int x = (int) (px / TILE), y = (int) (py / TILE);
+        if (x < 0 || y < 0 || x >= W || y >= H) return false;
+        return vision(team)[y * W + x];
+    }
+
+    // --- anel de fogo: o lado do retângulo seguro (fração do mapa) só depende do tempo
+
+    private int fireApplied;
+
+    int firePulsesAt(float t) {
+        if (level.firePulses <= 0 || t < level.fireStart) return 0;
+        return Math.min(level.firePulses, 1 + (int) ((t - level.fireStart) / level.fireEvery));
+    }
+
+    /** Fração do mapa ainda segura no instante t (1 = tudo; FIRE_MIN no fim). */
+    public float fireSafe(float t) {
+        if (level.firePulses <= 0) return 1;
+        return 1 - firePulsesAt(t) * (1 - FIRE_MIN) / level.firePulses;
+    }
+
+    /** Há lava neste ponto (píxeis do mundo)? */
+    public boolean burning(float px, float py) {
+        return outsideSafe(px, py, fireSafe(time), 0);
+    }
+
+    /** O ponto está fora do retângulo seguro de fração r, encolhido de margin píxeis? */
+    public boolean outsideSafe(float px, float py, float r, float margin) {
+        float hw = r * W * TILE / 2 - margin, hh = r * H * TILE / 2 - margin;
+        return Math.abs(px - W * TILE / 2) > hw || Math.abs(py - H * TILE / 2) > hh;
+    }
+
+    /** Segundos até ao próximo avanço da lava (negativo se não houver). */
+    public float nextFire() {
+        int k = firePulsesAt(time);
+        if (level.firePulses <= 0 || k >= level.firePulses) return -1;
+        return level.fireStart + k * level.fireEvery - time;
+    }
+
+    private void fire(float dt) {
+        if (level.firePulses <= 0) return;
+        int k = firePulsesAt(time);
+        if (k > fireApplied) {
+            fireApplied = k;
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                    if (burning((x + 0.5f) * TILE, (y + 0.5f) * TILE)) blocked[y * W + x] = true;
+            for (Building b : buildings) if (b.alive && burning(b.x, b.y)) kill(b, 0);
+            event(EV_FIRE, 0, k, null, null);
+        }
+        if (k == 0) return;
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            if (u.alive && burning(u.x, u.y)) damage(u, FIRE_DPS * dt, null, 0);
+        }
+    }
+
+    // --- sinal: a antena converte robôs inimigos
+
+    /** Segundos até a antena converter o próximo robô (negativo se ninguém a tiver). */
+    public float antennaT = -1;
+
+    public float nextSignal() {
+        if (level.antennaEvery <= 0 || sectors[level.keySector].owner == NEUTRAL) return -1;
+        return antennaT;
+    }
+
+    private void antenna(float dt) {
+        if (level.antennaEvery <= 0) return;
+        Sector s = sectors[level.keySector];
+        if (s.owner == NEUTRAL || antennaT < 0) {
+            antennaT = level.antennaEvery;
+            return;
+        }
+        antennaT -= dt;
+        if (antennaT > 0) return;
+        antennaT = level.antennaEvery;
+        Unit best = null;
+        float bd = ANTENNA_RANGE;
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            if (!u.alive || u.team == NEUTRAL || allied(u.team, s.owner)) continue;
+            float d = dist(u.x, u.y, s.fx, s.fy);
+            if (d < bd) { bd = d; best = u; }
+        }
+        if (best == null) return;
+        int prev = best.team;
+        best.team = s.owner;
+        best.selected = false;
+        best.auto = null;
+        best.flash = 0.5f;
+        setIdle(best);
+        Fx ring = add(Fx.RING, s.fx, s.fy, 0.9f, ANTENNA_RANGE);
+        ring.color = Draw.teamColor(s.owner);
+        Fx beam = add(Fx.TRACER, s.fx, s.fy - TILE, 0.35f, 0);
+        beam.x2 = best.x;
+        beam.y2 = best.y;
+        beam.color = Draw.teamColor(s.owner);
+        event(EV_SIGNAL, s.owner, prev, best.type.name, null);
+        sound(Sfx.BOARD, best.x, best.y);
+    }
+
+    // --- relíquias (captura a bandeira)
+
+    /** Relíquia de uma equipa: está no pedestal (hx, hy), às costas de um robô inimigo, ou caída no chão. */
+    public static final class Relic {
+        public final int team;
+        public final float hx, hy;
+        public float x, y, back;
+        public Unit carrier;
+
+        Relic(int team, float hx, float hy) {
+            this.team = team;
+            this.hx = hx;
+            this.hy = hy;
+            x = hx;
+            y = hy;
+        }
+
+        public boolean home() { return carrier == null && x == hx && y == hy; }
+    }
+
+    public final ArrayList<Relic> relics = new ArrayList<>();
+    /** Relíquias entregues por cada equipa. */
+    public final int[] relicScore = new int[5];
+    public static final int RELIC_TAKEN = 0, RELIC_DROPPED = 1, RELIC_RETURNED = 2, RELIC_SCORED = 3;
+
+    public Relic relicOf(int team) {
+        for (Relic r : relics) if (r.team == team) return r;
+        return null;
+    }
+
+    private void relicEvent(int code, int actor, Relic r) {
+        event(EV_RELIC, actor, code, String.valueOf(r.team), String.valueOf(relicScore[actor]));
+    }
+
+    private void relics(float dt) {
+        if (relics.isEmpty()) return;
+        for (int i = 0; i < units.size(); i++) units.get(i).carrying = false;
+        for (Relic r : relics) {
+            Unit c = r.carrier;
+            if (c != null) {
+                // quem entra num veículo leva a relíquia consigo
+                if (!c.alive && c.boardedInto != null && c.boardedInto.alive && c.boardedInto.team == c.team) c = r.carrier = c.boardedInto;
+                if (!c.alive || c.team == NEUTRAL || c.team == r.team) {
+                    r.carrier = null;
+                    r.back = RELIC_BACK;
+                    relicEvent(RELIC_DROPPED, r.team, r);
+                    continue;
+                }
+                r.x = c.x;
+                r.y = c.y;
+                c.carrying = true;
+                // ponto: no próprio pedestal, e só com a própria relíquia em casa
+                Relic mine = relicOf(c.team);
+                if (mine != null && mine.home() && dist(c.x, c.y, mine.hx, mine.hy) < 1.5f * TILE) {
+                    relicScore[c.team]++;
+                    r.carrier = null;
+                    r.x = r.hx;
+                    r.y = r.hy;
+                    c.carrying = false;
+                    Fx f = add(Fx.RING, mine.hx, mine.hy, 0.9f, 3 * TILE);
+                    f.color = Draw.teamColor(c.team);
+                    relicEvent(RELIC_SCORED, c.team, r);
+                    sound(Sfx.CAPTURE, c.x, c.y, c.team);
+                    if (relicScore[c.team] >= level.relicsToWin && winner < 0) winner = c.team;
+                }
+                continue;
+            }
+            if (!r.home()) {
+                r.back -= dt;
+                if (r.back <= 0) {
+                    r.x = r.hx;
+                    r.y = r.hy;
+                    relicEvent(RELIC_RETURNED, r.team, r);
+                    continue;
+                }
+            }
+            Unit best = null;
+            float bd = Float.MAX_VALUE;
+            for (int i = 0; i < units.size(); i++) {
+                Unit u = units.get(i);
+                if (!u.alive || u.team == NEUTRAL) continue;
+                float rr = u.radius + 0.6f * TILE, d2 = (u.x - r.x) * (u.x - r.x) + (u.y - r.y) * (u.y - r.y);
+                if (d2 > rr * rr) continue;
+                if (u.team == r.team) {
+                    // o dono toca na relíquia caída: volta ao pedestal
+                    if (!r.home()) {
+                        r.x = r.hx;
+                        r.y = r.hy;
+                        relicEvent(RELIC_RETURNED, r.team, r);
+                        best = null;
+                        break;
+                    }
+                } else if (d2 < bd) { bd = d2; best = u; }
+            }
+            if (best != null) {
+                r.carrier = best;
+                best.carrying = true;
+                relicEvent(RELIC_TAKEN, best.team, r);
+                sound(Sfx.ALERT, r.x, r.y, r.team);
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- bandeiras
 
     /**
@@ -731,6 +988,11 @@ public final class World {
     private void captureCheck(float dt) {
         for (Sector s : sectors) {
             s.flashT -= dt;
+            if (level.firePulses > 0 && burning(s.fx, s.fy)) {
+                // bandeira debaixo de lava: ninguém a tem nem a toma
+                if (s.owner != NEUTRAL) neutralize(s);
+                continue;
+            }
             if (s.owner != NEUTRAL && !homeLocked(s) && !present(s, s.owner)) neutralize(s);
             if (s.owner != NEUTRAL) continue;
             Unit first = null;

@@ -20,11 +20,11 @@ public final class NetTest {
     }
 
     public static void main(String[] args) throws Exception {
-        // um nível em cada cinco e o último de 2 equipas (os de 4 equipas ainda não se jogam bem a dois)
+        // um nível em cada cinco e o último que se joga a dois (Level.versusOk)
         java.util.ArrayList<Integer> levels = new java.util.ArrayList<>();
-        for (int lv = 0; lv < Level.ALL.length; lv += 5) if (Level.ALL[lv].teams == 2) levels.add(lv);
+        for (int lv = 0; lv < Level.ALL.length; lv += 5) if (Level.ALL[lv].versusOk()) levels.add(lv);
         int last = Level.ALL.length - 1;
-        while (Level.ALL[last].teams != 2) last--;
+        while (!Level.ALL[last].versusOk()) last--;
         if (!levels.contains(last)) levels.add(last);
         for (int lv : levels) {
             Game host = new Game(Sfx.NONE), guest = new Game(Sfx.NONE);
