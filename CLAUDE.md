@@ -175,6 +175,10 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
 - Estilo: 4 espaços, chavetas na mesma linha, linhas até ~120 colunas, classes `final`, sem getters/setters
   desnecessários (campos públicos ou de pacote).
 - Depois de alterar ficheiros e os testes passarem, fazer commit com mensagem descritiva (pedido em `GEMINI.md`).
+- **Publicar sempre** (pedido do dono do projeto): depois de cada alteração com os testes a passar, fazer push para o
+  ramo de trabalho **e para o `main`** (avanço rápido), esperar pelo workflow e dar o link direto do APK:
+  `https://github.com/jokasman/Z/releases/download/v<versionName>/SetorZero.apk`. Se o push não disparar o
+  workflow, lançá-lo à mão: `gh api -X POST repos/jokasman/Z/actions/workflows/build.yml/dispatches -f ref=main`.
 
 ## Estado atual e problemas conhecidos (verificado em 2026-12-05)
 
