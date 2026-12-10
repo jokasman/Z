@@ -2,9 +2,23 @@ package pt.dedinho.core;
 
 import pt.setorzero.core.Gfx;
 
-/** Xilofone de 8 lâminas coloridas (pentatónica: qualquer sequência soa bem). Arrastar o dedo faz escalas. */
+/**
+ * Xilofone de 8 lâminas coloridas (pentatónica: qualquer sequência soa bem). Arrastar o dedo faz escalas.
+ * Modo canção: uma lâmina acende-se a mostrar a nota seguinte de uma canção infantil; quem lhe tocar faz a canção
+ * andar (as outras lâminas continuam a tocar, sem "errado"). No fim da canção há festa e, pouco depois, outra.
+ */
 final class Xilofone extends Atividade {
     static final int N = 8, DEDOS = 10;
+    /** Canções (índices das lâminas: 0=dó 1=ré 2=mi 3=sol 4=lá 5=dó 6=ré 7=mi). */
+    static final int[][] CANCOES = {
+        {2, 1, 0, 1, 2, 2, 2, 1, 1, 1, 2, 3, 3, 2, 1, 0, 1, 2, 2, 2, 2, 1, 1, 2, 1, 0},
+        {2, 1, 0, 2, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 1, 0},
+        {3, 2, 3, 3, 2, 3, 3, 2, 4, 3, 3, 2},
+        {3, 5, 5, 5, 6, 7, 7, 7, 6, 5, 6, 7, 5},
+    };
+    static final float PAUSA = 3f;
+    int cancao, nota;
+    float pausa, brilha;
     static final int[] CORES = {0xFFFF5A5F, 0xFFFF9F1C, 0xFFFFD23F, 0xFF3BCEAC, 0xFF00BBF9, 0xFF4D96FF, 0xFF9B5DE5, 0xFFF15BB5};
     final float[] bate = new float[N];
     private final int[] barra = new int[DEDOS];
@@ -18,7 +32,12 @@ final class Xilofone extends Atividade {
     @Override void entrar() {
         for (int i = 0; i < DEDOS; i++) barra[i] = -1;
         for (int i = 0; i < N; i++) bate[i] = 0;
+        nota = 0;
+        pausa = 0;
     }
+
+    /** Lâmina que está acesa (a nota seguinte da canção); -1 entre canções. */
+    int acesa() { return pausa > 0 ? -1 : CANCOES[cancao][nota]; }
 
     float x0() { return d.w * 0.1f; }
 
@@ -41,6 +60,17 @@ final class Xilofone extends Atividade {
         tocadas[i]++;
         d.tocar(Som.NOTA + i, 0.9f, 1);
         float topo = cy() - altura(i) / 2;
+        if (i == acesa()) {
+            brilha = 1;
+            d.premio(0.15f);
+            if (++nota == CANCOES[cancao].length) {
+                nota = 0;
+                cancao = (cancao + 1) % CANCOES.length;
+                pausa = PAUSA;
+                d.festa();
+                d.premio(10, 2.2f);
+            }
+        }
         d.fx.add(centro(i), topo, (d.rnd.nextFloat() - 0.5f) * 30 * d.u, -25 * d.u, 1.3f, 4 * d.u, CORES[i], Particulas.NOTA, d.rnd);
         d.fx.burst(d.rnd, centro(i), topo, 0xFFFFFFFF, 3, 25 * d.u, 1.5f * d.u, Particulas.ESTRELA);
     }
@@ -63,7 +93,11 @@ final class Xilofone extends Atividade {
 
     @Override void up(int id) { if (id >= 0 && id < DEDOS) barra[id] = -1; }
 
-    @Override void update(float dt) { for (int i = 0; i < N; i++) bate[i] = Math.max(0, bate[i] - dt * 3); }
+    @Override void update(float dt) {
+        for (int i = 0; i < N; i++) bate[i] = Math.max(0, bate[i] - dt * 3);
+        brilha = Math.max(0, brilha - dt * 4);
+        if (pausa > 0) pausa -= dt;
+    }
 
     @Override void render(Gfx g) {
         float w = d.w, h = d.h, u = d.u;
@@ -78,9 +112,17 @@ final class Xilofone extends Atividade {
         for (int i = 0; i < N; i++) {
             float bh = altura(i), x = centro(i);
             float salto = (float) Math.sin(bate[i] * Math.PI) * 2 * u;
+            if (i == acesa()) salto -= (float) Math.abs(Math.sin(d.tempo * 4)) * 1.5f * u;
             float top = cy - bh / 2 + salto;
             g.color(0x33000000);
             g.fillRoundRect(x - bw / 2, top + u, bw, bh, bw * 0.3f);
+            if (i == acesa()) {
+                float pulsa = 0.5f + 0.5f * (float) Math.sin(d.tempo * 6);
+                g.color(Arte.alpha(0xFFFFF59D, 0.55f + 0.35f * pulsa));
+                g.fillRoundRect(x - bw / 2 - 3 * u, top - 3 * u, bw + 6 * u, bh + 6 * u, bw * 0.45f);
+                g.color(0xFFFFD23F);
+                Arte.estrela(g, x, top - 6 * u - pulsa * u, 3.2f * u, d.tempo);
+            }
             if (bate[i] > 0) {
                 g.color(Arte.alpha(CORES[i], 0.35f * bate[i]));
                 g.fillRoundRect(x - bw / 2 - 2 * u, top - 2 * u, bw + 4 * u, bh + 4 * u, bw * 0.4f);
@@ -100,7 +142,8 @@ final class Xilofone extends Atividade {
     }
 
     @Override float[] dica() {
-        int i = (int) (d.tempo / 1.6f) % N;
+        int i = acesa();
+        if (i < 0) i = (int) (d.tempo / 1.6f) % N;
         return new float[]{centro(i), cy()};
     }
 }

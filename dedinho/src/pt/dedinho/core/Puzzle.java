@@ -167,8 +167,9 @@ final class Puzzle extends Atividade {
     void acabar() {
         festa = 3f;
         d.festa();
-        d.tocarDepois(Som.GATO + animal, 0.8f, 1, 0.6f);
+        d.tocarDepois(Arte.voz(animal), 0.8f, 1, 0.6f);
         nivel = ajustar(nivel, MAX_NIVEL, erros, n);
+        d.premio(12, 2.4f);
         guardarNivel("puzzle", nivel);
     }
 

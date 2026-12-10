@@ -41,7 +41,9 @@ public final class DedinhoTest {
 
     static Dedinho novo(Gravador g, int w, int h) { return novo(g, w, h, new Store.Memory()); }
 
+    /** Nos testes de cada brincadeira não caem presentes (tapariam o ecrã): os pontos começam muito negativos. */
     static Dedinho novo(Gravador g, int w, int h, Store st) {
+        if (st.get("premio_pontos", 0) == 0) st.put("premio_pontos", -100000000);
         Dedinho d = new Dedinho(g, st);
         d.resize(w, h);
         return d;
@@ -92,14 +94,14 @@ public final class DedinhoTest {
     static void menu() {
         Gravador g = new Gravador();
         Dedinho d = novo(g, 1280, 720);
-        for (int e = Dedinho.BALOES; e <= Dedinho.PUZZLE; e++) {
+        for (int e = 1; e <= Dedinho.JOGOS; e++) {
             entrar(d, e);
             tocar(d, d.botaoX(), d.botaoY());
             passar(d, 0.4f);
             check(d.ecra() == Dedinho.CASA, "o botão da casa volta ao menu");
         }
-        check(g.conta(Som.VIVA) >= 8, "entrar numa brincadeira faz festa");
-        // os 8 desenhos cabem no ecrã, deitado e ao alto, sem se tocarem
+        check(g.conta(Som.VIVA) >= Dedinho.JOGOS, "entrar numa brincadeira faz festa");
+        // os 10 desenhos cabem no ecrã, deitado e ao alto, sem se tocarem
         for (int[] t : new int[][]{{1280, 720}, {2400, 1080}, {720, 1280}}) {
             d.resize(t[0], t[1]);
             for (int i = 0; i < Dedinho.JOGOS; i++) {
@@ -222,14 +224,14 @@ public final class DedinhoTest {
             for (int i = 0; i < n; i++) tocar(d, a.bx(i), a.by());
             passar(d, 0.6f);
             int vozes = 0;
-            for (int id : g.ids) if (id >= Som.GATO && id <= Som.VACA) vozes++;
+            for (int id : g.ids) if (Arte.ehVoz(id)) vozes++;
             check(vozes == n, "cada arbusto tocado faz falar um animal (" + vozes + "/" + n + ", " + w + "x" + h + ")");
             for (int i = 0; i < n; i++) check(a.p[i] > 0.8f, "o animal " + i + " espreita");
             // tocar no animal à vista faz falar outra vez
             tocar(d, a.bx(0), a.ay(0));
             passar(d, 0.1f);
             int depois = 0;
-            for (int id : g.ids) if (id >= Som.GATO && id <= Som.VACA) depois++;
+            for (int id : g.ids) if (Arte.ehVoz(id)) depois++;
             check(depois == n + 1, "tocar no animal à vista repete o som");
             passar(d, 6);
             for (int i = 0; i < n; i++) check(a.p[i] < 0.05f, "o animal " + i + " volta a esconder-se");
@@ -244,12 +246,12 @@ public final class DedinhoTest {
     }
 
     static void dicas() {
-        for (int e = Dedinho.BALOES; e <= Dedinho.PUZZLE; e++) {
+        for (int e = 1; e <= Dedinho.JOGOS; e++) {
             Dedinho d = novo(new Gravador(), 1280, 720);
             entrar(d, e);
             passar(d, Dedinho.DICA + 1);
             float[] p = d.atividade(e).dica();
-            if (e != Dedinho.BALOES) check(p != null, "a brincadeira " + e + " mostra a mão de ajuda");
+            if (e != Dedinho.BALOES && e != Dedinho.CADERNETA) check(p != null, "a brincadeira " + e + " mostra a mão de ajuda");
             if (p != null) check(p[0] >= 0 && p[0] <= 1280 && p[1] >= 0 && p[1] <= 720, "a mão de ajuda fica dentro do ecrã");
             render(d, 1280, 720);
         }
@@ -423,11 +425,207 @@ public final class DedinhoTest {
         }
     }
 
+    /** Modo canção do xilofone: a lâmina acesa mostra a nota seguinte; no fim há festa e depois outra canção. */
+    static void cancoes() {
+        Gravador g = new Gravador();
+        Dedinho d = novo(g, 1280, 720);
+        entrar(d, Dedinho.XILOFONE);
+        Xilofone x = (Xilofone) d.atividade(Dedinho.XILOFONE);
+        for (int[] c : Xilofone.CANCOES) for (int n : c) check(n >= 0 && n < Xilofone.N, "nota da canção numa lâmina");
+        int c0 = x.cancao;
+        check(x.acesa() == Xilofone.CANCOES[c0][0], "a primeira nota da canção está acesa");
+        // tocar noutra lâmina soa, mas não faz andar a canção (nada está "errado")
+        int outra = (x.acesa() + 3) % Xilofone.N;
+        tocar(d, x.centro(outra), x.cy());
+        check(x.nota == 0 && x.tocadas[outra] == 1, "outra lâmina toca sem avançar a canção");
+        int viva = g.conta(Som.VIVA);
+        for (int k = 0; k < Xilofone.CANCOES[c0].length; k++) {
+            int i = x.acesa();
+            check(i >= 0, "há sempre uma lâmina acesa durante a canção");
+            if (i < 0) break;
+            tocar(d, x.centro(i), x.cy());
+            passar(d, 0.2f);
+        }
+        check(g.conta(Som.VIVA) == viva + 1 && x.acesa() < 0, "a canção acaba com festa e uma pausa");
+        passar(d, Xilofone.PAUSA + 0.1f);
+        check(x.cancao == (c0 + 1) % Xilofone.CANCOES.length && x.acesa() == Xilofone.CANCOES[x.cancao][0], "depois vem outra canção");
+        passar(d, Dedinho.DICA + 1);
+        float[] p = x.dica();
+        check(p != null && p[0] == x.centro(x.acesa()), "a mão de ajuda aponta para a lâmina acesa");
+    }
+
+    static void comer() {
+        for (int w : new int[]{1280, 720}) {
+            int h = w == 1280 ? 720 : 1280;
+            Gravador g = new Gravador();
+            Store st = new Store.Memory();
+            Dedinho d = novo(g, w, h, st);
+            entrar(d, Dedinho.COMER);
+            Comer c = (Comer) d.atividade(Dedinho.COMER);
+            for (int ronda = 0; ronda < 3; ronda++) {
+                int nivel = c.nivel;
+                check(c.k == 2 + nivel, "comer: " + (2 + nivel) + " comidas na mesa no nível " + nivel);
+                for (int a = 0; a < Comer.ANIMAIS_RONDA; a++) {
+                    passar(d, Comer.T_ENTRA + 0.1f);
+                    check(c.estado == Comer.ESPERA, "comer: o animal chega e espera");
+                    check(c.certa() >= 0, "comer: a comida do animal está na mesa");
+                    for (int i = 0; i < c.k; i++) {
+                        for (int j = 0; j < i; j++) check(c.comida[i] != c.comida[j], "comer: comidas diferentes na mesa");
+                        float r = c.r();
+                        check(c.x[i] - r >= 0 && c.x[i] + r <= w && c.y[i] + r <= h, "comer: comida dentro do ecrã " + w + "x" + h);
+                    }
+                    check(c.pensaX() + c.pensaR() <= w && c.pensaY() - c.pensaR() >= 0, "comer: balão de pensamento dentro do ecrã");
+                    check(c.ax() - c.s() >= 0 && Dedinho.dist(c.ax(), c.ay(), d.botaoX(), d.botaoY()) > c.s() + d.botaoR(),
+                        "comer: o animal não fica debaixo do botão da casa");
+                    int bicho = c.animal;
+                    for (int k = 1; ronda == 1 && k <= 2; k++) {
+                        // comida errada: "oh-oh", o animal abana a cabeça e a comida volta para a mesa
+                        int e = (c.certa() + k) % c.k;
+                        int ops = g.conta(Som.OPS);
+                        arrastar(d, c.x[e], c.y[e], c.bocaX(), c.bocaY());
+                        check(g.conta(Som.OPS) == ops + 1 && c.abana > 0 && c.estado == Comer.ESPERA, "comer: comida errada faz oh-oh");
+                        passar(d, 1);
+                        check(perto(c.x[e], c.casaX(e), 2) && perto(c.y[e], c.casaY(), 2), "comer: a comida errada volta para a mesa");
+                    }
+                    int nham = g.conta(Som.NHAM), vozes = 0;
+                    for (int id : g.ids) if (Arte.ehVoz(id)) vozes++;
+                    int i = c.certa();
+                    arrastar(d, c.x[i], c.y[i], c.bocaX() + c.s() * 0.5f, c.bocaY());
+                    check(c.estado == Comer.COME, "comer: a comida certa na boca é comida");
+                    passar(d, Comer.T_COME - 0.1f);
+                    int vozes2 = 0;
+                    for (int id : g.ids) if (Arte.ehVoz(id)) vozes2++;
+                    check(g.conta(Som.NHAM) == nham + 3 && vozes2 == vozes + 1, "comer: nham, nham, nham e o animal fala");
+                    passar(d, 0.2f + Comer.T_SAI + 0.1f);
+                    if (a < Comer.ANIMAIS_RONDA - 1) check(c.animal != bicho, "comer: chega outro animal");
+                }
+                check(c.festa > 0, "comer: festa no fim da ronda");
+                passar(d, 3);
+                check(st.get("nivel_comer", 0) == (ronda == 1 ? nivel : Math.min(Comer.MAX_NIVEL, nivel + 1)),
+                    "comer: o nível sobe sem erros e mantém-se com dois erros por animal (ronda " + ronda + ")");
+            }
+            // tocar no animal faz falar; largar a comida longe não conta como erro
+            passar(d, Comer.T_ENTRA + 0.1f);
+            int vozes = 0;
+            for (int id : g.ids) if (Arte.ehVoz(id)) vozes++;
+            tocar(d, c.ax(), c.ay() - c.s() * 0.5f);
+            int depois = 0;
+            for (int id : g.ids) if (Arte.ehVoz(id)) depois++;
+            check(depois == vozes + 1, "comer: tocar no animal faz falar");
+            int erros = c.erros;
+            arrastar(d, c.x[0], c.y[0], w * 0.9f, h * 0.1f);
+            check(c.erros == erros && c.estado == Comer.ESPERA, "comer: largar a comida longe não é erro");
+        }
+    }
+
+    /** Presentes: os pontos de brincar dão um presente que se abre com um toque e deixa um autocolante novo. */
+    static void presentes() {
+        Gravador g = new Gravador();
+        Store st = new Store.Memory();
+        Dedinho d = new Dedinho(g, st);
+        d.resize(1280, 720);
+        entrar(d, Dedinho.FORMAS);
+        Formas f = (Formas) d.atividade(Dedinho.FORMAS);
+        check(d.premios.limiar() == 8, "o primeiro presente chega depressa");
+        d.premio(5);
+        passar(d, 2);
+        check(!d.premios.ativo(), "ainda não há presente com poucos pontos");
+        d.premio(4, 1);
+        check(!d.premios.ativo(), "o presente espera pelo fim da festa");
+        passar(d, 1.1f);
+        check(d.premios.ativo() && g.conta(Som.PRESENTE) == 1, "o presente cai com um som");
+        // enquanto o presente está no ecrã, a brincadeira fica parada e os toques vão para ele
+        f.y[0] = 100;
+        passar(d, Premios.T_CAI + 3);
+        check(f.y[0] == 100, "a brincadeira fica parada por baixo do presente");
+        check(d.premios.fase == Premios.FECHADO, "o presente fica à espera de um toque");
+        int novo = d.premios.atual;
+        tocar(d, 50, 600);
+        check(d.premios.fase == Premios.ABERTO && d.premios.tem(novo) && d.premios.coletados() == 1, "um toque em qualquer sítio abre o presente");
+        check(Math.abs(d.premios.pontos - 1) < 0.01f, "os pontos a mais ficam para o próximo");
+        check(d.novidade(), "há um autocolante novo para ver");
+        passar(d, Premios.T_ABERTO + Premios.T_VOA + 0.1f);
+        check(!d.premios.ativo(), "o autocolante voa para a caderneta");
+        passar(d, 0.5f);
+        check(perto(f.y[0], f.casaY(), 2), "a brincadeira continua");
+        arrastar(d, f.x[0], f.y[0], f.buracoX(f.buraco[0]), f.buracoY());
+        check(f.posta[0], "depois do presente, os toques voltam para a brincadeira");
+        // os pontos ficam guardados
+        Dedinho d2 = new Dedinho(new Gravador(), st);
+        check(Math.abs(d2.premios.pontos - 1) < 0.01f && d2.premios.coletados() == 1, "pontos e autocolantes ficam guardados");
+        // voltar com o presente fechado: o presente desaparece e volta daqui a pouco (fica na brincadeira)
+        d.premio(d.premios.limiar(), 0);
+        passar(d, 0.1f);
+        check(d.premios.ativo(), "outro presente");
+        check(d.back() && d.ecra() == Dedinho.FORMAS && !d.premios.ativo(), "voltar fecha o presente sem sair da brincadeira");
+        passar(d, 2);
+        check(d.premios.ativo(), "o presente fechado volta a aparecer");
+        // colecionar tudo: os presentes dão sempre um autocolante que ainda falta
+        for (int n = 0; n < Premios.TOTAL + 3; n++) {
+            passar(d, Premios.T_CAI + 0.1f);
+            check(d.premios.ativo(), "presente " + n);
+            int antes = d.premios.coletados();
+            tocar(d, 640, 360);
+            int depois = d.premios.coletados();
+            check(depois == Math.min(Premios.TOTAL, antes + 1), "cada presente traz um autocolante que falta (" + antes + " -> " + depois + ")");
+            passar(d, Premios.T_ABERTO + Premios.T_VOA + 0.1f);
+            check(d.premios.limiar() <= 30, "o limiar nunca passa de 30");
+            d.premio(d.premios.limiar(), 0);
+        }
+        check(d.premios.coletados() == Premios.TOTAL, "caderneta cheia");
+        render(d, 1280, 720);
+        // ganhar pontos a brincar a sério: balões dão presentes
+        Gravador g2 = new Gravador();
+        Dedinho d3 = new Dedinho(g2, new Store.Memory());
+        d3.resize(1280, 720);
+        entrar(d3, Dedinho.BALOES);
+        Baloes b = (Baloes) d3.atividade(Dedinho.BALOES);
+        for (int k = 0; k < 600 && !d3.premios.ativo(); k++) {
+            passar(d3, 0.1f);
+            for (int i = 0; i < b.n; i++) if (b.y[i] > 0 && b.y[i] < 720) { tocar(d3, b.bx(i), b.y[i]); break; }
+        }
+        check(d3.premios.ativo() && b.rebentados <= 12, "rebentar balões dá um presente (" + b.rebentados + " balões)");
+    }
+
+    static void caderneta() {
+        for (int[] t : new int[][]{{1280, 720}, {720, 1280}, {2400, 1080}}) {
+            Gravador g = new Gravador();
+            Store st = new Store.Memory();
+            st.put("auto_" + Arte.GATO, 1);
+            st.put("auto_" + (Arte.ANIMAIS + Objetos.FOGUETAO), 1);
+            Dedinho d = novo(g, t[0], t[1], st);
+            check(d.novidade(), "autocolantes por ver");
+            entrar(d, Dedinho.CADERNETA);
+            check(!d.novidade(), "ao abrir a caderneta, os autocolantes ficam vistos");
+            Caderneta c = (Caderneta) d.atividade(Dedinho.CADERNETA);
+            float r = c.r();
+            check(r > Math.min(t[0], t[1]) * 0.05f, "autocolantes grandes que cheguem para um dedo");
+            for (int i = 0; i < Premios.TOTAL; i++) {
+                check(c.cx(i) - r >= 0 && c.cx(i) + r <= t[0] && c.cy(i) - r >= 0 && c.cy(i) + r <= t[1], "autocolante " + i + " dentro do ecrã");
+                check(Dedinho.dist(c.cx(i), c.cy(i), d.botaoX(), d.botaoY()) > r + d.botaoR(), "autocolante " + i + " longe do botão da casa");
+                for (int j = 0; j < i; j++) check(Dedinho.dist(c.cx(i), c.cy(i), c.cx(j), c.cy(j)) > 2 * r, "autocolantes " + j + " e " + i + " separados");
+            }
+            g.ids.clear();
+            tocar(d, c.cx(Arte.GATO), c.cy(Arte.GATO));
+            check(g.conta(Som.GATO) == 1 && c.salto[Arte.GATO] > 0, "tocar no gato da caderneta faz miau");
+            tocar(d, c.cx(Arte.CAO), c.cy(Arte.CAO));
+            check(g.conta(Som.CAO) == 0 && c.abana[Arte.CAO] > 0 && g.ids.size() == 2, "o cão que falta só abana");
+            int f = Arte.ANIMAIS + Objetos.FOGUETAO;
+            tocar(d, c.cx(f), c.cy(f));
+            check(g.conta(Som.BRILHO) == 1, "um objeto da caderneta brilha");
+            passar(d, Dedinho.DICA + 1);
+            float[] p = c.dica();
+            check(p != null, "a mão de ajuda mostra um autocolante");
+            render(d, t[0], t[1]);
+        }
+    }
+
     /** Uma criança a carregar em tudo, com vários dedos e a palma da mão, em vários tamanhos de ecrã. */
     static void caos() {
         Random r = new Random(1);
         int[][] tamanhos = {{1280, 720}, {720, 1280}, {2400, 1080}, {320, 240}, {1, 1}};
-        Dedinho d = novo(new Gravador(), 1280, 720);
+        Dedinho d = new Dedinho(new Gravador(), new Store.Memory());
+        d.resize(1280, 720);
         boolean[] em = new boolean[10];
         for (int[] t : tamanhos) {
             d.resize(t[0], t[1]);
@@ -446,6 +644,7 @@ public final class DedinhoTest {
             }
         }
         check(d.toques() > 10000, "toques contados");
+        check(d.premios.coletados() > 0, "a carregar em tudo também se ganham autocolantes");
     }
 
     public static void main(String[] args) {
@@ -455,7 +654,11 @@ public final class DedinhoTest {
         baloes();
         pintar();
         xilofone();
+        cancoes();
         animais();
+        comer();
+        presentes();
+        caderneta();
         formas();
         pares();
         sombras();

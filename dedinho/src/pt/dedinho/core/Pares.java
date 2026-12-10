@@ -97,7 +97,7 @@ final class Pares extends Atividade {
         if (i < 0 || festa > 0) { d.brilho(px, py); return; }
         if (estado[i] == FEITO) {
             salto[i] = 1;
-            d.tocar(Som.GATO + animal[i], 0.8f, 1);
+            d.tocar(Arte.voz(animal[i]), 0.8f, 1);
             return;
         }
         if (estado[i] == CIMA) { d.brilho(px, py); return; }
@@ -112,7 +112,7 @@ final class Pares extends Atividade {
             salto[a] = 1;
             salto[b] = 1;
             d.tocarDepois(Som.CERTO, 0.8f, 1, 0.15f);
-            d.tocarDepois(Som.GATO + animal[a], 0.8f, 1, 0.45f);
+            d.tocarDepois(Arte.voz(animal[a]), 0.8f, 1, 0.45f);
             for (int k : new int[]{a, b}) d.fx.burst(d.rnd, cx(k), cy(k), 0xFFFF6F91, 4, 30 * d.u, 2.6f * d.u, Particulas.CORACAO);
             a = -1;
             b = -1;
@@ -139,6 +139,7 @@ final class Pares extends Atividade {
         d.tocarDepois(Som.VIVA, 0.8f, 1, 0.9f);
         festaAtrasada = 0.9f;
         nivel = ajustar(nivel, MAX_NIVEL, erros, n);
+        d.premio(12, 3f);
         guardarNivel("pares", nivel);
     }
 

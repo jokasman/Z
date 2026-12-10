@@ -32,6 +32,14 @@ public final class Sintese {
             case Som.CERTO: s = sinos(new float[]{784, 1175}, 0.09f, 0.5f); break;
             case Som.OPS: s = ops(); break;
             case Som.VIRA: s = vira(r); break;
+            case Som.RATO: s = rato(); break;
+            case Som.MACACO: s = macaco(); break;
+            case Som.LEAO: s = leao(r); break;
+            case Som.PATO: s = pato(); break;
+            case Som.COELHO: s = coelho(); break;
+            case Som.URSO: s = urso(r); break;
+            case Som.NHAM: s = nham(r); break;
+            case Som.PRESENTE: s = sinos(new float[]{784, 988, 1175, 1568, 1976}, 0.07f, 0.4f); break;
             default: s = new float[200];
         }
         suavizar(s);
@@ -258,6 +266,114 @@ public final class Sintese {
                 float pulso = (float) (0.6 + 0.4 * Math.sin(TAU * 45 * t));
                 s[o + i] += (voz(ph, 8) * 0.8f + lp * 0.5f) * pulso * (float) Math.sin(Math.PI * t / d) * 0.65f;
             }
+        }
+        return s;
+    }
+
+    /** "Iii iii": dois guinchos agudos com vibrato. */
+    static float[] rato() {
+        float[] s = novo(0.45f);
+        for (int b = 0; b < 2; b++) {
+            int o = (int) (b * 0.2f * RATE);
+            float ph = 0, d = 0.13f;
+            for (int i = 0; i < (int) (d * RATE) && o + i < s.length; i++) {
+                float t = (float) i / RATE;
+                ph += TAU * (1900 + 500 * t / d + 120 * (float) Math.sin(TAU * 35 * t)) / RATE;
+                s[o + i] += (float) ((Math.sin(ph) + 0.3 * Math.sin(ph * 2)) * Math.sin(Math.PI * t / d)) * 0.35f;
+            }
+        }
+        return s;
+    }
+
+    /** "Uu uu aa aa": quatro gritinhos a subir, a boca a abrir. */
+    static float[] macaco() {
+        float[] s = novo(0.75f);
+        for (int b = 0; b < 4; b++) {
+            int o = (int) (b * 0.17f * RATE);
+            float ph = 0, d = 0.14f;
+            for (int i = 0; i < (int) (d * RATE) && o + i < s.length; i++) {
+                float t = (float) i / RATE;
+                ph += TAU * (420 + b * 90 + 250 * t / d) / RATE;
+                s[o + i] += voz(ph, 2 + b * 2) * (float) Math.sin(Math.PI * t / d) * 0.6f;
+            }
+        }
+        return s;
+    }
+
+    /** Rugido amigável: grave, com ronco, a crescer e a morrer. */
+    static float[] leao(Random r) {
+        float dur = 1.0f;
+        float[] s = novo(dur);
+        float ph = 0, lp = 0;
+        for (int i = 0; i < s.length; i++) {
+            float t = (float) i / RATE, x = t / dur;
+            ph += TAU * (110 + 40 * (float) Math.sin(Math.PI * x)) / RATE;
+            lp += 0.15f * ((r.nextFloat() * 2 - 1) - lp);
+            float ronco = (float) (0.65 + 0.35 * Math.sin(TAU * 22 * t));
+            float env = (float) (Math.min(1, x * 5) * Math.min(1, (1 - x) * 2.5));
+            s[i] = (voz(ph, 9) * 0.7f + lp * 1.2f) * ronco * env * 0.75f;
+        }
+        return s;
+    }
+
+    /** "Quá quá": dois grasnidos anasalados. */
+    static float[] pato() {
+        float[] s = novo(0.5f);
+        for (int b = 0; b < 2; b++) {
+            int o = (int) (b * 0.24f * RATE);
+            float ph = 0, d = 0.17f;
+            for (int i = 0; i < (int) (d * RATE) && o + i < s.length; i++) {
+                float t = (float) i / RATE;
+                ph += TAU * (330 - 60 * t / d) / RATE;
+                float v = 0;
+                for (int k = 3; k <= 9; k++) v += Math.sin(ph * k) / (1 + Math.abs(k - 6));
+                s[o + i] += v * (float) (Math.min(1, t / 0.01) * Math.exp(-t / 0.09)) * 0.32f;
+            }
+        }
+        return s;
+    }
+
+    /** Coelho: dois saltinhos ("boing" pequeno). */
+    static float[] coelho() {
+        float[] s = novo(0.5f);
+        for (int b = 0; b < 2; b++) {
+            int o = (int) (b * 0.22f * RATE);
+            float ph = 0, d = 0.18f;
+            for (int i = 0; i < (int) (d * RATE) && o + i < s.length; i++) {
+                float t = (float) i / RATE;
+                ph += TAU * (500 + 700 * t / d) * (1 + 0.06f * (float) Math.sin(TAU * 30 * t)) / RATE;
+                s[o + i] += (float) (Math.sin(ph) * Math.sin(Math.PI * t / d)) * 0.45f;
+            }
+        }
+        return s;
+    }
+
+    /** Urso: "grrr-oh" grave e simpático. */
+    static float[] urso(Random r) {
+        float dur = 0.8f;
+        float[] s = novo(dur);
+        float ph = 0, lp = 0;
+        for (int i = 0; i < s.length; i++) {
+            float t = (float) i / RATE, x = t / dur;
+            ph += TAU * (95 + 35 * x) / RATE;
+            lp += 0.1f * ((r.nextFloat() * 2 - 1) - lp);
+            float ronco = (float) (0.6 + 0.4 * Math.sin(TAU * 28 * t));
+            int harm = 3 + (int) (5 * x);
+            s[i] = (voz(ph, harm) + lp * 0.8f) * ronco * (float) Math.sin(Math.PI * x) * 0.8f;
+        }
+        return s;
+    }
+
+    /** "Nham": dentada estaladiça. */
+    static float[] nham(Random r) {
+        float[] s = novo(0.2f);
+        float lp = 0, ph = 0;
+        for (int i = 0; i < s.length; i++) {
+            float t = (float) i / RATE;
+            lp += 0.6f * ((r.nextFloat() * 2 - 1) - lp);
+            ph += TAU * (220 - 300 * t) / RATE;
+            float grao = (float) Math.abs(Math.sin(TAU * 45 * t));
+            s[i] = (float) ((lp * grao * 0.7 + Math.sin(ph) * 0.4) * Math.exp(-t / 0.07)) * 0.8f;
         }
         return s;
     }

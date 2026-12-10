@@ -79,6 +79,7 @@ final class Baloes extends Atividade {
     void rebentar(int i) {
         float px = bx(i), py = y[i];
         rebentados++;
+        d.premio(ouro[i] ? 3.7f : 0.7f);
         d.tocar(Som.POP, 0.8f, 0.85f + d.rnd.nextFloat() * 0.3f);
         d.tocarDepois(Som.NOTA + d.rnd.nextInt(8), 0.45f, 2, 0.05f);
         d.fx.burst(d.rnd, px, py, cor[i], 16, 55 * d.u, 2.4f * d.u, Particulas.CONFETE);

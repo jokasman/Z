@@ -44,7 +44,7 @@ final class Sombras extends Atividade {
         alvo = bichos[0];
         ultimo = alvo;
         certo = d.rnd.nextInt(k);
-        // as outras sombras: sem repetir e sem animais com sombras quase iguais (gato e porco)
+        // as outras sombras: sem repetir e sem animais com sombras quase iguais (ver PARECIDOS)
         int[] outros = new int[MAXK];
         int m = 0;
         for (int j = 1; j < bichos.length && m < k - 1; j++) {
@@ -59,9 +59,17 @@ final class Sombras extends Atividade {
         }
     }
 
-    /** Animais cujas sombras se confundem (as orelhas do gato e do porco são quase iguais). */
+    /**
+     * Animais cujas sombras se confundem: gato e porco (orelhas em bico), urso, sapo e rato (cabeça redonda com
+     * dois altos em cima), pinto, pato e macaco (cabeça redonda com um tufo).
+     */
+    static final int[][] PARECIDOS = {{Arte.GATO, Arte.PORCO}, {Arte.URSO, Arte.SAPO}, {Arte.URSO, Arte.RATO},
+        {Arte.RATO, Arte.SAPO}, {Arte.PINTO, Arte.PATO}, {Arte.PINTO, Arte.MACACO}, {Arte.PATO, Arte.MACACO}};
+
     static boolean parecidos(int a, int b) {
-        return a == b || (a == Arte.GATO && b == Arte.PORCO) || (a == Arte.PORCO && b == Arte.GATO);
+        if (a == b) return true;
+        for (int[] p : PARECIDOS) if ((p[0] == a && p[1] == b) || (p[0] == b && p[1] == a)) return true;
+        return false;
     }
 
     float animalX() { return d.w * (d.w >= d.h ? 0.27f : 0.5f); }
@@ -91,7 +99,7 @@ final class Sombras extends Atividade {
         if (festa > 0 || resolvido > 0) { d.brilho(px, py); return; }
         if (Dedinho.dist(px, py, animalX(), animalY()) < animalS() * 1.3f) {
             salto = 1;
-            d.tocar(Som.GATO + alvo, 0.8f, 1);
+            d.tocar(Arte.voz(alvo), 0.8f, 1);
             return;
         }
         for (int i = 0; i < k; i++) {
@@ -107,7 +115,7 @@ final class Sombras extends Atividade {
         if (i == certo) {
             resolvido = RESOLVE;
             d.tocar(Som.CERTO, 0.8f, 1);
-            d.tocarDepois(Som.GATO + alvo, 0.8f, 1, 0.4f);
+            d.tocarDepois(Arte.voz(alvo), 0.8f, 1, 0.4f);
             d.fx.burst(d.rnd, sx(i), sy(i), 0xFFFF6F91, 6, 35 * d.u, 2.6f * d.u, Particulas.CORACAO);
             d.fx.burst(d.rnd, sx(i), sy(i), 0, 8, 45 * d.u, 2.2f * d.u, Particulas.ESTRELA);
         } else {
@@ -121,6 +129,7 @@ final class Sombras extends Atividade {
         festa = 2.6f;
         d.festa();
         nivel = ajustar(nivel, MAX_NIVEL, erros, PERGUNTAS);
+        d.premio(12, 2.2f);
         guardarNivel("sombras", nivel);
     }
 

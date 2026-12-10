@@ -143,28 +143,31 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
 
 ## Dedinho (jogo para crianças pequenas)
 
-Segunda app deste repositório, pensada para uma criança de 3 anos que nunca mexeu num telemóvel. Instala-se ao lado do Setor Zero, com outro nome e outro ícone (`pt.dedinho`). Não tem texto, pontos, tempo nem forma de perder. Qualquer toque, em qualquer sítio, faz um som e estrelinhas. Não tem anúncios, não usa a internet e não pede nenhuma autorização. Só guarda, no próprio telemóvel, o nível de cada jogo de pensar.
+Segunda app deste repositório, pensada para uma criança de 3 anos que nunca mexeu num telemóvel. Instala-se ao lado do Setor Zero, com outro nome e outro ícone (`pt.dedinho`). Não tem texto, pontos, tempo nem forma de perder. Qualquer toque, em qualquer sítio, faz um som e estrelinhas. Não tem anúncios, não usa a internet e não pede nenhuma autorização. Só guarda, no próprio telemóvel, o nível de cada jogo de pensar e os autocolantes ganhos.
 
-**Descarregar:** https://github.com/jokasman/Z/releases/download/dedinho-v0.2.0/Dedinho.apk
+**Descarregar:** https://github.com/jokasman/Z/releases/download/dedinho-v0.3.0/Dedinho.apk
 
-O menu tem oito desenhos grandes em duas filas. Na fila de cima ficam as brincadeiras livres:
+O menu tem dez desenhos grandes em duas filas. Na fila de cima ficam as brincadeiras livres e a caderneta:
 
 | Desenho | Brincadeira |
 |---|---|
 | Balões | Balões coloridos sobem devagar e um toque rebenta-os em confetes. De vez em quando sobe um balão dourado, que faz festa |
 | Arco-íris | Pintar com o dedo em arco-íris, com vários dedos ao mesmo tempo. O traço faz música e cada toque deixa uma estrela ou um coração. O desenho desaparece sozinho ao fim de uns 20 segundos, por isso não há botão de apagar |
-| Xilofone | 8 lâminas com cara, cada uma com a sua nota. As notas são da escala pentatónica, por isso tudo soa bem. Arrastar o dedo faz escalas |
-| Arbusto | Esconde-esconde: cada arbusto guarda um animal (gato, cão, pintainho, sapo, porco ou vaca). Um toque fá-lo espreitar e fazer o seu som |
+| Xilofone | 8 lâminas com cara, cada uma com a sua nota. As notas são da escala pentatónica, por isso tudo soa bem. Arrastar o dedo faz escalas. Uma lâmina acende-se com uma estrela: tocar sempre na lâmina acesa toca uma canção infantil (há quatro); no fim há festa e começa outra |
+| Arbusto | Esconde-esconde: cada arbusto guarda um animal (há 12: gato, cão, pintainho, sapo, porco, vaca, rato, macaco, leão, pato, coelho e urso). Um toque fá-lo espreitar e fazer o seu som |
+| Caderneta (aro rosa) | Caderneta de autocolantes: 12 animais e 12 objetos (balão, estrela, sol, arco-íris, flor, coração, carro, barco, foguetão, lua, gelado, bolo). Os que faltam aparecem em sombra. Tocar num autocolante faz o animal falar e saltar |
 
 Na fila de baixo (desenhos com aro dourado) ficam os jogos de pensar. Também não há forma de perder: uma escolha errada faz um "oh-oh" brincalhão e a peça volta ao sítio. Cada jogo fica mais difícil quando a criança acerta (no máximo um erro por peça) e mais fácil quando erra muito (mais de dois por peça). O nível fica guardado para a vez seguinte.
 
 | Desenho | Jogo | Níveis |
 |---|---|---|
+| Coelho e cenoura | Dar de comer: chega um animal com fome e pensa (num balão) na comida que quer. Arrastar essa comida da mesa até à boca: o animal come, "nham, nham", fica contente e chega outro. São 4 animais por ronda | 2, 3 e 4 comidas na mesa |
 | Caixa de formas | Encaixar: arrastar cada peça para o buraco com a mesma forma (círculo, quadrado, triângulo, estrela, coração). Os buracos são todos da mesma cor, por isso só a forma ajuda | 2, 3, 4 e 5 formas |
 | Cartas | Jogo da memória: virar duas cartas; se forem iguais ficam abertas e o animal fala, se forem diferentes voltam a virar-se | 2, 3, 4 e 6 pares |
 | Porco e sombra | Sombras: descobrir qual das sombras é a do animal. São 4 perguntas por ronda | 2, 3 e 4 sombras, e 4 sombras inclinadas |
 | Quebra-cabeças | Montar a imagem de um animal arrastando as peças para o tabuleiro, que mostra a sombra do animal e as linhas das peças | 2, 3, 4 e 6 peças |
 
+- **Presentes**: brincar vai enchendo uma reserva invisível (balões rebentados, animais encontrados, desenhos, canções, rondas dos jogos de pensar). Quando enche, cai um presente no ecrã; um toque abre-o e sai um autocolante novo para a caderneta. O primeiro chega depressa e os seguintes vão demorando um pouco mais. Com a caderneta cheia continuam a sair autocolantes. Quando há autocolantes novos, o desenho da caderneta brilha no menu.
 - **Mão de ajuda**: quando a criança fica 3,5 segundos sem tocar, aparece uma mão a mostrar onde tocar ou o que arrastar. Nas formas e no quebra-cabeças, a mão mostra uma peça a ir para o seu lugar.
 - **Voltar ao menu**: com o botão da casinha, no canto de cima, ou com o botão "voltar" do Android.
 - **Sair**: no menu, o "voltar" só fecha a app com dois toques seguidos (dentro de 2 segundos). Para a criança não sair para o resto do telemóvel, liga a opção **Afixar app** do Android (Definições › Segurança › Afixar app; o nome muda de marca para marca) antes de lhe dar o telemóvel.

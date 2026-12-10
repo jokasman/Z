@@ -50,6 +50,7 @@ final class Pintar extends Atividade {
         int i = 7 - (int) (y / d.h * 8);
         d.tocar(Som.NOTA + Math.max(0, Math.min(7, i)), vol, 2);
         notas++;
+        d.premio(0.12f);
     }
 
     @Override void move(int id, float x, float y) {

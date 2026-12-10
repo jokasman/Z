@@ -67,6 +67,7 @@ final class Animais extends Atividade {
             d.tocar(Som.FOLHAS, 0.6f, 1);
             atraso = 0.25f;
             d.fx.burst(d.rnd, bx(i), by() - tam() * 0.5f, 0xFF66BB6A, 8, 35 * d.u, 2 * d.u, Particulas.CONFETE);
+            d.premio(1.5f);
         } else {
             salto[i] = 1;
             atraso = 0;
@@ -74,7 +75,7 @@ final class Animais extends Atividade {
         visivel[i] = 3.2f;
         fala[i] = atraso + 0.75f;
         falas++;
-        d.tocarDepois(Som.GATO + tipo[i], 0.9f, 1, atraso);
+        d.tocarDepois(Arte.voz(tipo[i]), 0.9f, 1, atraso);
         d.fx.burst(d.rnd, bx(i) + tam() * 0.9f, by() - tam() * 1.6f, 0xFFFF6F91, 3, 15 * d.u, 2.6f * d.u, Particulas.CORACAO);
         d.fx.burst(d.rnd, bx(i) - tam() * 0.9f, by() - tam() * 1.6f, 0xFFFF6F91, 3, 15 * d.u, 2.6f * d.u, Particulas.CORACAO);
     }

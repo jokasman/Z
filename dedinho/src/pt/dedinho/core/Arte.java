@@ -5,7 +5,13 @@ import pt.setorzero.core.Gfx;
 /** Desenhos feitos com formas simples: estrelas, balões, arbustos, animais, a mão que ensina. */
 final class Arte {
     static final int[] VIVAS = {0xFFFF5A5F, 0xFFFF9F1C, 0xFFFFD23F, 0xFF3BCEAC, 0xFF4D96FF, 0xFF9B5DE5, 0xFFF15BB5, 0xFF00BBF9};
-    static final int GATO = 0, CAO = 1, PINTO = 2, SAPO = 3, PORCO = 4, VACA = 5, ANIMAIS = 6;
+    static final int GATO = 0, CAO = 1, PINTO = 2, SAPO = 3, PORCO = 4, VACA = 5,
+        RATO = 6, MACACO = 7, LEAO = 8, PATO = 9, COELHO = 10, URSO = 11, ANIMAIS = 12;
+
+    /** Som da voz de cada animal. */
+    static int voz(int animal) { return animal < 6 ? Som.GATO + animal : Som.RATO + animal - 6; }
+
+    static boolean ehVoz(int som) { return (som >= Som.GATO && som <= Som.VACA) || (som >= Som.RATO && som <= Som.URSO); }
 
     private static final float[] PTS = new float[64];
 
@@ -353,7 +359,7 @@ final class Arte {
                 }
                 break;
             }
-            default: { // vaca
+            case VACA: {
                 g.color(0xFFFFF3C4);
                 tri(g, x - s * 0.55f, y - s * 0.7f, x - s * 0.25f, y - s * 0.85f, x - s * 0.62f, y - s * 1.25f);
                 tri(g, x + s * 0.55f, y - s * 0.7f, x + s * 0.25f, y - s * 0.85f, x + s * 0.62f, y - s * 1.25f);
@@ -378,7 +384,184 @@ final class Arte {
                     g.color(0xFFC2185B);
                     sorriso(g, x, y + s * 0.66f, s * 0.2f, s * 0.04f);
                 }
+                break;
             }
+            case RATO: {
+                g.color(0xFF90A4AE);
+                g.fillCircle(x - s * 0.78f, y - s * 0.6f, s * 0.5f);
+                g.fillCircle(x + s * 0.78f, y - s * 0.6f, s * 0.5f);
+                g.color(0xFFFFB3C6);
+                g.fillCircle(x - s * 0.78f, y - s * 0.6f, s * 0.32f);
+                g.fillCircle(x + s * 0.78f, y - s * 0.6f, s * 0.32f);
+                g.color(0xFFB0BEC5);
+                g.fillOval(x, y + s * 0.05f, s * 0.9f, s * 0.85f);
+                g.color(0xFFCFD8DC);
+                g.fillOval(x, y + s * 0.38f, s * 0.45f, s * 0.3f);
+                olhos(g, x, y - s * 0.12f, s * 0.32f, s * 0.12f, tempo, fase);
+                bochechas(g, x, y + s * 0.2f, s * 0.55f, s * 0.13f);
+                g.color(0xFFFF6F91);
+                g.fillCircle(x, y + s * 0.22f, s * 0.11f);
+                g.color(0xFF78909C);
+                for (int k = -1; k <= 1; k += 2) {
+                    g.line(x + k * s * 0.2f, y + s * 0.3f, x + k * s * 0.95f, y + s * 0.18f, s * 0.03f);
+                    g.line(x + k * s * 0.2f, y + s * 0.36f, x + k * s * 0.92f, y + s * 0.45f, s * 0.03f);
+                }
+                g.color(0xFF5D4037);
+                if (boca) {
+                    g.fillOval(x, y + s * 0.5f, s * 0.15f, s * 0.13f);
+                    g.color(0xFFFFFFFF);
+                    g.fillRect(x - s * 0.08f, y + s * 0.38f, s * 0.16f, s * 0.1f);
+                } else {
+                    sorriso(g, x - s * 0.08f, y + s * 0.34f, s * 0.08f, s * 0.04f);
+                    sorriso(g, x + s * 0.08f, y + s * 0.34f, s * 0.08f, s * 0.04f);
+                }
+                break;
+            }
+            case MACACO: {
+                int pelo = 0xFF8D6E63, cara = 0xFFFFE0B2;
+                g.color(pelo);
+                g.fillCircle(x - s * 0.95f, y, s * 0.32f);
+                g.fillCircle(x + s * 0.95f, y, s * 0.32f);
+                g.color(cara);
+                g.fillCircle(x - s * 0.95f, y, s * 0.18f);
+                g.fillCircle(x + s * 0.95f, y, s * 0.18f);
+                g.color(pelo);
+                g.fillCircle(x, y, s);
+                g.fillOval(x - s * 0.1f, y - s * 0.95f, s * 0.12f, s * 0.2f);
+                g.fillOval(x + s * 0.1f, y - s * 0.97f, s * 0.12f, s * 0.22f);
+                g.color(cara);
+                g.fillCircle(x - s * 0.3f, y - s * 0.15f, s * 0.36f);
+                g.fillCircle(x + s * 0.3f, y - s * 0.15f, s * 0.36f);
+                g.fillOval(x, y + s * 0.35f, s * 0.62f, s * 0.42f);
+                olhos(g, x, y - s * 0.15f, s * 0.3f, s * 0.12f, tempo, fase);
+                g.fillCircle(x - s * 0.08f, y + s * 0.2f, s * 0.04f);
+                g.fillCircle(x + s * 0.08f, y + s * 0.2f, s * 0.04f);
+                g.color(0xFF5D4037);
+                if (boca) {
+                    g.fillOval(x, y + s * 0.5f, s * 0.3f, s * 0.17f);
+                    g.color(0xFFFF6F91);
+                    g.fillOval(x, y + s * 0.58f, s * 0.16f, s * 0.07f);
+                } else sorriso(g, x, y + s * 0.38f, s * 0.3f, s * 0.05f);
+                break;
+            }
+            case LEAO: {
+                g.color(0xFFC1662B);
+                for (int k = 0; k < 14; k++) {
+                    float a = k * 6.2832f / 14;
+                    g.fillCircle(x + (float) Math.cos(a) * s * 0.95f, y + (float) Math.sin(a) * s * 0.95f, s * 0.36f);
+                }
+                g.color(0xFFE08A3C);
+                g.fillCircle(x, y, s);
+                g.color(0xFFFFB74D);
+                g.fillCircle(x - s * 0.6f, y - s * 0.62f, s * 0.2f);
+                g.fillCircle(x + s * 0.6f, y - s * 0.62f, s * 0.2f);
+                g.fillCircle(x, y + s * 0.05f, s * 0.78f);
+                g.color(0xFFFFE0B2);
+                g.fillOval(x, y + s * 0.36f, s * 0.42f, s * 0.3f);
+                olhos(g, x, y - s * 0.15f, s * 0.3f, s * 0.12f, tempo, fase);
+                bochechas(g, x, y + s * 0.15f, s * 0.52f, s * 0.12f);
+                g.color(0xFF6D4C41);
+                tri(g, x - s * 0.13f, y + s * 0.17f, x + s * 0.13f, y + s * 0.17f, x, y + s * 0.3f);
+                g.fillCircle(x - s * 0.22f, y + s * 0.38f, s * 0.03f);
+                g.fillCircle(x - s * 0.3f, y + s * 0.32f, s * 0.03f);
+                g.fillCircle(x + s * 0.22f, y + s * 0.38f, s * 0.03f);
+                g.fillCircle(x + s * 0.3f, y + s * 0.32f, s * 0.03f);
+                if (boca) {
+                    g.fillOval(x, y + s * 0.5f, s * 0.22f, s * 0.18f);
+                    g.color(0xFFFF6F91);
+                    g.fillOval(x, y + s * 0.58f, s * 0.12f, s * 0.08f);
+                } else {
+                    g.line(x, y + s * 0.3f, x, y + s * 0.4f, s * 0.04f);
+                    sorriso(g, x - s * 0.09f, y + s * 0.4f, s * 0.09f, s * 0.04f);
+                    sorriso(g, x + s * 0.09f, y + s * 0.4f, s * 0.09f, s * 0.04f);
+                }
+                break;
+            }
+            case PATO: {
+                g.color(0xFFFFFFFF);
+                g.fillCircle(x, y, s * 0.95f);
+                g.fillOval(x + s * 0.12f, y - s * 0.98f, s * 0.12f, s * 0.24f);
+                g.fillOval(x - s * 0.05f, y - s * 1.0f, s * 0.1f, s * 0.2f);
+                g.color(0xFFECEFF1);
+                g.fillCircle(x + s * 0.35f, y + s * 0.4f, s * 0.4f);
+                olhos(g, x, y - s * 0.25f, s * 0.32f, s * 0.12f, tempo, fase);
+                bochechas(g, x, y + s * 0.02f, s * 0.62f, s * 0.13f);
+                g.color(0xFFFF9800);
+                if (boca) {
+                    g.fillOval(x, y + s * 0.2f, s * 0.68f, s * 0.15f);
+                    g.color(0xFF8D3B57);
+                    g.fillOval(x, y + s * 0.36f, s * 0.42f, s * 0.08f);
+                    g.color(0xFFF57C00);
+                    g.fillOval(x, y + s * 0.5f, s * 0.6f, s * 0.13f);
+                } else {
+                    g.fillOval(x, y + s * 0.3f, s * 0.7f, s * 0.2f);
+                    g.color(0xFFF57C00);
+                    g.fillOval(x, y + s * 0.4f, s * 0.6f, s * 0.1f);
+                    g.color(0xFFBF5B00);
+                    g.fillCircle(x - s * 0.12f, y + s * 0.24f, s * 0.035f);
+                    g.fillCircle(x + s * 0.12f, y + s * 0.24f, s * 0.035f);
+                }
+                break;
+            }
+            case COELHO: {
+                int pelo = 0xFFF2F2F2, rosa = 0xFFFFB3C6;
+                g.color(pelo);
+                g.fillOval(x - s * 0.36f, y - s * 1.2f, s * 0.24f, s * 0.66f);
+                g.fillOval(x + s * 0.36f, y - s * 1.2f, s * 0.24f, s * 0.66f);
+                g.color(rosa);
+                g.fillOval(x - s * 0.36f, y - s * 1.16f, s * 0.12f, s * 0.5f);
+                g.fillOval(x + s * 0.36f, y - s * 1.16f, s * 0.12f, s * 0.5f);
+                g.color(pelo);
+                g.fillCircle(x, y, s * 0.92f);
+                olhos(g, x, y - s * 0.1f, s * 0.32f, s * 0.12f, tempo, fase);
+                bochechas(g, x, y + s * 0.2f, s * 0.55f, s * 0.14f);
+                g.color(0xFFFF6F91);
+                tri(g, x - s * 0.1f, y + s * 0.16f, x + s * 0.1f, y + s * 0.16f, x, y + s * 0.27f);
+                g.color(0xFFBDBDBD);
+                for (int k = -1; k <= 1; k += 2) {
+                    g.line(x + k * s * 0.2f, y + s * 0.26f, x + k * s * 0.85f, y + s * 0.16f, s * 0.03f);
+                    g.line(x + k * s * 0.2f, y + s * 0.32f, x + k * s * 0.82f, y + s * 0.4f, s * 0.03f);
+                }
+                if (boca) {
+                    g.color(0xFF8D3B57);
+                    g.fillOval(x, y + s * 0.5f, s * 0.15f, s * 0.13f);
+                }
+                g.color(0xFFBDBDBD);
+                g.fillRoundRect(x - s * 0.12f, y + s * 0.32f, s * 0.24f, s * 0.2f, s * 0.04f);
+                g.color(0xFFFFFFFF);
+                g.fillRoundRect(x - s * 0.1f, y + s * 0.33f, s * 0.2f, s * 0.17f, s * 0.03f);
+                g.color(0xFFBDBDBD);
+                g.line(x, y + s * 0.34f, x, y + s * 0.49f, s * 0.02f);
+                break;
+            }
+            case URSO: {
+                int pelo = 0xFF8D5A3B, claro = 0xFFD7B899;
+                g.color(pelo);
+                g.fillCircle(x - s * 0.72f, y - s * 0.72f, s * 0.3f);
+                g.fillCircle(x + s * 0.72f, y - s * 0.72f, s * 0.3f);
+                g.color(claro);
+                g.fillCircle(x - s * 0.72f, y - s * 0.72f, s * 0.17f);
+                g.fillCircle(x + s * 0.72f, y - s * 0.72f, s * 0.17f);
+                g.color(pelo);
+                g.fillCircle(x, y, s);
+                g.color(claro);
+                g.fillOval(x, y + s * 0.35f, s * 0.47f, s * 0.36f);
+                olhos(g, x, y - s * 0.2f, s * 0.36f, s * 0.12f, tempo, fase);
+                bochechas(g, x, y + s * 0.15f, s * 0.62f, s * 0.14f);
+                g.color(0xFF3E2723);
+                g.fillOval(x, y + s * 0.2f, s * 0.17f, s * 0.11f);
+                g.color(0x99FFFFFF);
+                g.fillCircle(x - s * 0.05f, y + s * 0.17f, s * 0.04f);
+                g.color(0xFF3E2723);
+                g.line(x, y + s * 0.3f, x, y + s * 0.42f, s * 0.04f);
+                if (boca) g.fillOval(x, y + s * 0.54f, s * 0.2f, s * 0.14f);
+                else {
+                    sorriso(g, x - s * 0.1f, y + s * 0.42f, s * 0.1f, s * 0.04f);
+                    sorriso(g, x + s * 0.1f, y + s * 0.42f, s * 0.1f, s * 0.04f);
+                }
+                break;
+            }
+            default:
         }
     }
 

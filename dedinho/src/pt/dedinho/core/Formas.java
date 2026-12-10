@@ -150,6 +150,7 @@ final class Formas extends Atividade {
         d.festa();
         nivel = ajustar(nivel, MAX_NIVEL, erros, n);
         guardarNivel("formas", nivel);
+        d.premio(12, 2.2f);
     }
 
     @Override void update(float dt) {
