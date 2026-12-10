@@ -6,6 +6,7 @@ on:
     paths:
       - 'dedinho/**'
       - 'src/pt/setorzero/core/Gfx.java'
+      - 'src/pt/setorzero/core/Store.java'
       - 'test/DesktopGfx.java'
       - '.github/workflows/dedinho.yml'
   workflow_dispatch:
@@ -27,7 +28,7 @@ jobs:
       - name: Testes do Dedinho
         run: |
           mkdir -p build/dedinho
-          javac -encoding UTF-8 -d build/dedinho src/pt/setorzero/core/Gfx.java test/DesktopGfx.java dedinho/src/pt/dedinho/core/*.java dedinho/test/*.java
+          javac -encoding UTF-8 -d build/dedinho src/pt/setorzero/core/Gfx.java src/pt/setorzero/core/Store.java test/DesktopGfx.java dedinho/src/pt/dedinho/core/*.java dedinho/test/*.java
           java -Djava.awt.headless=true -cp build/dedinho pt.dedinho.core.DedinhoTest | tee build/dedinho/out.txt
           grep -q "ALL PASS" build/dedinho/out.txt
 

@@ -29,6 +29,9 @@ public final class Sintese {
             case Som.SAPO: s = sapo(); break;
             case Som.PORCO: s = porco(r); break;
             case Som.VACA: s = vaca(); break;
+            case Som.CERTO: s = sinos(new float[]{784, 1175}, 0.09f, 0.5f); break;
+            case Som.OPS: s = ops(); break;
+            case Som.VIRA: s = vira(r); break;
             default: s = new float[200];
         }
         suavizar(s);
@@ -124,6 +127,34 @@ public final class Sintese {
             float t = (float) i / RATE;
             ph += TAU * (380 + 900 * t / dur) / RATE;
             s[i] = (float) (Math.sin(ph) * Math.sin(Math.PI * t / dur)) * 0.45f;
+        }
+        return s;
+    }
+
+    /** "Oh-oh" brincalhão: duas notas a descer, suaves (nunca soa a castigo). */
+    static float[] ops() {
+        float[] s = novo(0.5f);
+        float[] fs = {440, 349};
+        for (int k = 0; k < 2; k++) {
+            int o = (int) (k * 0.18f * RATE);
+            float ph = 0;
+            for (int i = o; i < s.length; i++) {
+                float t = (float) (i - o) / RATE;
+                ph += TAU * fs[k] * (1 - 0.06f * Math.min(1, t / 0.2f)) / RATE;
+                s[i] += (float) ((Math.sin(ph) + 0.2 * Math.sin(ph * 2)) * Math.min(1, t / 0.01) * Math.exp(-t / 0.12)) * 0.4f;
+            }
+        }
+        return s;
+    }
+
+    /** Carta a virar: um "fff" curto. */
+    static float[] vira(Random r) {
+        float[] s = novo(0.14f);
+        float lp = 0;
+        for (int i = 0; i < s.length; i++) {
+            float t = (float) i / RATE;
+            lp += 0.25f * ((r.nextFloat() * 2 - 1) - lp);
+            s[i] = lp * (float) Math.sin(Math.PI * t / 0.14f) * 0.9f;
         }
         return s;
     }

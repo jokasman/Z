@@ -3,18 +3,23 @@ package pt.dedinho.core;
 import java.util.Random;
 
 import pt.setorzero.core.Gfx;
+import pt.setorzero.core.Store;
 
 /**
- * Jogo para crianças pequenas: um menu com quatro desenhos grandes e quatro brincadeiras sem texto, sem
- * pontos e sem perder. Qualquer toque tem resposta (som e estrelinhas). Quando a criança fica parada,
- * aparece uma mão a mostrar onde tocar.
+ * Jogo para crianças pequenas: um menu com oito desenhos grandes e oito brincadeiras sem texto, sem pontos e
+ * sem perder. Na fila de cima, brincadeiras livres (balões, pintar, xilofone, animais); na de baixo, jogos de
+ * pensar (formas, pares, sombras, quebra-cabeças) que ficam mais difíceis quando a criança acerta. Qualquer toque
+ * tem resposta (som e estrelinhas). Quando a criança fica parada, aparece uma mão a mostrar onde tocar.
  */
 public final class Dedinho {
-    public static final int CASA = 0, BALOES = 1, PINTAR = 2, XILOFONE = 3, ANIMAIS = 4;
+    public static final int CASA = 0, BALOES = 1, PINTAR = 2, XILOFONE = 3, ANIMAIS = 4,
+        FORMAS = 5, PARES = 6, SOMBRAS = 7, PUZZLE = 8;
+    static final int JOGOS = 8;
     /** Segundos sem tocar até aparecer a mão de ajuda. */
     static final float DICA = 3.5f;
 
     final Som som;
+    final Store store;
     final Random rnd = new Random(2026);
     final Particulas fx = new Particulas();
     private final Atividade[] atividades;
@@ -22,7 +27,7 @@ public final class Dedinho {
     float w = 960, h = 540, u = 5.4f, tempo, parado;
     private int ecra = CASA, proximo = -1;
     private float espera, entrada, ultimoVoltar = -10;
-    private final float[] salto = new float[4];
+    private final float[] salto = new float[JOGOS];
     /** Ponteiros que começaram no botão da casa (não vão para a brincadeira). */
     private long ponteirosCasa;
     private int toques;
@@ -32,9 +37,11 @@ public final class Dedinho {
     private final float[] filaVol = new float[16], filaRate = new float[16], filaT = new float[16];
     private int filaN;
 
-    public Dedinho(Som som) {
+    public Dedinho(Som som, Store store) {
         this.som = som;
-        atividades = new Atividade[]{null, new Baloes(this), new Pintar(this), new Xilofone(this), new Animais(this)};
+        this.store = store;
+        atividades = new Atividade[]{null, new Baloes(this), new Pintar(this), new Xilofone(this), new Animais(this),
+            new Formas(this), new Pares(this), new Sombras(this), new Puzzle(this)};
     }
 
     public int ecra() { return ecra; }
@@ -73,7 +80,7 @@ public final class Dedinho {
                 i--;
             }
         }
-        for (int i = 0; i < 4; i++) salto[i] = Math.max(0, salto[i] - dt * 2.5f);
+        for (int i = 0; i < JOGOS; i++) salto[i] = Math.max(0, salto[i] - dt * 2.5f);
         entrada = Math.max(0, entrada - dt);
         if (proximo >= 0) {
             espera -= dt;
@@ -100,9 +107,9 @@ public final class Dedinho {
         toques++;
         if (proximo >= 0) return;
         if (ecra == CASA) {
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < JOGOS; i++) {
                 float[] c = icone(i);
-                if (dist(x, y, c[0], c[1]) < c[2] * 1.15f) {
+                if (dist(x, y, c[0], c[1]) < c[2] * 1.1f) {
                     salto[i] = 1;
                     proximo = i + 1;
                     espera = 0.45f;
@@ -170,14 +177,29 @@ public final class Dedinho {
 
     // ---------------------------------------------------------------- menu
 
-    /** Centro e raio do desenho i do menu: em fila ao alto, ou 2×2 com o ecrã ao alto. */
+    /**
+     * Centro e raio do desenho i do menu: duas filas de quatro com o ecrã deitado (em cima as brincadeiras livres,
+     * em baixo os jogos de pensar), ou quatro filas de dois com o ecrã ao alto.
+     */
     float[] icone(int i) {
+        float bob = (float) Math.sin(tempo * 2 + i) * u;
         if (w >= h * 1.25f) {
-            float r = Math.min(w / 4 * 0.4f, h * 0.24f);
-            return new float[]{w * (i + 0.5f) / 4, h * 0.56f + (float) Math.sin(tempo * 2 + i) * u, r};
+            float r = Math.min(w / 4 * 0.36f, h * 0.17f);
+            return new float[]{w * ((i % 4) + 0.5f) / 4, h * (0.33f + 0.42f * (i / 4)) + bob, r};
         }
-        float r = Math.min(w / 2 * 0.38f, h * 0.17f);
-        return new float[]{w * ((i % 2) + 0.5f) / 2, h * (0.42f + 0.3f * (i / 2)) + (float) Math.sin(tempo * 2 + i) * u, r};
+        float r = Math.min(w / 2 * 0.36f, h * 0.09f);
+        return new float[]{w * ((i % 2) + 0.5f) / 2, h * (0.2f + 0.215f * (i / 2)) + bob, r};
+    }
+
+    /** Festa no fim de uma ronda: confetes a cair por todo o ecrã. */
+    void festa() {
+        tocar(Som.VIVA, 0.8f, 1);
+        tocarDepois(Som.BRILHO, 0.6f, 1, 0.35f);
+        for (int i = 0; i < 70; i++)
+            fx.add(rnd.nextFloat() * w, -rnd.nextFloat() * h * 0.3f, (rnd.nextFloat() - 0.5f) * 30 * u,
+                10 * u + rnd.nextFloat() * 30 * u, 2.2f + rnd.nextFloat() * 0.8f, 2.4f * u,
+                Arte.VIVAS[rnd.nextInt(Arte.VIVAS.length)], Particulas.CONFETE, rnd);
+        fx.burst(rnd, w / 2, h / 2, 0, 20, 70 * u, 3 * u, Particulas.ESTRELA);
     }
 
     float botaoR() { return 7 * u; }
@@ -211,24 +233,24 @@ public final class Dedinho {
 
     private void renderCasa(Gfx g) {
         Arte.degrade(g, 0, 0, w, h, 0xFF7EC8F7, 0xFFD6F0FF);
-        Arte.sol(g, w - 12 * u, 13 * u, 8 * u, tempo);
+        Arte.sol(g, w - 9 * u, 9 * u, 5.5f * u, tempo);
         for (int i = 0; i < 3; i++) {
             float x = ((tempo * (6 + i * 3) * u + i * w * 0.4f) % (w + 30 * u)) - 15 * u;
-            Arte.nuvem(g, x, (10 + i * 9) * u, (6 + i * 1.5f) * u);
+            Arte.nuvem(g, x, (7 + i * 6) * u, (4 + i) * u);
         }
         g.color(0xFF8BD17C);
         g.fillOval(w * 0.25f, h * 1.05f, w * 0.55f, h * 0.3f);
         g.fillOval(w * 0.8f, h * 1.08f, w * 0.45f, h * 0.3f);
         g.color(0xFF6CC05A);
         g.fillRect(0, h * 0.93f, w, h * 0.07f);
-        int[] fundo = {0xFFFFD6E0, 0xFFFFF1C1, 0xFFD3F4E8, 0xFFE3DAFF};
-        for (int i = 0; i < 4; i++) {
+        int[] fundo = {0xFFFFD6E0, 0xFFFFF1C1, 0xFFD3F4E8, 0xFFE3DAFF, 0xFFFFE3CC, 0xFFD6EEFF, 0xFFE8F5E9, 0xFFFCE4EC};
+        for (int i = 0; i < JOGOS; i++) {
             float[] c = icone(i);
             float s = 1 + 0.18f * (float) Math.sin(salto[i] * Math.PI) ;
             float r = c[2] * s;
             g.color(0x33000000);
             g.fillCircle(c[0], c[1] + r * 0.08f, r * 1.04f);
-            g.color(0xFFFFFFFF);
+            g.color(i < 4 ? 0xFFFFFFFF : 0xFFFFE082);
             g.fillCircle(c[0], c[1], r * 1.04f);
             g.color(fundo[i]);
             g.fillCircle(c[0], c[1], r * 0.93f);
@@ -282,10 +304,66 @@ public final class Dedinho {
                 Arte.nota(g, x + r * 0.45f, y - r * 0.55f, r * 0.28f);
                 break;
             }
-            default: {
+            case 3: {
                 float sai = 0.5f + 0.5f * (float) Math.sin(tempo * 1.5f);
                 Arte.animal(g, Arte.GATO, x, y + r * 0.05f - sai * r * 0.25f, r * 0.42f, tempo, false);
                 Arte.arbusto(g, x, y + r * 0.45f, r * 0.62f);
+                break;
+            }
+            case 4: {
+                g.color(0xFFE0A96D);
+                g.fillRoundRect(x - r * 0.8f, y - r * 0.05f, r * 1.6f, r * 0.62f, r * 0.12f);
+                g.color(0xFF6D4C41);
+                Arte.forma(g, Arte.CIRCULO, x - r * 0.45f, y + r * 0.26f, r * 0.17f);
+                Arte.forma(g, Arte.TRIANGULO, x, y + r * 0.26f, r * 0.17f);
+                Arte.forma(g, Arte.QUADRADO, x + r * 0.45f, y + r * 0.26f, r * 0.17f);
+                float f = 0.5f + 0.5f * (float) Math.sin(tempo * 2);
+                g.color(0xFFFF5A5F);
+                Arte.forma(g, Arte.TRIANGULO, x + r * 0.1f * (1 - f), y - r * 0.45f + f * r * 0.12f, r * 0.2f);
+                break;
+            }
+            case 5: {
+                float cw = r * 0.55f, ch = r * 0.72f;
+                Arte.costas(g, x - cw * 1.55f, y - ch / 2, cw, ch);
+                for (int k = 0; k < 2; k++) {
+                    float cx = x - cw * 0.5f + k * cw * 1.05f;
+                    g.color(0xFFFFFFFF);
+                    g.fillRoundRect(cx, y - ch / 2, cw, ch, cw * 0.12f);
+                    Arte.animal(g, Arte.PINTO, cx + cw / 2, y, cw * 0.3f, tempo, false);
+                }
+                break;
+            }
+            case 6: {
+                Arte.animal(g, Arte.PORCO, x - r * 0.38f, y, r * 0.3f, tempo, false);
+                Arte.animal(new Arte.Silhueta(g, 0xFF455A64), Arte.PORCO, x + r * 0.42f, y, r * 0.3f, tempo, false);
+                g.color(0xFFFF9F1C);
+                g.line(x - r * 0.05f, y + r * 0.5f, x + r * 0.15f, y + r * 0.5f, r * 0.06f);
+                Arte.tri(g, x + r * 0.22f, y + r * 0.5f, x + r * 0.12f, y + r * 0.43f, x + r * 0.12f, y + r * 0.57f);
+                break;
+            }
+            default: {
+                float pw = r * 1.3f, ph = r * 0.98f, x0 = x - pw / 2, y0 = y - ph / 2;
+                g.save();
+                g.translate(x0, y0);
+                g.save();
+                g.clip(0, 0, pw, ph);
+                Arte.cena(g, Arte.SAPO, Arte.FUNDOS[2], pw, ph, tempo);
+                g.restore();
+                g.color(0xFFFFFFFF);
+                g.line(pw / 2, 0, pw / 2, ph, r * 0.035f);
+                g.line(0, ph / 2, pw, ph / 2, r * 0.035f);
+                g.restore();
+                float sai = (0.5f + 0.5f * (float) Math.sin(tempo * 1.8f)) * r * 0.12f;
+                g.color(0xFFFBF6EA);
+                g.fillRect(x, y, pw / 2, ph / 2);
+                g.save();
+                g.translate(x + sai, y + sai);
+                g.color(0x33000000);
+                g.fillRect(r * 0.03f, r * 0.03f, pw / 2, ph / 2);
+                g.clip(0, 0, pw / 2, ph / 2);
+                g.translate(-pw / 2, -ph / 2);
+                Arte.cena(g, Arte.SAPO, Arte.FUNDOS[2], pw, ph, tempo);
+                g.restore();
             }
         }
     }
@@ -293,7 +371,7 @@ public final class Dedinho {
     private void renderDica(Gfx g) {
         float[] p;
         if (ecra == CASA) {
-            float[] c = icone((int) ((parado - DICA) / 2.6f) % 4);
+            float[] c = icone((int) ((parado - DICA) / 2.2f) % JOGOS);
             p = new float[]{c[0], c[1]};
         } else p = atividades[ecra].dica();
         if (p == null) return;

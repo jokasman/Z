@@ -381,4 +381,84 @@ final class Arte {
             }
         }
     }
+
+    // ---------------------------------------------------------------- jogos de pensar
+
+    static final int CIRCULO = 0, QUADRADO = 1, TRIANGULO = 2, ESTRELA = 3, CORACAO = 4, FORMAS = 5;
+
+    /** Forma geométrica cheia (cor já escolhida), centrada em (x, y), com "raio" r. */
+    static void forma(Gfx g, int tipo, float x, float y, float r) {
+        switch (tipo) {
+            case CIRCULO: g.fillCircle(x, y, r); break;
+            case QUADRADO: g.fillRoundRect(x - r * 0.88f, y - r * 0.88f, r * 1.76f, r * 1.76f, r * 0.18f); break;
+            case TRIANGULO: tri(g, x, y - r * 1.05f, x + r * 1.05f, y + r * 0.8f, x - r * 1.05f, y + r * 0.8f); break;
+            case ESTRELA: estrela(g, x, y + r * 0.08f, r * 1.12f, 0); break;
+            default: coracao(g, x, y + r * 0.05f, r * 1.02f);
+        }
+    }
+
+    /** Costas de uma carta (azul, com estrela), retângulo x, y, w, h. */
+    static void costas(Gfx g, float x, float y, float w, float h) {
+        g.color(0xFF2F6FD6);
+        g.fillRoundRect(x, y, w, h, w * 0.12f);
+        g.color(0xFF4D96FF);
+        g.fillRoundRect(x + w * 0.07f, y + w * 0.07f, w * 0.86f, h - w * 0.14f, w * 0.08f);
+        g.color(0x33FFFFFF);
+        for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 4; j++) g.fillCircle(x + w * (0.25f + 0.25f * i), y + h * (0.16f + 0.23f * j), w * 0.05f);
+        g.color(0xFFFFD23F);
+        estrela(g, x + w / 2, y + h / 2, Math.min(w, h) * 0.24f, 0);
+    }
+
+    static final int[] FUNDOS = {0xFFFFE0E9, 0xFFFFF4C2, 0xFFD7F5E6, 0xFFE4DCFF, 0xFFD6EEFF, 0xFFFFE3CC};
+
+    /** Imagem do quebra-cabeças em (0, 0, w, h): céu, sol, relva e o animal grande ao meio. */
+    static void cena(Gfx g, int animal, int fundo, float w, float h, float tempo) {
+        degrade(g, 0, 0, w, h * 0.72f, 0xFFBFE6FF, fundo);
+        g.color(0xFF8BD17C);
+        g.fillRect(0, h * 0.72f, w, h * 0.28f);
+        g.color(0xFF6CC05A);
+        g.fillOval(w * 0.2f, h * 0.75f, w * 0.35f, h * 0.06f);
+        sol(g, w * 0.86f, h * 0.17f, h * 0.09f, tempo);
+        nuvem(g, w * 0.16f, h * 0.16f, h * 0.08f);
+        int[] flor = {0xFFFF5A5F, 0xFFFFD23F, 0xFFF15BB5, 0xFFFFFFFF};
+        for (int i = 0; i < 6; i++) {
+            float fx = w * (0.08f + i * 0.17f), fy = h * (0.84f + 0.07f * (i % 2));
+            g.color(flor[i % 4]);
+            for (int k = 0; k < 5; k++) g.fillCircle(fx + (float) Math.cos(k * 1.2566f) * h * 0.018f, fy + (float) Math.sin(k * 1.2566f) * h * 0.018f, h * 0.016f);
+            g.color(0xFFFFB300);
+            g.fillCircle(fx, fy, h * 0.012f);
+        }
+        animal(g, animal, w * 0.5f, h * 0.5f, h * 0.27f, tempo, false);
+    }
+
+    /** Gfx que pinta tudo de uma só cor (sombras e contornos): ignora as cores e só guarda a transparência. */
+    static final class Silhueta implements Gfx {
+        Gfx g;
+        int cor;
+
+        Silhueta(Gfx g, int cor) { this.g = g; this.cor = cor; }
+
+        public void color(int argb) {
+            float a = ((argb >>> 24) / 255f) * ((cor >>> 24) / 255f);
+            g.color(alpha(cor, a));
+        }
+        public void fillRect(float x, float y, float w, float h) { g.fillRect(x, y, w, h); }
+        public void fillRoundRect(float x, float y, float w, float h, float r) { g.fillRoundRect(x, y, w, h, r); }
+        public void strokeRect(float x, float y, float w, float h, float width) { g.strokeRect(x, y, w, h, width); }
+        public void strokeRoundRect(float x, float y, float w, float h, float r, float width) { g.strokeRoundRect(x, y, w, h, r, width); }
+        public void fillCircle(float cx, float cy, float r) { g.fillCircle(cx, cy, r); }
+        public void strokeCircle(float cx, float cy, float r, float width) { g.strokeCircle(cx, cy, r, width); }
+        public void fillOval(float cx, float cy, float rx, float ry) { g.fillOval(cx, cy, rx, ry); }
+        public void strokeOval(float cx, float cy, float rx, float ry, float width) { g.strokeOval(cx, cy, rx, ry, width); }
+        public void line(float x1, float y1, float x2, float y2, float width) { g.line(x1, y1, x2, y2, width); }
+        public void fillPoly(float[] pts, int n) { g.fillPoly(pts, n); }
+        public void save() { g.save(); }
+        public void restore() { g.restore(); }
+        public void translate(float x, float y) { g.translate(x, y); }
+        public void rotate(float rad) { g.rotate(rad); }
+        public void scale(float s) { g.scale(s); }
+        public void clip(float x, float y, float w, float h) { g.clip(x, y, w, h); }
+        public void image(String key, int w, int h, PixelSource src, float dx, float dy, float dw, float dh) { }
+    }
 }

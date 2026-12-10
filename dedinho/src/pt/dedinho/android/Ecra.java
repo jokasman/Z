@@ -9,6 +9,7 @@ import android.view.SurfaceView;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import pt.dedinho.core.Dedinho;
+import pt.setorzero.core.Store;
 
 /** Superfície do jogo, com thread própria. Os toques passam por uma fila para a thread do jogo. */
 final class Ecra extends SurfaceView implements SurfaceHolder.Callback, Runnable {
@@ -22,10 +23,10 @@ final class Ecra extends SurfaceView implements SurfaceHolder.Callback, Runnable
     private volatile boolean correr;
     private boolean comTamanho;
 
-    Ecra(Activity activity, AndroidSom som) {
+    Ecra(Activity activity, AndroidSom som, Store store) {
         super(activity);
         this.activity = activity;
-        this.jogo = new Dedinho(som);
+        this.jogo = new Dedinho(som, store);
         getHolder().addCallback(this);
         setFocusable(true);
         setKeepScreenOn(true);

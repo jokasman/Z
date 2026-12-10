@@ -1,8 +1,8 @@
 #!/bin/bash
 # Dedinho — compilação sem Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner (igual ao Setor Zero).
 #
-# Corre a partir de qualquer pasta; usa a raiz do repositório. Partilha com o Setor Zero a interface Gfx
-# (src/pt/setorzero/core/Gfx.java) e a chave de assinatura (KEYSTORE, KS_PASS, KS_ALIAS).
+# Corre a partir de qualquer pasta; usa a raiz do repositório. Partilha com o Setor Zero as interfaces Gfx e Store
+# (src/pt/setorzero/core/Gfx.java e Store.java) e a chave de assinatura (KEYSTORE, KS_PASS, KS_ALIAS).
 # Gera build/Dedinho.apk.
 set -e
 cd "$(dirname "$0")/.."
@@ -19,7 +19,7 @@ echo "SDK: $BT · $AJAR"
 "$BT/aapt2" compile --dir dedinho/res -o $OUT/res.zip
 "$BT/aapt2" link -I "$AJAR" --manifest dedinho/AndroidManifest.xml -o $OUT/base.apk --java $OUT/gen $OUT/res.zip --auto-add-overlay
 javac -nowarn -Xlint:-options --release 8 -encoding UTF-8 -cp "$AJAR" -d $OUT/cls \
-  src/pt/setorzero/core/Gfx.java $(find dedinho/src $OUT/gen -name '*.java')
+  src/pt/setorzero/core/Gfx.java src/pt/setorzero/core/Store.java $(find dedinho/src $OUT/gen -name '*.java')
 "$BT/d8" --release --min-api 26 --lib "$AJAR" --output $OUT/dex $(find $OUT/cls -name '*.class')
 cp $OUT/base.apk $OUT/unaligned.apk
 (cd $OUT/dex && zip -q -j ../unaligned.apk classes.dex)

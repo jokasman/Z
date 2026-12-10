@@ -1,6 +1,7 @@
 package pt.dedinho.android;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -9,7 +10,12 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 
-/** Ecrã inteiro, sem barras, ecrã sempre ligado. Não pede nenhuma autorização nem usa a internet. */
+import pt.setorzero.core.Store;
+
+/**
+ * Ecrã inteiro, sem barras, ecrã sempre ligado. Não pede nenhuma autorização nem usa a internet. Só guarda, no
+ * próprio telemóvel, o nível de cada jogo de pensar.
+ */
 public final class MainActivity extends Activity {
     private Ecra ecra;
     private AndroidSom som;
@@ -19,7 +25,12 @@ public final class MainActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         som = new AndroidSom(this);
-        ecra = new Ecra(this, som);
+        final SharedPreferences prefs = getSharedPreferences("dedinho", MODE_PRIVATE);
+        Store store = new Store() {
+            @Override public int get(String key, int def) { return prefs.getInt(key, def); }
+            @Override public void put(String key, int value) { prefs.edit().putInt(key, value).apply(); }
+        };
+        ecra = new Ecra(this, som, store);
         setContentView(ecra);
         semBarras();
     }

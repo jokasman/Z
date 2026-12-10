@@ -21,26 +21,38 @@ APK (`build/Dedinho.apk`), outro workflow (`.github/workflows/dedinho.yml`) e Re
 criada com `--latest=false`, para o link `releases/latest/download/SetorZero.apk` continuar a ser o do Setor Zero.
 O `build.yml` do Setor Zero ignora pushes que só mexem em `dedinho/`.
 
-- Partilha só a interface `src/pt/setorzero/core/Gfx.java` (compilada também no APK do Dedinho) e, nos testes,
-  `test/DesktopGfx.java`. **Mudar a `Gfx` afeta os dois jogos.** A mesma chave de assinatura (alias `setorzero`).
+- Partilha só as interfaces `src/pt/setorzero/core/Gfx.java` e `Store.java` (compiladas também no APK do Dedinho)
+  e, nos testes, `test/DesktopGfx.java`. **Mudar a `Gfx` ou a `Store` afeta os dois jogos.** A mesma chave de
+  assinatura (alias `setorzero`).
 - Mesmas regras de código: Java puro com `--release 8`, sem Gradle nem bibliotecas; `dedinho/src/pt/dedinho/core/`
   sem Android; `dedinho/src/pt/dedinho/android/` com a API do Android. Desenho **com** suavização e à resolução real
   do ecrã (nada de píxeis grandes); medidas em `d.u` = 1% do lado menor do ecrã.
-- Ficheiros: `Dedinho.java` (menu com 4 desenhos, botão da casa, `back()`: numa brincadeira volta ao menu, no menu
-  só sai com dois toques em 2 s; mão de ajuda ao fim de `DICA` s parado; sons com atraso `tocarDepois`),
-  `Atividade.java` (base das brincadeiras: `entrar/update/render/down/move/up/dica`), `Baloes.java`, `Pintar.java`
-  (traços em anel circular, limite `MAX`, desaparecem ao fim de `VIVE + SOME` s), `Xilofone.java`, `Animais.java`
-  (esconde-esconde com 6 animais), `Arte.java` (todos os desenhos: animais, balões, mão, sol...), `Particulas.java`
-  (estrelas, confetes, corações, notas; limite fixo), `Som.java` (ids) e `Sintese.java` (sons e vozes dos animais
-  em WAV). Android: `MainActivity`, `Ecra` (SurfaceView com thread), `AndroidGfx`, `AndroidSom` (SoundPool).
-- Regras de desenho do jogo (não partir): sem texto no ecrã, sem pontos, sem tempo e sem perder; **todo o toque tem
-  resposta** (som + partículas, `Dedinho.brilho`); alvos grandes e tolerantes (dedos de criança); sons suaves
-  (entrada/saída em rampa, sem saturar); sem internet nem autorizações no manifesto; sem `Math.random()`
-  (usar `d.rnd`).
-- Testes: `dedinho/test/DedinhoTest.java` (sons, menu, voltar, cada brincadeira, mão de ajuda e uma "criança a
-  carregar em tudo" com vários dedos em 5 tamanhos de ecrã; tem de terminar com "ALL PASS") e
+- Ficheiros: `Dedinho.java` (menu com 8 desenhos, `JOGOS`: em cima as brincadeiras livres, em baixo, com aro
+  dourado, os jogos de pensar; botão da casa; `back()`: numa brincadeira volta ao menu, no menu só sai com dois
+  toques em 2 s; mão de ajuda ao fim de `DICA` s parado; sons com atraso `tocarDepois`; `festa()` no fim de uma
+  ronda), `Atividade.java` (base: `entrar/update/render/down/move/up/dica`; níveis guardados na `Store` com a chave
+  `nivel_<jogo>` e `ajustar`: sobe com até 1 erro por peça, desce com mais de 2), brincadeiras livres
+  `Baloes.java`, `Pintar.java` (traços em anel circular, limite `MAX`, desaparecem ao fim de `VIVE + SOME` s),
+  `Xilofone.java`, `Animais.java` (esconde-esconde com 6 animais), jogos de pensar `Formas.java` (encaixar 2-5 formas;
+  buracos todos da mesma cor; a peça nunca começa por baixo do seu buraco), `Pares.java` (memória, 2/3/4/6 pares),
+  `Sombras.java` (4 perguntas por ronda, 2-4 sombras; `parecidos`: gato e porco nunca juntos, as sombras são quase
+  iguais), `Puzzle.java` (2/3/4/6 peças; a peça largada fora do tabuleiro fica onde a criança a deixou),
+  `Arte.java` (todos os desenhos: animais, balões, mão, sol, formas, costas das cartas, `cena` do puzzle e
+  `Silhueta`, um `Gfx` que pinta tudo de uma cor, para as sombras), `Particulas.java` (estrelas, confetes,
+  corações, notas; limite fixo), `Som.java` (ids) e `Sintese.java` (sons e vozes dos animais em WAV).
+  Android: `MainActivity` (`Store` sobre `SharedPreferences` "dedinho"), `Ecra` (SurfaceView com thread),
+  `AndroidGfx`, `AndroidSom` (SoundPool; ficheiros `dedinho-<id>-v1.wav` na cache: ao mudar um som existente,
+  subir o `v1`).
+- Regras de desenho do jogo (não partir): sem texto no ecrã, sem pontos, sem tempo e sem perder (nos jogos de
+  pensar, um erro só faz "oh-oh" (`Som.OPS`) e a peça volta; os erros só servem para escolher o nível seguinte);
+  **todo o toque tem resposta** (som + partículas, `Dedinho.brilho`); alvos grandes e tolerantes (dedos de
+  criança); as regras de cada jogo têm de se perceber sem palavras; sons suaves (entrada/saída em rampa, sem
+  saturar); sem internet nem autorizações no manifesto; sem `Math.random()` (usar `d.rnd`).
+- Testes: `dedinho/test/DedinhoTest.java` (sons, menu, voltar, cada brincadeira, cada jogo de pensar com acertos,
+  erros, subida e descida de nível e nível guardado, mão de ajuda e uma "criança a carregar em tudo" com vários
+  dedos em 5 tamanhos de ecrã; tem de terminar com "ALL PASS") e
   `dedinho/test/Capturas.java` (PNG de cada ecrã, deitado e ao alto). Comandos no `README.md` (secção Dedinho).
-- Versão: `android:versionName`/`versionCode` em `dedinho/AndroidManifest.xml` (atual 0.1.0 / 1). Subir a cada
+- Versão: `android:versionName`/`versionCode` em `dedinho/AndroidManifest.xml` (atual 0.2.0 / 2). Subir a cada
   alteração da app. Link do APK: `https://github.com/jokasman/Z/releases/download/dedinho-v<versionName>/Dedinho.apk`.
 
 ## Mapa dos ficheiros (Setor Zero)
