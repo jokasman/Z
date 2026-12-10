@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- fio -->
+    <path android:strokeColor="#FF7A7A7A" android:strokeWidth="1.6" android:fillColor="#00000000"
+        android:pathData="M50,66 C47,71 53,75 50,80 C47,84 51,87 50,90" />
+    <!-- balão vermelho com cara -->
+    <path android:fillColor="#FFD9474C" android:pathData="M50,62 L46.5,67 L53.5,67 Z" />
+    <path android:fillColor="#FFFF5A5F" android:pathData="M50,26 C61,26 68,35 68,45 C68,56 59,63 50,63 C41,63 32,56 32,45 C32,35 39,26 50,26 Z" />
+    <path android:fillColor="#99FFFFFF" android:pathData="M40,34 C42,32 44,33 43,36 C42,40 39,42 38,40 C37,38 38,36 40,34 Z" />
+    <path android:fillColor="#FF3E2723" android:pathData="M42.5,44 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0 Z" />
+    <path android:fillColor="#FF3E2723" android:pathData="M53.5,44 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0 Z" />
+    <path android:strokeColor="#FF3E2723" android:strokeWidth="1.8" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M44.5,50 C47,53.5 53,53.5 55.5,50" />
+    <!-- estrela amarela -->
+    <path android:fillColor="#FFFFD23F"
+        android:pathData="M72,30 L74.2,35 L79.6,35.4 L75.5,38.9 L76.8,44.2 L72,41.4 L67.2,44.2 L68.5,38.9 L64.4,35.4 L69.8,35 Z" />
+</vector>

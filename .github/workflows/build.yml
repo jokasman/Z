@@ -3,6 +3,10 @@ name: Compilar APK
 on:
   push:
     branches: ['**']
+    # o Dedinho tem o seu próprio workflow (dedinho.yml)
+    paths-ignore:
+      - 'dedinho/**'
+      - '.github/workflows/dedinho.yml'
   workflow_dispatch:
 
 permissions:

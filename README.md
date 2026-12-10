@@ -4,6 +4,8 @@ Jogo de estratégia em tempo real para Android, em português. Não há recursos
 
 Requer Android 8.0 ou superior. Joga-se com o telemóvel deitado e não tem anúncios nem ligação à internet.
 
+Neste repositório há também um segundo jogo, independente: o [**Dedinho**](#dedinho-jogo-para-crianças-pequenas), para crianças pequenas.
+
 ## Como se joga
 
 - **Objetivo**: destruir o forte ciano, no canto superior direito, antes que o inimigo destrua o teu, no canto inferior esquerdo.
@@ -137,4 +139,33 @@ javac -encoding UTF-8 -d build/test src/pt/setorzero/core/*.java test/*.java
 java -cp build/test pt.setorzero.core.SimTest
 java -Djava.awt.headless=true -cp build/test pt.setorzero.core.NetTest
 java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
+```
+
+## Dedinho (jogo para crianças pequenas)
+
+Segunda app deste repositório, pensada para uma criança de 3 anos que nunca mexeu num telemóvel. Instala-se ao lado do Setor Zero, com outro nome e outro ícone (`pt.dedinho`). Não tem texto, pontos, tempo nem forma de perder. Qualquer toque, em qualquer sítio, faz um som e estrelinhas. Não tem anúncios, não usa a internet e não pede nenhuma autorização.
+
+**Descarregar:** https://github.com/jokasman/Z/releases/download/dedinho-v0.1.0/Dedinho.apk
+
+O menu tem quatro desenhos grandes, um por brincadeira:
+
+| Desenho | Brincadeira |
+|---|---|
+| Balões | Balões coloridos sobem devagar e um toque rebenta-os em confetes. De vez em quando sobe um balão dourado, que faz festa |
+| Arco-íris | Pintar com o dedo em arco-íris, com vários dedos ao mesmo tempo. O traço faz música e cada toque deixa uma estrela ou um coração. O desenho desaparece sozinho ao fim de uns 20 segundos, por isso não há botão de apagar |
+| Xilofone | 8 lâminas com cara, cada uma com a sua nota. As notas são da escala pentatónica, por isso tudo soa bem. Arrastar o dedo faz escalas |
+| Arbusto | Esconde-esconde: cada arbusto guarda um animal (gato, cão, pintainho, sapo, porco ou vaca). Um toque fá-lo espreitar e fazer o seu som |
+
+- **Mão de ajuda**: quando a criança fica 3,5 segundos sem tocar, aparece uma mão a mostrar onde tocar (ou a arrastar, no arco-íris).
+- **Voltar ao menu**: com o botão da casinha, no canto de cima, ou com o botão "voltar" do Android.
+- **Sair**: no menu, o "voltar" só fecha a app com dois toques seguidos (dentro de 2 segundos). Para a criança não sair para o resto do telemóvel, liga a opção **Afixar app** do Android (Definições › Segurança › Afixar app; o nome muda de marca para marca) antes de lhe dar o telemóvel.
+
+Os desenhos e os sons, incluindo as vozes dos animais, são gerados por código, como no Setor Zero. O código está em `dedinho/`. Só partilha com o Setor Zero a interface de desenho (`Gfx`) e a chave de assinatura. Tem o seu próprio workflow (**Dedinho APK**, `.github/workflows/dedinho.yml`), que publica a Release `dedinho-v<versão>` sem mexer no link "latest" do Setor Zero.
+
+```bash
+mkdir -p build/dedinho
+javac -encoding UTF-8 -d build/dedinho src/pt/setorzero/core/Gfx.java test/DesktopGfx.java dedinho/src/pt/dedinho/core/*.java dedinho/test/*.java
+java -Djava.awt.headless=true -cp build/dedinho pt.dedinho.core.DedinhoTest                    # "ALL PASS"
+java -Djava.awt.headless=true -cp build/dedinho pt.dedinho.core.Capturas build/capturas-dedinho  # capturas PNG
+KS_PASS=... bash dedinho/build.sh                                                               # build/Dedinho.apk (precisa do Android SDK)
 ```
