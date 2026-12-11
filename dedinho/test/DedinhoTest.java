@@ -848,6 +848,74 @@ public final class DedinhoTest {
         }
     }
 
+    /**
+     * Blocos: cada modelo de cada nível, até ao fim e com a festa desenhada (o nível muda no fim, mas o desenho é o
+     * da ronda: antes, o modelo 3 do nível 3 fazia a app fechar ao passar para o nível 4, que só tem 3 modelos).
+     */
+    static void blocosModelos() {
+        for (int w : new int[]{1280, 720}) {
+            int h = w == 1280 ? 720 : 1280;
+            for (int nv = 0; nv <= Blocos.MAX_NIVEL; nv++)
+                for (int m = 0; m < Blocos.MODELOS[nv].length; m++) {
+                    Gravador g = new Gravador();
+                    Store st = new Store.Memory();
+                    st.put("nivel_blocos", nv);
+                    Dedinho d = novo(g, w, h, st);
+                    entrar(d, Dedinho.BLOCOS);
+                    Blocos b = (Blocos) d.atividade(Dedinho.BLOCOS);
+                    for (int k = 0; k < 50 && b.modelo != m; k++) b.ronda();
+                    String em = " (nível " + nv + ", modelo " + m + ", " + w + "x" + h + ")";
+                    check(b.modelo == m && b.md == Blocos.MODELOS[nv][m], "blocos: modelo escolhido" + em);
+                    passar(d, 1);
+                    // largado no ar, longe dos sítios: abana e volta, sem ser erro
+                    if (m == 0) {
+                        int i = 0, ops = g.conta(Som.OPS), n = g.ids.size();
+                        arrastar(d, b.x[i], b.y[i], w * 0.5f, h * 0.05f);
+                        check(b.posta[i] < 0 && b.erros == 0 && g.conta(Som.OPS) == ops && g.ids.size() > n && b.treme[i] > 0,
+                            "blocos: bloco largado longe dos sítios responde e não é erro" + em);
+                        passar(d, 1);
+                    }
+                    for (int q = 0; q < b.n && !b.pronto(); q++) {
+                        int[] p = b.proximo();
+                        check(p != null, "blocos: há sempre um bloco que pode ir para um sítio livre" + em);
+                        if (p == null) break;
+                        arrastar(d, b.x[p[0]], b.y[p[0]], b.lugarX(p[1]), b.lugarY(p[1]));
+                        passar(d, 0.2f);
+                    }
+                    check(b.pronto() && b.vivo > 0, "blocos: o modelo fica pronto" + em);
+                    int seguinte = st.get("nivel_blocos", -1);
+                    for (int f = 0; f < 8; f++) {
+                        if (b.vivo > 0) check(b.nivelRonda == nv && b.md == Blocos.MODELOS[nv][m], "blocos: durante a festa o desenho é o da ronda" + em);
+                        render(d, w, h);
+                        passar(d, 0.45f);
+                    }
+                    check(b.nivel == seguinte && b.nivelRonda == seguinte && b.n == b.md.length - 1, "blocos: depois da festa, ronda do nível seguinte" + em);
+                }
+        }
+        // largar um bloco entre um sítio onde serve e outro onde não serve: fica no que serve
+        Gravador g = new Gravador();
+        Store st = new Store.Memory();
+        st.put("nivel_blocos", 3);
+        Dedinho d = novo(g, 1280, 720, st);
+        entrar(d, Dedinho.BLOCOS);
+        Blocos b = (Blocos) d.atividade(Dedinho.BLOCOS);
+        for (int k = 0; k < 50 && b.modelo != 1; k++) b.ronda();
+        passar(d, 1);
+        // modelo 1 do nível 3: base de 7 e, por cima, um amarelo de 2 (pinos 0-1) e um verde de 4 (pinos 3-6)
+        int[] p = b.proximo();
+        arrastar(d, b.x[p[0]], b.y[p[0]], b.lugarX(p[1]), b.lugarY(p[1]));
+        passar(d, 0.3f);
+        int verde = -1, sv = -1, sa = -1;
+        for (int i = 0; i < b.n; i++) if (b.posta[i] < 0 && b.bw[i] == 4 && b.bcor[i] == Blocos.VERDE) verde = i;
+        for (int j = 0; j < b.n; j++) if (b.sw[j] == 4 && b.scor[j] == Blocos.VERDE) sv = j;
+        for (int j = 0; j < b.n; j++) if (b.sw[j] == 2 && b.scor[j] == Blocos.AMAR) sa = j;
+        // mais perto do centro do sítio amarelo (a 1,6 pinos) do que do verde (a 2,4), mas ao alcance dos dois
+        float x = b.lugarX(sa) + b.c() * 1.6f;
+        check(Math.abs(x - b.lugarX(sa)) < Math.abs(x - b.lugarX(sv)), "blocos: o ponto fica mais perto do sítio amarelo");
+        arrastar(d, b.x[verde], b.y[verde], x, b.lugarY(sa));
+        check(b.posta[verde] == sv && b.erros == 0, "blocos: largado entre dois sítios, fica no sítio onde serve");
+    }
+
     static void cartas() {
         // a carta que cai no monte conta-se com notas a subir (uma por figura) e o amigo espera; no último nível não
         for (int nivel : new int[]{3, Cartas.SO_ALGARISMO}) {
@@ -888,8 +956,13 @@ public final class DedinhoTest {
                 passar(d, 1.5f);
                 check(c.estado == Cartas.CRIANCA && c.topo() >= 0, "cartas: o amigo vira a primeira carta" + em);
                 check(c.maoN == Cartas.MAO[nivel], "cartas: " + Cartas.MAO[nivel] + " cartas na mão" + em);
-                for (int i = 0; i < c.maoN; i++)
-                    check(dentro(c.maoX(i), c.maoY(), c.cw() / 2, c.ch() / 2, w, h), "cartas: carta da mão dentro do ecrã" + em);
+                for (int i = 0; i < c.maoN; i++) {
+                    check(dentro(c.maoX(i), c.maoY(i), c.cw() / 2, c.ch() / 2, w, h), "cartas: carta da mão dentro do ecrã" + em);
+                    check(c.maoY(i) - c.ch() / 2 > c.monteY() + c.ch() / 2, "cartas: a mão fica por baixo do monte" + em);
+                    // ao alto (o ecrã é estreito) as cartas não se tapam: com muitas, a mão tem duas filas
+                    for (int j = i + 1; j < c.maoN && w < h; j++)
+                        check(Math.abs(c.maoX(i) - c.maoX(j)) >= c.cw() || Math.abs(c.maoY(i) - c.maoY(j)) >= c.ch(), "cartas: as cartas da mão não se tapam ao alto" + em);
+                }
                 check(dentro(c.monteX(), c.monteY(), c.cw() / 2, c.ch() / 2, w, h) && dentro(c.baralhoX(), c.baralhoY(), c.cw() / 2, c.ch() / 2, w, h), "cartas: monte e baralho dentro do ecrã");
                 check(c.cw() > Math.min(w, h) * 0.12f, "cartas: cartas grandes" + em);
                 int erros = 0;
@@ -936,6 +1009,8 @@ public final class DedinhoTest {
                     if (jog % 3 == 0) render(d, w, h);
                 }
                 check(c.estado == Cartas.FIM, "cartas: a mão fica vazia e há festa" + em);
+                check(c.nivel == nivel && st.get("nivel_cartas", 0) == Atividade.ajustar(nivel, Cartas.MAX_NIVEL, erros, Cartas.MAO[nivel]),
+                    "cartas: na festa as cartas continuam as do nível da ronda e o nível seguinte já está guardado" + em);
                 passar(d, Cartas.T_FIM + 0.1f);
                 check(st.get("nivel_cartas", 0) == Atividade.ajustar(nivel, Cartas.MAX_NIVEL, erros, Cartas.MAO[nivel]), "cartas: nível ajustado e guardado" + em);
                 render(d, w, h);
@@ -947,6 +1022,134 @@ public final class DedinhoTest {
             int v = vozes(g);
             tocar(d, c.amigoX(), c.amigoY());
             check(vozes(g) == v + 1, "cartas: tocar no amigo faz falar");
+        }
+    }
+
+    /** Cartas: tocar duas vezes no baralho e a figura acesa só enquanto se conta. */
+    static void cartasBaralho() {
+        for (int w : new int[]{1280, 720}) {
+            int h = w == 1280 ? 720 : 1280;
+            Gravador g = new Gravador();
+            Store st = new Store.Memory();
+            st.put("nivel_cartas", 1);
+            Dedinho d = novo(g, w, h, st);
+            entrar(d, Dedinho.CARTAS);
+            Cartas c = (Cartas) d.atividade(Dedinho.CARTAS);
+            for (int k = 0; k < 40 && c.estado != Cartas.CRIANCA; k++) passar(d, 0.2f);
+            passar(d, 0.3f);
+            // nenhuma carta serve: tudo vermelho na mão e um amarelo no monte
+            for (int i = 0; i < c.maoN; i++) c.mao[i] = Cartas.carta(0, 0, 1 + i);
+            c.monte[(c.monteN - 1) % c.monte.length] = Cartas.carta(1, 0, 3);
+            check(c.servem() == 0, "cartas: nenhuma carta serve");
+            int n = c.maoN, monte = c.monteN;
+            tocar(d, c.baralhoX(), c.baralhoY());
+            check(c.maoN == n + 1 && c.servem() == 1, "cartas: o baralho dá uma carta que serve");
+            // logo outro toque no baralho, com a carta ainda a sair dele: não a joga, só abana o baralho
+            tocar(d, c.baralhoX(), c.baralhoY());
+            passar(d, 0.05f);
+            tocar(d, c.baralhoX(), c.baralhoY());
+            check(c.maoN == n + 1 && c.monteN == monte && c.estado == Cartas.CRIANCA, "cartas: tocar outra vez no baralho não joga a carta que vem a sair");
+            passar(d, 0.6f);
+            int i = c.primeiraQueServe();
+            check(Dedinho.dist(c.mx[i], c.my[i], c.maoX(i), c.maoY(i)) < c.cw() * 0.2f, "cartas: a carta dada chega à mão");
+            tocar(d, c.mx[i], c.my[i]);
+            check(c.monteN == monte + 1, "cartas: e daí vai para o monte");
+            // a figura que se conta acende e, no fim da contagem, nenhuma fica acesa
+            int num = Cartas.num(c.topo());
+            passar(d, 0.36f);
+            check(num < 1 || c.acesa() == 0, "cartas: a primeira figura acende ao contar");
+            passar(d, Cartas.T_CONTA * num + 0.1f);
+            check(c.acesa() == -1, "cartas: acabada a contagem nenhuma figura fica acesa");
+        }
+    }
+
+    /** Pais: segurar o dedo num desenho do menu volta os seus jogos ao primeiro nível. */
+    static void apagarNiveis() {
+        for (int[] t : new int[][]{{1280, 720}, {720, 1280}}) {
+            Gravador g = new Gravador();
+            Store st = new Store.Memory();
+            st.put("nivel_formas", 5);
+            st.put("recorde_formas", 6);
+            st.put("nivel_pares", 3);
+            st.put("nivel_comer", 2);
+            st.put("nivel_cartas", 4);
+            st.put("recorde_cartas", 4);
+            st.put("nivel_blocos", 2);
+            Dedinho d = novo(g, t[0], t[1], st);
+            String em = " (" + t[0] + "x" + t[1] + ")";
+            float[] c = d.icone(Dedinho.PENSAR);
+            tocar(d, c[0], c[1]);
+            passar(d, 0.6f);
+            check(d.categoria() == Dedinho.PENSAR, "apagar: a categoria abre com um toque" + em);
+            int kf = (Dedinho.FORMAS - 1) % Dedinho.POR_CATEGORIA, kp = (Dedinho.PARES - 1) % Dedinho.POR_CATEGORIA;
+            // segurar pouco tempo: abre o jogo, sem apagar
+            c = d.iconeJogo(kf);
+            d.pointerDown(0, c[0], c[1]);
+            passar(d, 1.5f);
+            render(d, t[0], t[1]);
+            check(d.ecra() == Dedinho.CASA, "apagar: com o dedo pousado o jogo ainda não abre" + em);
+            d.pointerUp(0, c[0], c[1]);
+            passar(d, 0.3f);
+            check(d.ecra() == Dedinho.FORMAS && st.get("nivel_formas", 0) == 5, "apagar: dedo levantado antes do tempo abre o jogo e não apaga" + em);
+            d.back();
+            passar(d, 0.3f);
+            // segurar até ao fim: o jogo volta ao primeiro nível (e o recorde também); os outros não mudam
+            c = d.iconeJogo(kf);
+            d.pointerDown(0, c[0], c[1]);
+            passar(d, Dedinho.APAGAR * 0.6f);
+            render(d, t[0], t[1]);
+            int toques = g.ids.size();
+            d.pointerDown(1, d.botaoX(), d.botaoY());
+            d.update(1 / 60f);
+            d.pointerUp(1, d.botaoX(), d.botaoY());
+            passar(d, 0.3f);
+            check(g.ids.size() > toques && d.categoria() == Dedinho.PENSAR, "apagar: outro dedo enquanto se segura só faz estrelinhas" + em);
+            int notas = 0;
+            for (int id : g.ids) if (id >= Som.NOTA && id < Som.NOTA + 8) notas++;
+            passar(d, Dedinho.APAGAR * 0.4f - 0.2f);
+            check(st.get("nivel_formas", -1) == 0 && st.get("recorde_formas", -1) == 0 && Atividade.recorde(st, "formas") == 0,
+                "apagar: segurar " + Dedinho.APAGAR + " s volta as formas ao primeiro nível" + em);
+            check(st.get("nivel_pares", 0) == 3 && st.get("nivel_comer", 0) == 2, "apagar: os outros jogos ficam como estavam" + em);
+            passar(d, 0.7f);
+            int depois = 0;
+            for (int id : g.ids) if (id >= Som.NOTA && id < Som.NOTA + 8) depois++;
+            check(depois - notas == 8, "apagar: notas a descer quando os níveis se apagam" + em);
+            d.pointerUp(0, c[0], c[1]);
+            passar(d, 1);
+            check(d.ecra() == Dedinho.CASA && d.categoria() == Dedinho.PENSAR, "apagar: depois de apagar, levantar o dedo não abre o jogo" + em);
+            render(d, t[0], t[1]);
+            // o dedo que sai de cima do desenho não apaga
+            c = d.iconeJogo(kp);
+            d.pointerDown(0, c[0], c[1]);
+            d.pointerMove(0, c[0] + c[2] * 2, c[1]);
+            passar(d, Dedinho.APAGAR + 1);
+            check(st.get("nivel_pares", 0) == 3, "apagar: o dedo que sai do desenho não apaga" + em);
+            d.pointerCancel();
+            passar(d, 1);
+            check(d.ecra() == Dedinho.CASA, "apagar: dedo cancelado não abre nada" + em);
+            // no ecrã principal: segurar uma categoria apaga todos os jogos dela
+            tocar(d, d.botaoX(), d.botaoY());
+            passar(d, 0.5f);
+            check(d.categoria() == -1, "apagar: de volta ao ecrã principal" + em);
+            c = d.icone(Dedinho.BRINQUEDOS);
+            d.pointerDown(1, c[0], c[1]);
+            passar(d, Dedinho.APAGAR + 0.1f);
+            d.pointerUp(1, c[0], c[1]);
+            passar(d, 1);
+            check(st.get("nivel_cartas", -1) == 0 && st.get("recorde_cartas", -1) == 0 && st.get("nivel_blocos", -1) == 0,
+                "apagar: segurar a categoria dos brinquedos apaga os níveis de todos os brinquedos" + em);
+            check(st.get("nivel_pares", 0) == 3 && d.categoria() == -1, "apagar: e só esses" + em);
+            // a categoria brincar não tem níveis: segurar não faz nada de especial e, ao levantar, abre
+            c = d.icone(Dedinho.BRINCAR);
+            d.pointerDown(0, c[0], c[1]);
+            passar(d, Dedinho.APAGAR + 1);
+            render(d, t[0], t[1]);
+            d.pointerUp(0, c[0], c[1]);
+            passar(d, 0.6f);
+            check(d.categoria() == Dedinho.BRINCAR, "apagar: brincar não tem níveis e abre ao levantar o dedo" + em);
+            // e o jogo apagado começa no primeiro nível
+            entrar(d, Dedinho.FORMAS);
+            check(((Formas) d.atividade(Dedinho.FORMAS)).nivel == 0, "apagar: as formas recomeçam no primeiro nível" + em);
         }
     }
 
@@ -1223,7 +1426,9 @@ public final class DedinhoTest {
         animais();
         comer();
         blocos();
+        blocosModelos();
         cartas();
+        cartasBaralho();
         pesca();
         argolas();
         bolo();
@@ -1234,6 +1439,7 @@ public final class DedinhoTest {
         sombras();
         puzzle();
         dicas();
+        apagarNiveis();
         caos();
         System.out.println(feitas + " verificações");
         System.out.println(falhas == 0 ? "ALL PASS" : falhas + " FALHAS");

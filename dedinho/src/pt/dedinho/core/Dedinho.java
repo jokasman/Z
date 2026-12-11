@@ -23,6 +23,12 @@ public final class Dedinho {
     static final int JOGOS = 15, CATEGORIAS = 3, POR_CATEGORIA = 5;
     /** Segundos sem tocar até aparecer a mão de ajuda. */
     static final float DICA = 3.5f;
+    /**
+     * Para os pais: segurar o dedo num desenho do menu durante APAGAR s volta os seus jogos ao primeiro nível (um jogo,
+     * ou todos os de uma categoria no ecrã principal). A partir de SEGURA_MIN s aparece um anel de contas a encher; o
+     * dedo levantado antes disso abre o jogo como um toque normal.
+     */
+    static final float SEGURA_MIN = 0.6f, APAGAR = 4f;
 
     final Som som;
     final Store store;
@@ -38,6 +44,10 @@ public final class Dedinho {
     private final float[] salto = new float[POR_CATEGORIA], saltoCat = new float[CATEGORIAS];
     /** Ponteiros que começaram no botão da casa (não vão para a brincadeira). */
     private long ponteirosCasa;
+    /** Dedo pousado num desenho do menu: id (-1 = nenhum), desenho (categoria ou jogo 0-4), há quanto tempo, se saiu. */
+    private int seguraId = -1, seguraK;
+    private float seguraT, seguraAbre;
+    private boolean seguraLonge;
     private int toques;
 
     // sons com atraso (ex.: o animal fala depois de o arbusto abanar)
@@ -106,6 +116,14 @@ public final class Dedinho {
         for (int i = 0; i < POR_CATEGORIA; i++) salto[i] = Math.max(0, salto[i] - dt * 2.5f);
         for (int i = 0; i < CATEGORIAS; i++) saltoCat[i] = Math.max(0, saltoCat[i] - dt * 2.5f);
         entrada = Math.max(0, entrada - dt);
+        if (seguraId >= 0) {
+            seguraT += dt;
+            parado = 0;
+            if (seguraT >= APAGAR && !seguraLonge && temNiveis()) {
+                apagarNiveis();
+                seguraId = -1;
+            }
+        }
         if (proximo >= 0) {
             espera -= dt;
             if (espera <= 0) ir(proximo, proxCat);
@@ -121,6 +139,7 @@ public final class Dedinho {
     void ir(int novo, int cat) {
         proximo = -1;
         ponteirosCasa = 0;
+        seguraId = -1;
         ecra = novo;
         categoria = novo == CASA ? cat : -1;
         entrada = 0.3f;
@@ -148,12 +167,17 @@ public final class Dedinho {
             return;
         }
         if (proximo >= 0) return;
+        if (ecra == CASA && seguraId >= 0) {
+            // outro dedo enquanto um segura um desenho: só estrelinhas
+            brilho(x, y);
+            return;
+        }
         if (ecra == CASA && categoria < 0) {
             for (int i = 0; i < CATEGORIAS; i++) {
                 float[] c = icone(i);
                 if (dist(x, y, c[0], c[1]) < c[2] * 1.1f) {
                     saltoCat[i] = 1;
-                    depois(CASA, i, 0.4f);
+                    segurar(id, i, 0.4f);
                     tocar(Som.BRILHO, 0.7f, 1);
                     fx.burst(rnd, c[0], c[1], 0, 22, 45 * u, 2.6f * u, Particulas.ESTRELA);
                     fx.anel(rnd, c[0], c[1], c[2], aroCategoria(i));
@@ -176,7 +200,7 @@ public final class Dedinho {
                 float[] c = iconeJogo(k);
                 if (dist(x, y, c[0], c[1]) < c[2] * 1.1f) {
                     salto[k] = 1;
-                    depois(categoria * POR_CATEGORIA + k + 1, -1, 0.45f);
+                    segurar(id, k, 0.45f);
                     tocar(Som.VIVA, 0.7f, 1);
                     fx.burst(rnd, c[0], c[1], 0, 22, 45 * u, 2.6f * u, Particulas.ESTRELA);
                     fx.anel(rnd, c[0], c[1], c[2], 0xFFFFFFFF);
@@ -190,18 +214,89 @@ public final class Dedinho {
     }
 
     public void pointerMove(int id, float x, float y) {
+        if (id == seguraId && ecra == CASA) {
+            float[] c = seguraC();
+            if (dist(x, y, c[0], c[1]) > c[2] * 1.3f) seguraLonge = true;
+            return;
+        }
         if (ecra == CASA || proximo >= 0 || casaPonteiro(id) || premios.ativo()) return;
         atividades[ecra].move(id, x, y);
     }
 
     public void pointerUp(int id, float x, float y) {
+        if (id == seguraId && ecra == CASA) {
+            // levantou o dedo antes de apagar os níveis: abre o desenho, como num toque
+            seguraId = -1;
+            if (categoria < 0) depois(CASA, seguraK, Math.max(0.05f, seguraAbre - seguraT));
+            else depois(categoria * POR_CATEGORIA + seguraK + 1, -1, Math.max(0.05f, seguraAbre - seguraT));
+            return;
+        }
         if (casaPonteiro(id)) { ponteirosCasa &= ~(1L << id); return; }
         if (ecra != CASA) atividades[ecra].up(id);
     }
 
     public void pointerCancel() {
+        seguraId = -1;
         ponteirosCasa = 0;
         if (ecra != CASA) for (int i = 0; i < 10; i++) atividades[ecra].up(i);
+    }
+
+    /** Um dedo pousou no desenho k do menu: abre-o quando se levantar (ou apaga os níveis se ficar lá). */
+    private void segurar(int id, int k, float abre) {
+        seguraId = id;
+        seguraK = k;
+        seguraT = 0;
+        seguraAbre = abre;
+        seguraLonge = false;
+    }
+
+    /** Centro e raio do desenho que o dedo segura. */
+    private float[] seguraC() { return categoria < 0 ? icone(seguraK) : iconeJogo(seguraK); }
+
+    /** Jogos (ecrãs) do desenho que o dedo segura: os da categoria, no ecrã principal, ou só esse jogo. */
+    private int[] seguraJogos() {
+        if (categoria >= 0) return new int[]{categoria * POR_CATEGORIA + seguraK + 1};
+        int[] r = new int[POR_CATEGORIA];
+        for (int k = 0; k < POR_CATEGORIA; k++) r[k] = seguraK * POR_CATEGORIA + k + 1;
+        return r;
+    }
+
+    private boolean temNiveis() {
+        for (int e : seguraJogos()) if (atividades[e].chave() != null && atividades[e].maxNivel() > 0) return true;
+        return false;
+    }
+
+    /** Volta os jogos do desenho seguro ao primeiro nível (e apaga o recorde): notas a descer e um anel. */
+    private void apagarNiveis() {
+        for (int e : seguraJogos()) {
+            String c = atividades[e].chave();
+            if (c == null || atividades[e].maxNivel() <= 0) continue;
+            store.put("nivel_" + c, 0);
+            store.put("recorde_" + c, 0);
+        }
+        for (int k = 0; k < 8; k++) tocarDepois(Som.NOTA + 7 - k, 0.5f, 1, k * 0.07f);
+        float[] c = seguraC();
+        fx.anel(rnd, c[0], c[1], c[2] * 1.2f, 0xFFFFFFFF);
+        fx.burst(rnd, c[0], c[1], 0, 16, 40 * u, 2.4f * u, Particulas.ESTRELA);
+        if (categoria < 0) saltoCat[seguraK] = 1;
+        else salto[seguraK] = 1;
+    }
+
+    /** Anel de contas à volta do desenho seguro, a encher até se apagarem os níveis. */
+    private void renderSegura(Gfx g) {
+        if (seguraId < 0 || seguraLonge || seguraT < SEGURA_MIN || !temNiveis()) return;
+        float[] c = seguraC();
+        float f = Math.min(1, (seguraT - SEGURA_MIN) / (APAGAR - SEGURA_MIN)), rr = c[2] * 1.16f;
+        int n = 24;
+        for (int k = 0; k < n; k++) {
+            double a = -Math.PI / 2 + 2 * Math.PI * k / n;
+            float px = c[0] + (float) Math.cos(a) * rr, py = c[1] + (float) Math.sin(a) * rr;
+            boolean cheia = k < f * n;
+            g.color(0x55000000);
+            g.fillCircle(px, py + u * 0.3f, u * 1.3f);
+            g.color(cheia ? 0xFFFFFFFF : 0x66FFFFFF);
+            g.fillCircle(px, py, cheia ? u * 1.3f : u * 0.9f);
+        }
     }
 
     private boolean casaPonteiro(int id) { return id >= 0 && id < 64 && (ponteirosCasa & (1L << id)) != 0; }
@@ -395,6 +490,7 @@ public final class Dedinho {
         boolean novo = novidade();
         for (int i = 0; i < CATEGORIAS; i++)
             circulo(g, icone(i), saltoCat[i], aroCategoria(i), fundo[i], novo && i == BRINCAR, i, true);
+        renderSegura(g);
     }
 
     private void renderCategoria(Gfx g) {
@@ -408,6 +504,7 @@ public final class Dedinho {
             int jogo = categoria * POR_CATEGORIA + k + 1;
             circulo(g, iconeJogo(k), salto[k], aro(jogo), fundo[jogo - 1], novo && jogo == CADERNETA, jogo, false);
         }
+        renderSegura(g);
     }
 
     /** Desenho de cada categoria no ecrã principal. */

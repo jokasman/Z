@@ -28,6 +28,8 @@ final class Cartas extends Atividade {
     static final float T_AMIGO = 0.9f, T_FIM = 3.2f, T_CONTA = 0.3f;
 
     int nivel, erros, estado, amigo, maoN, jogadas, contaK;
+    /** Nível da ronda seguinte (-1 = nenhum): só muda quando a festa acaba, para as cartas não mudarem no fim. */
+    int seguinte = -1;
     float t, vira, salta, contaT;
     /** Carta = cor * 100 + figura * 10 + número (1 a 9). */
     final int[] mao = new int[MAXM];
@@ -59,10 +61,13 @@ final class Cartas extends Atividade {
 
     @Override void entrar() {
         nivel = nivel("cartas", MAX_NIVEL);
+        seguinte = -1;
         ronda();
     }
 
     void ronda() {
+        if (seguinte >= 0) nivel = seguinte;
+        seguinte = -1;
         erros = 0;
         jogadas = 0;
         monteN = 0;
@@ -168,12 +173,34 @@ final class Cartas extends Atividade {
 
     float amigoS() { return deitado() ? d.h * 0.1f : d.w * 0.12f; }
 
-    float maoY() { return d.h * (deitado() ? 0.8f : 0.82f); }
+    /** Ao alto, quando as cartas não cabem lado a lado sem se taparem, a mão tem duas filas. */
+    int filas() { return !deitado() && maoN * cw() * 1.05f > d.w * 0.9f ? 2 : 1; }
 
-    /** Lugar da carta i da mão: em fila, a encavalitar quando são muitas. */
+    /** Cartas na fila de cima (a de baixo fica com as outras). */
+    int deCima() { return filas() == 2 ? (maoN + 1) / 2 : maoN; }
+
+    float maoY(int i) {
+        if (filas() == 1) return d.h * (deitado() ? 0.8f : 0.82f);
+        return i < deCima() ? d.h * 0.86f - ch() * 1.22f : d.h * 0.86f;
+    }
+
+    /** Lugar da carta i na sua fila: k = posição na fila e m = cartas na fila. */
+    private float[] naFila(int i) {
+        int cima = deCima();
+        return i < cima ? new float[]{i, cima} : new float[]{i - cima, maoN - cima};
+    }
+
+    /** Lugar da carta i da mão: em fila, a encavalitar quando são muitas (deitado). */
     float maoX(int i) {
-        float passo = Math.min(cw() * 1.15f, d.w * 0.9f / Math.max(1, maoN));
-        return d.w / 2 + (i - (maoN - 1) / 2f) * passo;
+        float[] f = naFila(i);
+        float passo = Math.min(cw() * 1.15f, d.w * 0.9f / Math.max(1, f[1]));
+        return d.w / 2 + (f[0] - (f[1] - 1) / 2f) * passo;
+    }
+
+    /** Rotação da carta i da mão (em leque). */
+    float maoRot(int i) {
+        float[] f = naFila(i);
+        return (f[0] - (f[1] - 1) / 2f) * 0.04f;
     }
 
     boolean agarrada(int i) {
@@ -186,6 +213,11 @@ final class Cartas extends Atividade {
     @Override void down(int id, float px, float py) {
         if (id < 0 || id >= DEDOS) return;
         if (estado == CRIANCA) {
+            // o baralho primeiro: a carta que acabou de dar ainda vem a sair dele e não vai logo para o monte
+            if (Math.abs(px - baralhoX()) < cw() * 0.7f && Math.abs(py - baralhoY()) < ch() * 0.7f) {
+                tirar();
+                return;
+            }
             // carta da mão (de cima para baixo: a mais à direita fica por cima)
             for (int i = maoN - 1; i >= 0; i--) {
                 if (agarrada(i)) continue;
@@ -197,10 +229,6 @@ final class Cartas extends Atividade {
                     d.tocar(Som.TOQUE, 0.5f, 1.1f);
                     return;
                 }
-            }
-            if (Math.abs(px - baralhoX()) < cw() * 0.7f && Math.abs(py - baralhoY()) < ch() * 0.7f) {
-                tirar();
-                return;
             }
         }
         if (Dedinho.dist(px, py, amigoX(), amigoY()) < amigoS() * 1.3f) {
@@ -288,8 +316,8 @@ final class Cartas extends Atividade {
         for (int k = 0; k < DEDOS; k++) dedo[k] = -1;
         d.festa();
         d.tocarDepois(Arte.voz(amigo), 0.8f, 1.2f, 0.6f);
-        nivel = ajustar(nivel, MAX_NIVEL, erros, MAO[nivel]);
-        guardarNivel("cartas", nivel);
+        seguinte = ajustar(nivel, MAX_NIVEL, erros, MAO[nivel]);
+        guardarNivel("cartas", seguinte);
         d.premio(10, 2.6f);
     }
 
@@ -301,6 +329,9 @@ final class Cartas extends Atividade {
         contaK = 0;
         contaT = 0;
     }
+
+    /** Figura da carta de cima que está acesa (a que se acabou de contar); -1 = nenhuma (a contagem acabou). */
+    int acesa() { return contaK > 0 && contaT < 0.35f + contaK * T_CONTA ? contaK - 1 : -1; }
 
     @Override void update(float dt) {
         t += dt;
@@ -319,7 +350,7 @@ final class Cartas extends Atividade {
             treme[i] = Math.max(0, treme[i] - dt);
             if (agarrada(i)) continue;
             mx[i] += (maoX(i) - mx[i]) * f;
-            my[i] += (maoY() - my[i]) * f;
+            my[i] += (maoY(i) - my[i]) * f;
         }
         // o amigo espera que a carta da criança acabe de ser contada
         if (estado == AMIGO && t >= T_AMIGO && contaT >= 0.35f + conta * T_CONTA) {
@@ -428,7 +459,7 @@ final class Cartas extends Atividade {
                     g.rotate(rot);
                     Arte.costas(g, -cw * sx / 2, -ch / 2, cw * sx, ch);
                     g.restore();
-                } else carta(g, monte[idx], topoX, topoY, cw * sx, ch, rot, so, contaK - 1);
+                } else carta(g, monte[idx], topoX, topoY, cw * sx, ch, rot, so, acesa());
             } else carta(g, monte[idx], monteX(), monteY(), cw, ch, monteRot[idx], so, -1);
         }
         // mão da criança (as agarradas por cima)
@@ -437,7 +468,7 @@ final class Cartas extends Atividade {
                 if (agarrada(i) != (pass == 1)) continue;
                 float sx = treme[i] > 0 ? (float) Math.sin(treme[i] * 40) * treme[i] * cw * 0.2f : 0;
                 float e = pass == 1 ? 1.08f : 1;
-                carta(g, mao[i], mx[i] + sx, my[i], cw * e, ch * e, pass == 1 ? 0 : (i - (maoN - 1) / 2f) * 0.04f, so, -1);
+                carta(g, mao[i], mx[i] + sx, my[i], cw * e, ch * e, pass == 1 ? 0 : maoRot(i), so, -1);
             }
     }
 
@@ -451,6 +482,6 @@ final class Cartas extends Atividade {
         int i = primeiraQueServe();
         if (i < 0) return servem() == 0 ? new float[]{baralhoX(), baralhoY()} : null;
         float f = suave(((d.tempo * 0.45f) % 1 - 0.15f) / 0.6f);
-        return new float[]{maoX(i) + (monteX() - maoX(i)) * f, maoY() + (monteY() - maoY()) * f, 1};
+        return new float[]{maoX(i) + (monteX() - maoX(i)) * f, maoY(i) + (monteY() - maoY(i)) * f, 1};
     }
 }

@@ -40,6 +40,15 @@ public final class Capturas {
                 DedinhoTest.tocar(d, ic[0], ic[1]);
                 DedinhoTest.passar(d, 1.2f);
                 gravar(d, t, new File(dir, "0-categoria-" + cats[c] + suf + ".png"));
+                if (c == Dedinho.PENSAR) {
+                    // pais: o dedo pousado nas formas, a meio do tempo para voltar ao primeiro nível
+                    float[] f = d.iconeJogo((Dedinho.FORMAS - 1) % Dedinho.POR_CATEGORIA);
+                    d.pointerDown(0, f[0], f[1]);
+                    DedinhoTest.passar(d, (Dedinho.SEGURA_MIN + Dedinho.APAGAR) / 2);
+                    gravar(d, t, new File(dir, "0-apagar" + suf + ".png"));
+                    d.pointerCancel();
+                    DedinhoTest.passar(d, 0.5f);
+                }
                 d.back();
                 DedinhoTest.passar(d, 0.5f);
             }

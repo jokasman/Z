@@ -74,6 +74,9 @@ final class Blocos extends Atividade {
     };
 
     int nivel, erros, n, anima, modelo = -1, largura, camadas;
+    /** Nível e modelo desta ronda (o nível muda no fim da construção, mas o desenho fica o mesmo até à seguinte). */
+    int nivelRonda;
+    int[][] md;
     float vivo;
     /** Lugares (do modelo): x, camada, largura, cor e se já têm bloco. */
     final int[] sx = new int[MAXB], sy = new int[MAXB], sw = new int[MAXB], scor = new int[MAXB];
@@ -103,7 +106,8 @@ final class Blocos extends Atividade {
         int m = d.rnd.nextInt(lista.length);
         if (lista.length > 1 && m == modelo) m = (m + 1 + d.rnd.nextInt(lista.length - 1)) % lista.length;
         modelo = m;
-        int[][] md = lista[m];
+        nivelRonda = nivel;
+        md = lista[m];
         anima = md[0][0];
         n = md.length - 1;
         erros = 0;
@@ -270,15 +274,18 @@ final class Blocos extends Atividade {
         if (id < 0 || id >= DEDOS || dedo[id] < 0) return;
         int i = dedo[id];
         dedo[id] = -1;
-        // o lugar livre mais perto (só contam os que já se podem encher)
-        int k = -1;
-        float dm = Float.MAX_VALUE;
+        // o lugar livre mais perto (só contam os que já se podem encher); se ao pé houver um onde o bloco serve,
+        // fica nesse (alvos tolerantes: largar entre dois sítios não é um erro)
+        int k = -1, certo = -1;
+        float dm = Float.MAX_VALUE, dc = Float.MAX_VALUE;
         for (int j = 0; j < n; j++) {
             if (!livre(j)) continue;
             float dx = Math.abs(x[i] - lugarX(j)), dy = Math.abs(y[i] - lugarY(j));
-            if (dx < Math.max(sw[j], bw[i]) * c() * 0.5f + c() && dy < altura() * 1.3f && dx + dy < dm) { dm = dx + dy; k = j; }
+            if (dx >= Math.max(sw[j], bw[i]) * c() * 0.5f + c() || dy >= altura() * 1.3f) continue;
+            if (dx + dy < dm) { dm = dx + dy; k = j; }
+            if (sw[j] == bw[i] && scor[j] == bcor[i] && dx + dy < dc) { dc = dx + dy; certo = j; }
         }
-        if (k >= 0 && sw[k] == bw[i] && scor[k] == bcor[i]) por(i, k);
+        if (certo >= 0) por(i, certo);
         else if (k >= 0) {
             erros++;
             treme[i] = 0.6f;
@@ -286,6 +293,10 @@ final class Blocos extends Atividade {
         } else if (andou[id] < 2 * d.u) {
             treme[i] = 0.4f;
             d.tocar(Som.NOTA + Math.min(7, bw[i] + 1), 0.5f, 1);
+        } else {
+            // largado onde não há sítio (no ar ou longe): abana e volta para a mesa, sem contar como erro
+            treme[i] = 0.3f;
+            d.tocar(Som.TOQUE, 0.4f, 0.7f);
         }
     }
 
@@ -425,7 +436,6 @@ final class Blocos extends Atividade {
         g.fillRect(0, baseY() + c * 0.35f, w, h);
         g.color(0xFFE6BF8A);
         g.fillRect(0, baseY() + c * 0.35f, w, u * 0.8f);
-        int[][] md = MODELOS[nivel][modelo];
         // cartão com o desenho do modelo
         float[] k = cartao();
         g.color(0x22000000);
@@ -457,11 +467,11 @@ final class Blocos extends Atividade {
         g.fillRoundRect(px - c * 0.2f, by, PLACA * c + c * 0.4f, c * 0.22f, c * 0.1f);
         // sítios por encher: os que já se podem encher pulsam; os outros só se adivinham
         float pulsa = 0.5f + 0.5f * (float) Math.sin(d.tempo * 4);
-        for (int j = 0; j < n && nivel < SEM_SITIOS; j++) {
+        for (int j = 0; j < n && nivelRonda < SEM_SITIOS; j++) {
             if (cheio[j]) continue;
             float lx = lugarX(j) - sw[j] * c / 2, ly = lugarY(j) - hb / 2;
             boolean pode = livre(j);
-            int cor = nivel < 2 ? CORES[scor[j]] : 0xFF90A4AE;
+            int cor = nivelRonda < 2 ? CORES[scor[j]] : 0xFF90A4AE;
             g.color(Arte.alpha(cor, pode ? 0.18f + 0.14f * pulsa : 0.07f));
             g.fillRoundRect(lx, ly, sw[j] * c, hb, c * 0.12f);
             g.color(Arte.alpha(cor, pode ? 0.6f + 0.3f * pulsa : 0.2f));

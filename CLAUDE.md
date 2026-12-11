@@ -36,11 +36,16 @@ O `build.yml` do Setor Zero ignora pushes que só mexem em `dedinho/`.
   categoria → principal; no principal só sai com dois toques em 2 s); mão de ajuda ao fim de `DICA` s parado;
   sons com atraso `tocarDepois`; `festa()` no fim de uma ronda; `premio(pontos[, atraso])`; `novidade()`: há
   autocolantes por ver e brilham a categoria Brincar e a caderneta; `niveis()`/`contasNivel()`: no aro de cada jogo
-  com níveis, uma conta por nível, douradas até ao recorde e a do nível atual maior), `Atividade.java` (base:
+  com níveis, uma conta por nível, douradas até ao recorde e a do nível atual maior; os desenhos do menu abrem
+  quando o dedo se levanta (`segurar`); para os pais, segurar o dedo `APAGAR` = 4 s num jogo (ou numa categoria,
+  no principal) põe `nivel_`/`recorde_` a 0 (`apagarNiveis`), com um anel de contas a encher a partir de
+  `SEGURA_MIN` (`renderSegura`); o dedo que sai do desenho não apaga), `Atividade.java` (base:
   `entrar/update/render/down/move/up/dica`; jogo com níveis = `chave()` (nome do jogo) + `maxNivel()` (7: 8 níveis,
   cada um mais difícil; os últimos bem difíceis); `nivel(jogo, max)` lê `nivel_<jogo>` da `Store`; `guardarNivel`
   grava-o e, se for o mais alto, também `recorde_<jogo>` (`recorde()` usa o maior dos dois, para os dados antigos);
-  `ajustar`: sobe com até 1 erro por peça, desce com mais de 2), `Premios.java` (pontos guardados em `premio_pontos` ×10;
+  `ajustar`: sobe com até 1 erro por peça, desce com mais de 2; **o nível novo grava-se logo no fim da ronda, mas o
+  desenho da festa tem de continuar a ser o da ronda**: Blocos guarda `nivelRonda`/`md`, Cartas e Pesca guardam
+  `seguinte` e só mudam `nivel` na ronda nova (antes, o modelo 3 do nível 3 dos blocos fechava a app)), `Premios.java` (pontos guardados em `premio_pontos` ×10;
   limiar `8 + 2 × autocolantes`, até 30; presente: `ESPERA` (atraso) → `CAI` → `FECHADO` (espera um toque) →
   `ABERTO` → `VOA`; enquanto `ativo()` a brincadeira para e os toques vão para o presente; autocolantes `auto_<id>`
   (0-11 animais, 12-23 `Objetos.coisa`), sai sempre um que falta; `autocolante()`/`vazio()` desenham-nos).
@@ -52,13 +57,17 @@ O `build.yml` do Setor Zero ignora pushes que só mexem em `dedinho/`.
   de encaixar: `MODELOS[nivel]` = {animação `SALTA/ANDA/VOA`} + blocos {x, camada, largura, cor}, 2/3/4/5-6/6-7/
   7-8/6-7/8-9 blocos (até `MAXB` = 9, largura `PLACA` = 8, 6 camadas); cartão com o modelo; um bloco só encaixa num
   sítio `livre()` (os de baixo já postos) com a mesma largura e cor; sítios coloridos nos níveis 0-1, cinzentos nos
-  2-5 e invisíveis a partir de `SEM_SITIOS` = 6; a mesa tem 2 filas quando os blocos não cabem (`filas()`); pronta,
+  2-5 e invisíveis a partir de `SEM_SITIOS` = 6; largado ao alcance de um sítio livre onde serve, fica lá (mesmo que
+  outro esteja mais perto); largado longe de todos, abana sem ser erro; a mesa tem 2 filas quando os blocos não
+  cabem (`filas()`); pronta,
   a construção ganha cara e anda/voa/salta durante `VIVO` s), `Cartas.java` (cartas com um animal amigo, sem perder:
   carta = cor×100 + figura×10 + número (1-9; `cor()/fig()/num()`, `carta(cor, fig, num)`); algarismo nos cantos
   (`Arte.algarismo`) e figuras no meio (`PINTAS`); por nível `MAO`/`NCORES`/`NFIG`/`NNUM` e `REGRA` (`R_COR`,
   `R_FIG`, `R_NUM` somados); `UMA`: o amigo procura cartas que só deixam uma certa; `SO_ALGARISMO` (último): sem
-  figuras nem contagem; a carta que cai no monte conta-se com notas (`T_CONTA`) e o amigo espera pela contagem; o
-  amigo vira uma carta que a criança pode seguir 80% das vezes; o baralho só dá carta quando nenhuma serve),
+  figuras nem contagem; a carta que cai no monte conta-se com notas (`T_CONTA`; `acesa()` só durante a contagem) e o
+  amigo espera pela contagem; o amigo vira uma carta que a criança pode seguir 80% das vezes; o baralho só dá carta
+  quando nenhuma serve e o toque nele vem antes das cartas da mão (a que acabou de dar ainda sai de lá); ao alto,
+  a mão tem 2 filas quando as cartas se tapariam (`filas()`, `maoY(i)`)),
   `Pesca.java` (peixes em 2 anéis num lago; o anzol desce, acompanha a boca e apanha o peixe quando a abre; estados
   `LIVRE/DESCE/SOBE/BALDE`; nível 0: qualquer peixe até o lago ficar vazio; depois o balde pede (`pedir()`, balão
   `pedeX/Y/R`) `PEDIDOS` = 4 peixes por ronda e um peixe que não `serve()` faz "oh-oh" (erro); por nível `N`
@@ -106,13 +115,15 @@ O `build.yml` do Setor Zero ignora pushes que só mexem em `dedinho/`.
   brinquedo (blocos, cartas, pesca, argolas, bolo do princípio ao fim, deitado e ao alto), cada jogo de
   pensar com acertos, erros, subida e descida de nível e nível guardado; os jogos com níveis percorrem os 8 níveis
   deitados e ao alto (tamanhos, tudo dentro do ecrã e sem se tocar, regras de cada nível, recorde); contas de nível
-  no menu; presentes e caderneta, mão de ajuda e uma
+  no menu; cada modelo dos blocos até ao fim com a festa desenhada (`blocosModelos`); o baralho das cartas
+  (`cartasBaralho`); voltar ao primeiro nível no menu (`apagarNiveis`); presentes e caderneta, mão de ajuda e uma
   "criança a carregar em tudo" com vários dedos em 5 tamanhos de ecrã; tem de terminar com "ALL PASS"; `novo()`
   desliga os presentes com `premio_pontos` muito negativo, para não taparem as brincadeiras) e
   `dedinho/test/Capturas.java` (PNG de cada ecrã (principal, categorias e jogos), deitado e ao alto, e
   `animais.png` com os animais, as sombras, as comidas e os objetos, `cartas.png` com as cartas de 1 a 9, os
-  algarismos e as 9 formas, e `n4-<jogo>.png`/`n7-<jogo>.png` com cada jogo nos níveis 4 e 7). Comandos no `README.md` (secção Dedinho).
-- Versão: `android:versionName`/`versionCode` em `dedinho/AndroidManifest.xml` (atual 0.5.0 / 5). Subir a cada
+  algarismos e as 9 formas, `0-apagar.png` com o anel de voltar ao primeiro nível, e `n4-<jogo>.png`/`n7-<jogo>.png`
+  com cada jogo nos níveis 4 e 7). Comandos no `README.md` (secção Dedinho).
+- Versão: `android:versionName`/`versionCode` em `dedinho/AndroidManifest.xml` (atual 0.5.1 / 6). Subir a cada
   alteração da app. Os dois jogos são assinados com a chave fixa de `assinatura/` (ver "Testes e compilação"). Link do APK: `https://github.com/jokasman/Z/releases/download/dedinho-v<versionName>/Dedinho.apk`.
 
 ## Mapa dos ficheiros (Setor Zero)

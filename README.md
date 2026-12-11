@@ -143,7 +143,7 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
 
 Segunda app deste repositório, pensada para uma criança de 3 anos que nunca mexeu num telemóvel. Instala-se ao lado do Setor Zero, com outro nome e outro ícone (`pt.dedinho`). Não tem texto, pontos, tempo nem forma de perder. Qualquer toque, em qualquer sítio, faz um som e estrelinhas. Não tem anúncios, não usa a internet e não pede nenhuma autorização. Só guarda, no próprio telemóvel, o nível de cada jogo e os autocolantes ganhos.
 
-**Descarregar:** https://github.com/jokasman/Z/releases/download/dedinho-v0.5.0/Dedinho.apk
+**Descarregar:** https://github.com/jokasman/Z/releases/download/dedinho-v0.5.1/Dedinho.apk
 
 O ecrã principal só tem três desenhos grandes, um por categoria. Um toque abre a categoria, com os seus cinco jogos:
 
@@ -153,7 +153,11 @@ O ecrã principal só tem três desenhos grandes, um por categoria. Um toque abr
 | Brinquedos (aro azul) | Carta e blocos | Imitações de brincadeiras reais: blocos de encaixar, cartas, pesca, torre de argolas e fazer um bolo |
 | Pensar (aro dourado) | Formas com cara | Jogos de pensar |
 
-Nove jogos têm 8 níveis, cada um mais difícil do que o anterior, e os últimos são mesmo difíceis. Sobe-se um nível quando a criança acerta (no máximo um erro por peça) e desce-se quando erra muito (mais de dois por peça). Cada jogo guarda o nível em que vai e o nível mais alto a que a criança já chegou. No menu de cada categoria, o aro desses jogos tem 8 contas, uma por nível: as douradas são os níveis já alcançados e a maior é o nível em que vai jogar. Os balões, o arco-íris, o xilofone, o esconde-esconde, a caderneta e o bolo são brincadeiras livres, sem níveis.
+Nove jogos têm 8 níveis, cada um mais difícil do que o anterior, e os últimos são mesmo difíceis. Sobe-se um nível quando a criança acerta (no máximo um erro por peça) e desce-se quando erra muito (mais de dois por peça). Cada jogo guarda o nível em que vai e o nível mais alto a que a criança já chegou. No menu de cada categoria, o aro desses jogos tem 8 contas, uma por nível: as douradas são os níveis já alcançados e a maior é o nível em que vai jogar.
+
+**Voltar ao primeiro nível (para os pais):** no menu de uma categoria, segurar o dedo no desenho de um jogo, sem o levantar. Ao fim de meio segundo aparece à volta do desenho um anel de contas que vai enchendo. Quando enche (4 segundos), ouvem-se notas a descer e o jogo volta ao primeiro nível; o nível mais alto alcançado também se apaga. No ecrã principal, segurar o desenho de uma categoria faz o mesmo a todos os jogos dela. Levantar o dedo antes do fim (ou tirá-lo de cima do desenho) não apaga nada e abre o jogo como um toque normal.
+
+Os balões, o arco-íris, o xilofone, o esconde-esconde, a caderneta e o bolo são brincadeiras livres, sem níveis.
 
 **Brincar**
 

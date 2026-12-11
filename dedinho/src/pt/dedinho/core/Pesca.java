@@ -31,6 +31,8 @@ final class Pesca extends Atividade {
     /** Os últimos peixes que foram para o balde (para os desenhar lá dentro). */
     final int[] baldeCor = new int[6], baldePad = new int[6];
     int nivel, n, erros, feitos, estado, alvo = -1, apanhados, noBalde;
+    /** Nível do lago seguinte (-1 = nenhum): só muda quando chegam os peixes novos (senão os que ficam saltavam). */
+    int seguinte = -1;
     /** O peixe que o balde pede (níveis a partir do 1). */
     int pedeCor, pedePad;
     boolean pedeGrande;
@@ -44,6 +46,7 @@ final class Pesca extends Atividade {
 
     @Override void entrar() {
         nivel = nivel("pesca", MAX_NIVEL);
+        seguinte = -1;
         apanhados = 0;
         noBalde = 0;
         encher();
@@ -62,6 +65,8 @@ final class Pesca extends Atividade {
 
     /** Lago cheio de peixes novos: as combinações de cor, tamanho e desenho do nível, baralhadas. */
     void encher() {
+        if (seguinte >= 0) nivel = seguinte;
+        seguinte = -1;
         n = N[nivel];
         erros = 0;
         feitos = 0;
@@ -298,8 +303,8 @@ final class Pesca extends Atividade {
             novos = T_NOVOS;
             d.festa();
             d.premio(4, 2.2f);
-            nivel = ajustar(nivel, MAX_NIVEL, erros, nivel == 0 ? n : PEDIDOS);
-            guardarNivel("pesca", nivel);
+            seguinte = ajustar(nivel, MAX_NIVEL, erros, nivel == 0 ? n : PEDIDOS);
+            guardarNivel("pesca", seguinte);
         } else if (nivel > 0) pedir();
     }
 
