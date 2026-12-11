@@ -10,7 +10,7 @@ import pt.setorzero.core.Store;
 
 /** Testes do Dedinho no computador (sem Android). Termina com "ALL PASS". */
 public final class DedinhoTest {
-    static int falhas;
+    static int falhas, feitas;
 
     /** Som que só regista o que foi tocado. */
     static final class Gravador implements Som {
@@ -25,6 +25,7 @@ public final class DedinhoTest {
     }
 
     static void check(boolean ok, String msg) {
+        feitas++;
         if (!ok) {
             falhas++;
             System.out.println("FALHOU: " + msg);
@@ -134,6 +135,35 @@ public final class DedinhoTest {
                 }
             }
         }
+        // contas dos níveis no aro de cada jogo com níveis: dentro do ecrã e sem se tocarem; o recorde fica guardado
+        int comNiveis = 0;
+        for (int[] t : new int[][]{{1280, 720}, {2400, 1080}, {720, 1280}}) {
+            d.resize(t[0], t[1]);
+            for (int e = 1; e <= Dedinho.JOGOS; e++) {
+                float[] c = d.iconeJogo((e - 1) % Dedinho.POR_CATEGORIA);
+                float[][] p = d.contasNivel(e, c[0], c[1], c[2]);
+                Atividade a = d.atividade(e);
+                check((p != null) == (a.maxNivel() > 0), "o jogo " + e + " tem contas de nível só se tiver níveis");
+                if (p == null) continue;
+                if (t[0] == 1280) comNiveis++;
+                check(p.length == a.maxNivel() + 1, "uma conta por nível");
+                for (int k = 0; k < p.length; k++) {
+                    check(dentro(p[k][0], p[k][1], p[k][2] * 1.5f, p[k][2] * 1.5f, t[0], t[1]), "conta de nível dentro do ecrã");
+                    check(p[k][1] > c[1], "contas na parte de baixo do aro");
+                    if (k > 0) check(Dedinho.dist(p[k][0], p[k][1], p[k - 1][0], p[k - 1][1]) > p[k][2] * 2.8f, "contas de nível separadas");
+                }
+            }
+        }
+        check(comNiveis == 9, "9 jogos com níveis (" + comNiveis + ")");
+        Store sn = new Store.Memory();
+        sn.put("nivel_cartas", 2);
+        sn.put("recorde_cartas", 5);
+        Dedinho dn = novo(new Gravador(), 1280, 720, sn);
+        entrar(dn, Dedinho.CARTAS);
+        dn.back();
+        passar(dn, 0.5f);
+        render(dn, 1280, 720);
+        check(Atividade.recorde(sn, "cartas") == 5 && ((Cartas) dn.atividade(Dedinho.CARTAS)).nivel == 2, "o recorde e o nível atual ficam guardados à parte");
         // um toque fora dos desenhos não muda de ecrã, mas tem resposta
         int antes = g.ids.size();
         d.resize(1280, 720);
@@ -281,168 +311,229 @@ public final class DedinhoTest {
     static boolean perto(float a, float b, float tol) { return Math.abs(a - b) < tol; }
 
     static void formas() {
-        Gravador g = new Gravador();
-        Store st = new Store.Memory();
-        Dedinho d = novo(g, 1280, 720, st);
-        entrar(d, Dedinho.FORMAS);
-        Formas f = (Formas) d.atividade(Dedinho.FORMAS);
-        for (int nivel = 0; nivel <= 3; nivel++) {
-            passar(d, 1);
-            check(f.n == 2 + Math.min(nivel, 3), "formas: " + (2 + nivel) + " peças no nível " + nivel + " (" + f.n + ")");
-            for (int i = 0; i < f.n; i++) {
-                check(f.casa[i] != f.buraco[i] || f.n == 1, "formas: a peça " + i + " não começa por baixo do seu buraco");
-                for (int j = 0; j < i; j++) check(f.tipo[i] != f.tipo[j] && f.cor[i] != f.cor[j], "formas diferentes e cores diferentes");
+        for (int w : new int[]{1280, 720}) {
+            int h = w == 1280 ? 720 : 1280;
+            Gravador g = new Gravador();
+            Store st = new Store.Memory();
+            Dedinho d = novo(g, w, h, st);
+            entrar(d, Dedinho.FORMAS);
+            Formas f = (Formas) d.atividade(Dedinho.FORMAS);
+            for (int ronda = 0; ronda <= Formas.MAX_NIVEL; ronda++) {
+                int nivel = f.nivel;
+                String em = " (nível " + nivel + ", " + w + "x" + h + ")";
+                passar(d, 1);
+                check(f.n == Formas.N[nivel], "formas: " + Formas.N[nivel] + " peças" + em);
+                check(f.r() > Math.min(w, h) * 0.035f, "formas: peças grandes que cheguem para um dedo" + em);
+                for (int k = 0; k < f.n; k++) {
+                    check(dentro(f.buracoX(k), f.buracoY(k), f.r() * 1.1f, f.r() * 1.1f, w, h)
+                        && dentro(f.lugarX(k), f.casaYlugar(k), f.r() * 1.1f, f.r() * 1.1f, w, h), "formas: buracos e peças dentro do ecrã" + em);
+                    check(Dedinho.dist(f.buracoX(k), f.buracoY(k), d.botaoX(), d.botaoY()) > f.r() + d.botaoR(), "formas: buraco longe do botão da casa" + em);
+                    for (int j = 0; j < k; j++) {
+                        check(Dedinho.dist(f.buracoX(k), f.buracoY(k), f.buracoX(j), f.buracoY(j)) > f.r() * 2.4f, "formas: buracos separados" + em);
+                        check(Dedinho.dist(f.lugarX(k), f.casaYlugar(k), f.lugarX(j), f.casaYlugar(j)) > f.r() * 2.4f, "formas: peças separadas" + em);
+                    }
+                }
+                for (int i = 0; i < f.n; i++) {
+                    check(!f.porBaixo(f.buraco[i], f.casa[i]), "formas: a peça " + i + " não começa por baixo do seu buraco" + em);
+                    for (int j = 0; j < i; j++) {
+                        boolean par = nivel >= Formas.DOIS_TAMANHOS && i / 2 == j / 2;
+                        check(f.cor[i] != f.cor[j] && (par ? f.tipo[i] == f.tipo[j] && f.pequena[i] != f.pequena[j] : f.tipo[i] != f.tipo[j]),
+                            "formas: formas e cores diferentes (ou a mesma forma em dois tamanhos)" + em);
+                    }
+                }
+                // buraco errado (com dois tamanhos, o da mesma forma no outro tamanho): oh-oh e a peça volta para baixo
+                int ops = g.conta(Som.OPS), outro = f.buraco[1];
+                arrastar(d, f.x[0], f.y[0], f.buracoX(outro), f.buracoY(outro));
+                check(!f.posta[0] && g.conta(Som.OPS) == ops + 1, "formas: buraco errado não encaixa e diz oh-oh" + em);
+                passar(d, 1);
+                check(perto(f.x[0], f.casaX(0), 3) && perto(f.y[0], f.casaY(0), 3), "formas: a peça volta ao sítio" + em);
+                // largar entre os buracos e as peças: volta sem oh-oh
+                arrastar(d, f.x[0], f.y[0], w * 0.5f, (f.tabTopo() + f.tabAlt() + f.bandejaTopo()) / 2);
+                check(!f.posta[0] && g.conta(Som.OPS) == ops + 1, "formas: largar fora dos buracos não conta como erro" + em);
+                passar(d, 1);
+                int certos = g.conta(Som.CERTO);
+                for (int i = 0; i < f.n; i++) {
+                    // largar perto (não exatamente em cima) também encaixa
+                    arrastar(d, f.x[i], f.y[i], f.buracoX(f.buraco[i]) + f.r() * 0.8f, f.buracoY(f.buraco[i]) - f.r() * 0.6f);
+                    check(f.posta[i], "formas: a peça " + i + " encaixa no seu buraco" + em);
+                }
+                check(g.conta(Som.CERTO) == certos + f.n && f.festa > 0, "formas: cada peça certa faz som e no fim há festa" + em);
+                render(d, w, h);
+                passar(d, 3);
+                check(st.get("nivel_formas", 0) == Math.min(Formas.MAX_NIVEL, nivel + 1) && f.nivel == st.get("nivel_formas", 0), "formas: sobe de nível com poucos erros" + em);
+                check(st.get("recorde_formas", 0) == f.nivel, "formas: o recorde acompanha o nível" + em);
             }
-            // buraco errado: oh-oh e a peça volta para baixo
-            int ops = g.conta(Som.OPS), outro = (f.buraco[0] + 1) % f.n;
-            arrastar(d, f.x[0], f.y[0], f.buracoX(outro), f.buracoY());
-            check(!f.posta[0] && g.conta(Som.OPS) == ops + 1, "formas: buraco errado não encaixa e diz oh-oh");
+            // muitos erros fazem descer um nível, mas o recorde fica
             passar(d, 1);
-            check(perto(f.x[0], f.casaX(0), 3) && perto(f.y[0], f.casaY(), 3), "formas: a peça volta ao sítio");
-            // largar no meio do nada: volta sem oh-oh
-            arrastar(d, f.x[0], f.y[0], 640, 600);
-            check(!f.posta[0] && g.conta(Som.OPS) == ops + 1, "formas: largar fora dos buracos não conta como erro");
-            passar(d, 1);
-            int certos = g.conta(Som.CERTO);
-            for (int i = 0; i < f.n; i++) {
-                // largar perto (não exatamente em cima) também encaixa
-                arrastar(d, f.x[i], f.y[i], f.buracoX(f.buraco[i]) + f.r() * 0.8f, f.buracoY() - f.r() * 0.6f);
-                check(f.posta[i], "formas: a peça " + i + " encaixa no seu buraco");
+            for (int e = 0; e < 2 * f.n + 1; e++) {
+                arrastar(d, f.x[0], f.y[0], f.buracoX(f.buraco[1]), f.buracoY(f.buraco[1]));
+                passar(d, 1);
             }
-            check(g.conta(Som.CERTO) == certos + f.n && f.festa > 0, "formas: cada peça certa faz som e no fim há festa");
+            for (int i = 0; i < f.n; i++) arrastar(d, f.x[i], f.y[i], f.buracoX(f.buraco[i]), f.buracoY(f.buraco[i]));
             passar(d, 3);
-            check(st.get("nivel_formas", 0) == Math.min(3, nivel + 1), "formas: sobe de nível com poucos erros");
+            int menos = Formas.MAX_NIVEL - 1;
+            check(st.get("nivel_formas", 0) == menos && f.n == Formas.N[menos], "formas: com muitos erros desce um nível");
+            check(st.get("recorde_formas", 0) == Formas.MAX_NIVEL && Atividade.recorde(st, "formas") == Formas.MAX_NIVEL, "formas: o recorde fica");
+            // o nível fica guardado
+            Dedinho d2 = novo(new Gravador(), w, h, st);
+            entrar(d2, Dedinho.FORMAS);
+            check(((Formas) d2.atividade(Dedinho.FORMAS)).nivel == menos, "formas: o nível fica guardado para a próxima vez");
         }
-        // muitos erros fazem descer um nível
-        passar(d, 1);
-        for (int e = 0; e < 2 * f.n + 1; e++) {
-            int outro = (f.buraco[0] + 1) % f.n;
-            arrastar(d, f.x[0], f.y[0], f.buracoX(outro), f.buracoY());
-            passar(d, 1);
-        }
-        for (int i = 0; i < f.n; i++) arrastar(d, f.x[i], f.y[i], f.buracoX(f.buraco[i]), f.buracoY());
-        passar(d, 3);
-        check(st.get("nivel_formas", 0) == 2 && f.n == 4, "formas: com muitos erros desce um nível");
-        // o nível fica guardado
-        Dedinho d2 = novo(new Gravador(), 1280, 720, st);
-        entrar(d2, Dedinho.FORMAS);
-        check(((Formas) d2.atividade(Dedinho.FORMAS)).n == 4, "formas: o nível fica guardado para a próxima vez");
+        // guardados por versões antigas (só com o nível): o recorde é esse nível
+        Store velho = new Store.Memory();
+        velho.put("nivel_pares", 3);
+        check(Atividade.recorde(velho, "pares") == 3 && Atividade.recorde(velho, "formas") == 0, "recorde a partir do nível antigo");
     }
 
     static void pares() {
-        Gravador g = new Gravador();
-        Store st = new Store.Memory();
-        Dedinho d = novo(g, 1280, 720, st);
-        entrar(d, Dedinho.PARES);
-        Pares p = (Pares) d.atividade(Dedinho.PARES);
-        for (int nivel = 0; nivel <= 3; nivel++) {
-            check(p.n == Pares.PARES[nivel] * 2, "pares: " + Pares.PARES[nivel] + " pares no nível " + nivel);
-            for (int i = 0; i < p.n; i++) {
-                int iguais = 0;
-                for (int j = 0; j < p.n; j++) if (p.animal[j] == p.animal[i]) iguais++;
-                check(iguais == 2, "pares: cada animal aparece duas vezes");
-                check(p.cx(i) - p.cw() / 2 >= 0 && p.cx(i) + p.cw() / 2 <= 1280 && p.cy(i) - p.ch() / 2 >= 0 && p.cy(i) + p.ch() / 2 <= 720, "pares: carta dentro do ecrã");
-                check(Dedinho.dist(p.cx(i), p.cy(i), d.botaoX(), d.botaoY()) > d.botaoR() + p.cw() * 0.5f, "pares: carta longe do botão da casa");
+        for (int w : new int[]{1280, 720}) {
+            int h = w == 1280 ? 720 : 1280;
+            Gravador g = new Gravador();
+            Store st = new Store.Memory();
+            Dedinho d = novo(g, w, h, st);
+            entrar(d, Dedinho.PARES);
+            Pares p = (Pares) d.atividade(Dedinho.PARES);
+            for (int nivel = 0; nivel <= Pares.MAX_NIVEL; nivel++) {
+                String em = " (nível " + nivel + ", " + w + "x" + h + ")";
+                check(p.nivel == nivel && p.n == Pares.PARES[nivel] * 2, "pares: " + Pares.PARES[nivel] + " pares" + em);
+                check(p.cw() > Math.min(w, h) * 0.07f, "pares: cartas grandes que cheguem para um dedo (" + p.cw() + ")" + em);
+                boolean objetos = false;
+                for (int i = 0; i < p.n; i++) {
+                    int iguais = 0;
+                    for (int j = 0; j < p.n; j++) if (p.animal[j] == p.animal[i]) iguais++;
+                    check(iguais == 2, "pares: cada desenho aparece duas vezes" + em);
+                    if (p.animal[i] >= Arte.ANIMAIS) objetos = true;
+                    check(dentro(p.cx(i), p.cy(i), p.cw() / 2, p.ch() / 2, w, h), "pares: carta dentro do ecrã" + em);
+                    check(Dedinho.dist(p.cx(i), p.cy(i), d.botaoX(), d.botaoY()) > d.botaoR() + p.cw() * 0.5f, "pares: carta longe do botão da casa" + em);
+                    for (int j = 0; j < i; j++)
+                        check(Math.abs(p.cx(i) - p.cx(j)) > p.cw() || Math.abs(p.cy(i) - p.cy(j)) > p.ch(), "pares: cartas sem se tocarem" + em);
+                }
+                check(objetos == (nivel >= Pares.COM_OBJETOS), "pares: no último nível também há objetos" + em);
+                // duas diferentes: viram-se e voltam para baixo
+                int a = 0, b = 1;
+                while (p.animal[b] == p.animal[a]) b++;
+                tocar(d, p.cx(a), p.cy(a));
+                tocar(d, p.cx(b), p.cy(b));
+                check(p.estado[a] == Pares.CIMA && p.estado[b] == Pares.CIMA, "pares: duas cartas viradas");
+                passar(d, 1.5f);
+                check(p.estado[a] == Pares.BAIXO && p.estado[b] == Pares.BAIXO, "pares: diferentes voltam a virar-se");
+                // uma terceira carta enquanto se espera: fecha as duas e abre a nova
+                tocar(d, p.cx(a), p.cy(a));
+                tocar(d, p.cx(b), p.cy(b));
+                int c = 0;
+                while (c == a || c == b) c++;
+                tocar(d, p.cx(c), p.cy(c));
+                check(p.estado[c] == Pares.CIMA && p.estado[a] == Pares.BAIXO && p.estado[b] == Pares.BAIXO, "pares: tocar noutra carta não espera");
+                passar(d, 0.5f);
+                if (p.estado[c] == Pares.CIMA) tocar(d, p.cx(c), p.cy(c));
+                p.fechar();
+                int certos = g.conta(Som.CERTO);
+                for (int i = 0; i < p.n; i++) {
+                    if (p.estado[i] == Pares.FEITO) continue;
+                    int j = i + 1;
+                    while (p.animal[j] != p.animal[i]) j++;
+                    tocar(d, p.cx(i), p.cy(i));
+                    tocar(d, p.cx(j), p.cy(j));
+                    check(p.estado[i] == Pares.FEITO && p.estado[j] == Pares.FEITO, "pares: duas iguais ficam abertas");
+                }
+                passar(d, 0.6f);
+                check(g.conta(Som.CERTO) == certos + p.n / 2, "pares: cada par faz som");
+                render(d, w, h);
+                passar(d, 4);
+                check(st.get("nivel_pares", 0) == Math.min(Pares.MAX_NIVEL, nivel + 1), "pares: sobe de nível" + em);
             }
-            // duas diferentes: viram-se e voltam para baixo
-            int a = 0, b = 1;
-            while (p.animal[b] == p.animal[a]) b++;
-            tocar(d, p.cx(a), p.cy(a));
-            tocar(d, p.cx(b), p.cy(b));
-            check(p.estado[a] == Pares.CIMA && p.estado[b] == Pares.CIMA, "pares: duas cartas viradas");
-            passar(d, 1.5f);
-            check(p.estado[a] == Pares.BAIXO && p.estado[b] == Pares.BAIXO, "pares: diferentes voltam a virar-se");
-            // uma terceira carta enquanto se espera: fecha as duas e abre a nova
-            tocar(d, p.cx(a), p.cy(a));
-            tocar(d, p.cx(b), p.cy(b));
-            int c = 0;
-            while (c == a || c == b) c++;
-            tocar(d, p.cx(c), p.cy(c));
-            check(p.estado[c] == Pares.CIMA && p.estado[a] == Pares.BAIXO && p.estado[b] == Pares.BAIXO, "pares: tocar noutra carta não espera");
-            passar(d, 0.5f);
-            if (p.estado[c] == Pares.CIMA) tocar(d, p.cx(c), p.cy(c));
-            p.fechar();
-            int certos = g.conta(Som.CERTO);
-            for (int i = 0; i < p.n; i++) {
-                if (p.estado[i] == Pares.FEITO) continue;
-                int j = i + 1;
-                while (p.animal[j] != p.animal[i]) j++;
-                tocar(d, p.cx(i), p.cy(i));
-                tocar(d, p.cx(j), p.cy(j));
-                check(p.estado[i] == Pares.FEITO && p.estado[j] == Pares.FEITO, "pares: duas iguais ficam abertas");
-            }
-            passar(d, 0.6f);
-            check(g.conta(Som.CERTO) == certos + p.n / 2, "pares: cada par faz som");
-            passar(d, 4);
+            check(st.get("nivel_pares", 0) == Pares.MAX_NIVEL && st.get("recorde_pares", 0) == Pares.MAX_NIVEL, "pares: chega ao último nível");
         }
-        check(st.get("nivel_pares", 0) == 3, "pares: chega ao último nível");
     }
 
     static void sombras() {
-        Gravador g = new Gravador();
-        Store st = new Store.Memory();
-        Dedinho d = novo(g, 1280, 720, st);
-        entrar(d, Dedinho.SOMBRAS);
-        Sombras s = (Sombras) d.atividade(Dedinho.SOMBRAS);
-        for (int nivel = 0; nivel <= 3; nivel++) {
-            for (int q = 0; q < Sombras.PERGUNTAS; q++) {
-                check(s.k == Math.min(4, 2 + nivel), "sombras: " + s.k + " sombras no nível " + nivel);
-                check(s.opcao[s.certo] == s.alvo, "sombras: a sombra certa é do animal");
-                for (int i = 0; i < s.k; i++) {
-                    for (int j = 0; j < i; j++) check(!Sombras.parecidos(s.opcao[i], s.opcao[j]), "sombras: sombras todas diferentes (e nunca gato com porco)");
-                    for (int j = 0; j < i; j++) check(Dedinho.dist(s.sx(i), s.sy(i), s.sx(j), s.sy(j)) > s.sombraS() * 3, "sombras: sombras bem separadas");
-                    check(s.sx(i) + s.sombraS() * 1.5f <= 1280 && s.sy(i) + s.sombraS() * 1.5f <= 720 && s.sy(i) - s.sombraS() * 1.5f >= 0, "sombras: sombra dentro do ecrã");
+        for (int w : new int[]{1280, 720}) {
+            int h = w == 1280 ? 720 : 1280;
+            Gravador g = new Gravador();
+            Store st = new Store.Memory();
+            Dedinho d = novo(g, w, h, st);
+            entrar(d, Dedinho.SOMBRAS);
+            Sombras s = (Sombras) d.atividade(Dedinho.SOMBRAS);
+            for (int nivel = 0; nivel <= Sombras.MAX_NIVEL; nivel++) {
+                String em = " (nível " + nivel + ", " + w + "x" + h + ")";
+                boolean parecidos = false;
+                for (int q = 0; q < Sombras.PERGUNTAS; q++) {
+                    check(s.k == Sombras.K[nivel], "sombras: " + Sombras.K[nivel] + " sombras" + em);
+                    check(s.opcao[s.certo] == s.alvo, "sombras: a sombra certa é do animal");
+                    float ss = s.sombraS();
+                    check(ss > Math.min(w, h) * 0.06f, "sombras: sombras grandes" + em);
+                    for (int i = 0; i < s.k; i++) {
+                        for (int j = 0; j < i; j++) {
+                            check(s.opcao[i] != s.opcao[j], "sombras: sombras todas diferentes" + em);
+                            if (Sombras.parecidos(s.opcao[i], s.opcao[j])) parecidos = true;
+                            check(Dedinho.dist(s.sx(i), s.sy(i), s.sx(j), s.sy(j)) > ss * 2.8f, "sombras: sombras bem separadas" + em);
+                        }
+                        check(dentro(s.sx(i), s.sy(i), ss * 1.5f, ss * 1.5f, w, h), "sombras: sombra dentro do ecrã" + em);
+                        check(Dedinho.dist(s.sx(i), s.sy(i), s.animalX(), s.animalY()) > ss * 1.5f + s.animalS(), "sombras: sombra longe do animal" + em);
+                    }
+                    int errada = (s.certo + 1) % s.k, ops = g.conta(Som.OPS), p0 = s.pergunta;
+                    tocar(d, s.sx(errada), s.sy(errada));
+                    check(g.conta(Som.OPS) == ops + 1 && s.resolvido == 0, "sombras: sombra errada diz oh-oh");
+                    passar(d, 0.7f);
+                    tocar(d, s.sx(s.certo), s.sy(s.certo));
+                    check(s.resolvido > 0, "sombras: sombra certa resolve");
+                    tocar(d, s.sx(s.certo), s.sy(s.certo));
+                    render(d, w, h);
+                    passar(d, Sombras.RESOLVE + 0.1f);
+                    check(s.pergunta == p0 + 1 || s.festa > 0, "sombras: passa à pergunta seguinte");
                 }
-                int errada = (s.certo + 1) % s.k, ops = g.conta(Som.OPS), p0 = s.pergunta;
-                tocar(d, s.sx(errada), s.sy(errada));
-                check(g.conta(Som.OPS) == ops + 1 && s.resolvido == 0, "sombras: sombra errada diz oh-oh");
-                passar(d, 0.7f);
-                tocar(d, s.sx(s.certo), s.sy(s.certo));
-                check(s.resolvido > 0, "sombras: sombra certa resolve");
-                tocar(d, s.sx(s.certo), s.sy(s.certo));
-                passar(d, Sombras.RESOLVE + 0.1f);
-                check(s.pergunta == p0 + 1 || s.festa > 0, "sombras: passa à pergunta seguinte");
+                if (nivel < Sombras.COM_PARECIDOS) check(!parecidos, "sombras: nos primeiros níveis nunca há sombras parecidas" + em);
+                else check(parecidos, "sombras: nos últimos níveis há sombras parecidas" + em);
+                check(s.festa > 0, "sombras: festa ao fim de 4 perguntas");
+                passar(d, 3);
+                check(st.get("nivel_sombras", 0) == Math.min(Sombras.MAX_NIVEL, nivel + 1), "sombras: sobe de nível" + em);
             }
-            check(s.festa > 0, "sombras: festa ao fim de 4 perguntas");
-            passar(d, 3);
-            check(st.get("nivel_sombras", 0) == Math.min(3, nivel + 1), "sombras: sobe de nível");
         }
     }
 
     static void puzzle() {
-        Gravador g = new Gravador();
-        Store st = new Store.Memory();
-        Dedinho d = novo(g, 1280, 720, st);
-        entrar(d, Dedinho.PUZZLE);
-        Puzzle p = (Puzzle) d.atividade(Dedinho.PUZZLE);
-        int[] pecas = {2, 3, 4, 6};
-        for (int nivel = 0; nivel <= 3; nivel++) {
-            passar(d, 1);
-            check(p.n == pecas[nivel], "puzzle: " + pecas[nivel] + " peças no nível " + nivel + " (" + p.n + ")");
-            check(p.bx() > d.botaoX() + d.botaoR(), "puzzle: tabuleiro longe do botão da casa");
-            for (int i = 0; i < p.n; i++) {
-                float hw = p.pw() * p.esc[i] / 2, hh = p.ph() * p.esc[i] / 2;
-                check(p.x[i] - hw >= 0 && p.x[i] + hw <= 1280 && p.y[i] - hh >= 0 && p.y[i] + hh <= 720, "puzzle: peça " + i + " dentro do ecrã");
-                check(p.x[i] - hw > p.bx() + p.bw(), "puzzle: peça " + i + " começa fora do tabuleiro");
+        for (int w : new int[]{1280, 720}) {
+            int h = w == 1280 ? 720 : 1280;
+            Gravador g = new Gravador();
+            Store st = new Store.Memory();
+            Dedinho d = novo(g, w, h, st);
+            entrar(d, Dedinho.PUZZLE);
+            Puzzle p = (Puzzle) d.atividade(Dedinho.PUZZLE);
+            for (int nivel = 0; nivel <= Puzzle.MAX_NIVEL; nivel++) {
+                String em = " (nível " + nivel + ", " + w + "x" + h + ")";
+                passar(d, 1);
+                int pecas = Puzzle.GRELHA[nivel][0] * Puzzle.GRELHA[nivel][1];
+                check(p.n == pecas, "puzzle: " + pecas + " peças" + em);
+                check(p.bx() >= 0 && p.by() >= 0 && p.bx() + p.bw() <= w && p.by() + p.bh() <= h, "puzzle: tabuleiro dentro do ecrã" + em);
+                check(p.bx() > d.botaoX() + d.botaoR() || p.by() > d.botaoY() + d.botaoR(), "puzzle: tabuleiro longe do botão da casa" + em);
+                for (int i = 0; i < p.n; i++) {
+                    float hw = p.pw() * p.esc[i] / 2, hh = p.ph() * p.esc[i] / 2;
+                    check(dentro(p.x[i], p.y[i], hw, hh, w, h), "puzzle: peça " + i + " dentro do ecrã" + em);
+                    check(p.x[i] - hw > p.bx() + p.bw() || p.y[i] - hh > p.by() + p.bh(), "puzzle: peça " + i + " começa fora do tabuleiro" + em);
+                    check(Math.min(p.pw(), p.ph()) * p.esc[i] > Math.min(w, h) * 0.06f, "puzzle: peças grandes que cheguem para um dedo" + em);
+                    for (int j = 0; j < i; j++)
+                        check(Math.abs(p.x[i] - p.x[j]) > hw * 1.9f || Math.abs(p.y[i] - p.y[j]) > hh * 1.9f, "puzzle: peças de lado sem se taparem" + em);
+                }
+                // lugar errado: oh-oh e volta para o lado
+                int i0 = p.ordem[p.n - 1], outro = (i0 + 1) % p.n, ops = g.conta(Som.OPS);
+                float rx = p.rx[i0], ry = p.ry[i0];
+                arrastar(d, p.x[i0], p.y[i0], p.lugarX(outro), p.lugarY(outro));
+                check(!p.posta[i0] && g.conta(Som.OPS) == ops + 1, "puzzle: lugar errado diz oh-oh");
+                passar(d, 1);
+                check(perto(p.x[i0], rx, 3) && perto(p.y[i0], ry, 3), "puzzle: a peça volta para o lado");
+                int certos = g.conta(Som.CERTO);
+                for (int k = 0; k < 30; k++) {
+                    int i = -1;
+                    for (int j = p.n - 1; j >= 0 && i < 0; j--) if (!p.posta[p.ordem[j]]) i = p.ordem[j];
+                    if (i < 0) break;
+                    arrastar(d, p.x[i], p.y[i], p.lugarX(i) + p.pw() * 0.2f, p.lugarY(i) - p.ph() * 0.15f);
+                    check(p.posta[i], "puzzle: a peça " + i + " encaixa no seu lugar" + em);
+                }
+                check(g.conta(Som.CERTO) == certos + p.n && p.festa > 0, "puzzle: todas as peças e festa");
+                render(d, w, h);
+                passar(d, 3.5f);
+                check(st.get("nivel_puzzle", 0) == Math.min(Puzzle.MAX_NIVEL, nivel + 1), "puzzle: sobe de nível" + em);
             }
-            // lugar errado: oh-oh e volta para o lado
-            int i0 = p.ordem[p.n - 1], outro = (i0 + 1) % p.n, ops = g.conta(Som.OPS);
-            float rx = p.rx[i0];
-            arrastar(d, p.x[i0], p.y[i0], p.lugarX(outro), p.lugarY(outro));
-            check(!p.posta[i0] && g.conta(Som.OPS) == ops + 1, "puzzle: lugar errado diz oh-oh");
-            passar(d, 1);
-            check(perto(p.x[i0], rx, 3), "puzzle: a peça volta para o lado");
-            int certos = g.conta(Som.CERTO);
-            for (int k = 0; k < 20; k++) {
-                int i = -1;
-                for (int j = p.n - 1; j >= 0 && i < 0; j--) if (!p.posta[p.ordem[j]]) i = p.ordem[j];
-                if (i < 0) break;
-                arrastar(d, p.x[i], p.y[i], p.lugarX(i) + p.pw() * 0.2f, p.lugarY(i) - p.ph() * 0.15f);
-                check(p.posta[i], "puzzle: a peça " + i + " encaixa no seu lugar");
-            }
-            check(g.conta(Som.CERTO) == certos + p.n && p.festa > 0, "puzzle: todas as peças e festa");
-            passar(d, 3.5f);
-            check(st.get("nivel_puzzle", 0) == Math.min(3, nivel + 1), "puzzle: sobe de nível");
         }
     }
 
@@ -475,64 +566,103 @@ public final class DedinhoTest {
         check(p != null && p[0] == x.centro(x.acesa()), "a mão de ajuda aponta para a lâmina acesa");
     }
 
+    static int vozes(Gravador g) {
+        int n = 0;
+        for (int id : g.ids) if (Arte.ehVoz(id)) n++;
+        return n;
+    }
+
     static void comer() {
         for (int w : new int[]{1280, 720}) {
             int h = w == 1280 ? 720 : 1280;
-            Gravador g = new Gravador();
-            Store st = new Store.Memory();
-            Dedinho d = novo(g, w, h, st);
-            entrar(d, Dedinho.COMER);
-            Comer c = (Comer) d.atividade(Dedinho.COMER);
-            for (int ronda = 0; ronda < 3; ronda++) {
-                int nivel = c.nivel;
-                check(c.k == 2 + nivel, "comer: " + (2 + nivel) + " comidas na mesa no nível " + nivel);
+            Dedinho d = null;
+            Gravador g = null;
+            Comer c = null;
+            for (int nivel = 0; nivel <= Comer.MAX_NIVEL; nivel++) {
+                String em = " (nível " + nivel + ", " + w + "x" + h + ")";
+                g = new Gravador();
+                Store st = new Store.Memory();
+                st.put("nivel_comer", nivel);
+                d = novo(g, w, h, st);
+                entrar(d, Dedinho.COMER);
+                c = (Comer) d.atividade(Dedinho.COMER);
+                check(c.nivel == nivel && c.k == Comer.K[nivel] && c.nquer == Comer.QUER[nivel],
+                    "comer: " + Comer.K[nivel] + " comidas na mesa e " + Comer.QUER[nivel] + " pedidas" + em);
+                boolean comErros = nivel == 2;
                 for (int a = 0; a < Comer.ANIMAIS_RONDA; a++) {
                     passar(d, Comer.T_ENTRA + 0.1f);
-                    check(c.estado == Comer.ESPERA, "comer: o animal chega e espera");
-                    check(c.certa() >= 0, "comer: a comida do animal está na mesa");
+                    check(c.estado == Comer.ESPERA, "comer: o animal chega e espera" + em);
+                    float r = c.r();
+                    check(r > Math.min(w, h) * 0.035f, "comer: comida grande que chegue para um dedo (" + r + ")" + em);
                     for (int i = 0; i < c.k; i++) {
-                        for (int j = 0; j < i; j++) check(c.comida[i] != c.comida[j], "comer: comidas diferentes na mesa");
-                        float r = c.r();
-                        check(c.x[i] - r >= 0 && c.x[i] + r <= w && c.y[i] + r <= h, "comer: comida dentro do ecrã " + w + "x" + h);
+                        for (int j = 0; j < i; j++) {
+                            check(c.comida[i] != c.comida[j], "comer: comidas diferentes na mesa" + em);
+                            check(Dedinho.dist(c.casaX(i), c.casaY(i), c.casaX(j), c.casaY(j)) > r * 2.2f, "comer: comidas separadas" + em);
+                        }
+                        check(dentro(c.casaX(i), c.casaY(i), r, r, w, h), "comer: comida dentro do ecrã" + em);
+                        check(Dedinho.dist(c.casaX(i), c.casaY(i), c.bocaX(), c.bocaY()) > c.s() * 1.3f + r, "comer: a mesa fica longe da boca" + em);
                     }
-                    check(c.pensaX() + c.pensaR() <= w && c.pensaY() - c.pensaR() >= 0, "comer: balão de pensamento dentro do ecrã");
+                    for (int q = 0; q < c.nquer; q++) {
+                        boolean naMesa = false;
+                        for (int i = 0; i < c.k; i++) if (c.comida[i] == c.quer[q]) naMesa = true;
+                        check(naMesa, "comer: as comidas pedidas estão na mesa" + em);
+                        for (int j = 0; j < q; j++) check(c.quer[q] != c.quer[j], "comer: pede comidas diferentes" + em);
+                    }
+                    check(c.quer[0] == c.animal, "comer: o animal pede sempre a sua comida" + em);
+                    check(c.pensaX() + c.pensaR() <= w && c.pensaY() - c.pensaR() >= 0, "comer: balão de pensamento dentro do ecrã" + em);
                     check(c.ax() - c.s() >= 0 && Dedinho.dist(c.ax(), c.ay(), d.botaoX(), d.botaoY()) > c.s() + d.botaoR(),
-                        "comer: o animal não fica debaixo do botão da casa");
+                        "comer: o animal não fica debaixo do botão da casa" + em);
                     int bicho = c.animal;
-                    for (int k = 1; ronda == 1 && k <= 2; k++) {
+                    for (int k = 0; comErros && k < 2; k++) {
                         // comida errada: "oh-oh", o animal abana a cabeça e a comida volta para a mesa
-                        int e = (c.certa() + k) % c.k;
+                        int e = -1;
+                        for (int i = 0; i < c.k; i++) if (!c.foi[i] && !c.falta(c.comida[i])) e = i;
                         int ops = g.conta(Som.OPS);
                         arrastar(d, c.x[e], c.y[e], c.bocaX(), c.bocaY());
                         check(g.conta(Som.OPS) == ops + 1 && c.abana > 0 && c.estado == Comer.ESPERA, "comer: comida errada faz oh-oh");
                         passar(d, 1);
-                        check(perto(c.x[e], c.casaX(e), 2) && perto(c.y[e], c.casaY(), 2), "comer: a comida errada volta para a mesa");
+                        check(perto(c.x[e], c.casaX(e), 2) && perto(c.y[e], c.casaY(e), 2), "comer: a comida errada volta para a mesa");
                     }
-                    int nham = g.conta(Som.NHAM), vozes = 0;
-                    for (int id : g.ids) if (Arte.ehVoz(id)) vozes++;
-                    int i = c.certa();
-                    arrastar(d, c.x[i], c.y[i], c.bocaX() + c.s() * 0.5f, c.bocaY());
-                    check(c.estado == Comer.COME, "comer: a comida certa na boca é comida");
-                    passar(d, Comer.T_COME - 0.1f);
-                    int vozes2 = 0;
-                    for (int id : g.ids) if (Arte.ehVoz(id)) vozes2++;
-                    check(g.conta(Som.NHAM) == nham + 3 && vozes2 == vozes + 1, "comer: nham, nham, nham e o animal fala");
-                    passar(d, 0.2f + Comer.T_SAI + 0.1f);
+                    if (nivel >= Comer.ESCONDE && a == 0) {
+                        // no último nível o balão esconde o pedido; tocar no animal mostra-o outra vez
+                        passar(d, Comer.T_MOSTRA + 0.1f);
+                        check(c.mostra <= 0, "comer: o pedido esconde-se" + em);
+                        render(d, w, h);
+                        tocar(d, c.ax(), c.ay() - c.s() * 0.5f);
+                        check(c.mostra > Comer.T_DE_NOVO - 0.1f, "comer: tocar no animal mostra o pedido outra vez" + em);
+                    }
+                    for (int q = 0; q < c.nquer; q++) {
+                        int nham = g.conta(Som.NHAM), v = vozes(g);
+                        int i = c.certa();
+                        check(i >= 0, "comer: falta comida que está na mesa" + em);
+                        if (i < 0) break;
+                        arrastar(d, c.x[i], c.y[i], c.bocaX() + c.s() * 0.5f, c.bocaY());
+                        check(c.estado == Comer.COME, "comer: a comida certa na boca é comida" + em);
+                        if (q < c.nquer - 1) {
+                            render(d, w, h);
+                            passar(d, Comer.T_PROVA + 0.1f);
+                            check(c.estado == Comer.ESPERA && c.faltam() == c.nquer - 1 - q, "comer: o animal ainda quer mais" + em);
+                            passar(d, 0.3f);
+                            check(g.conta(Som.NHAM) == nham + 3, "comer: nham, nham, nham" + em);
+                        } else {
+                            passar(d, Comer.T_COME - 0.1f);
+                            check(g.conta(Som.NHAM) == nham + 3 && vozes(g) == v + 1, "comer: nham, nham, nham e o animal fala" + em);
+                            passar(d, 0.2f + Comer.T_SAI + 0.1f);
+                        }
+                    }
                     if (a < Comer.ANIMAIS_RONDA - 1) check(c.animal != bicho, "comer: chega outro animal");
                 }
-                check(c.festa > 0, "comer: festa no fim da ronda");
+                check(c.festa > 0, "comer: festa no fim da ronda" + em);
                 passar(d, 3);
-                check(st.get("nivel_comer", 0) == (ronda == 1 ? nivel : Math.min(Comer.MAX_NIVEL, nivel + 1)),
-                    "comer: o nível sobe sem erros e mantém-se com dois erros por animal (ronda " + ronda + ")");
+                int esperado = comErros ? nivel : Math.min(Comer.MAX_NIVEL, nivel + 1);
+                check(st.get("nivel_comer", 0) == esperado && st.get("recorde_comer", 0) == esperado,
+                    "comer: o nível sobe sem erros e mantém-se com dois erros por animal" + em);
             }
             // tocar no animal faz falar; largar a comida longe não conta como erro
             passar(d, Comer.T_ENTRA + 0.1f);
-            int vozes = 0;
-            for (int id : g.ids) if (Arte.ehVoz(id)) vozes++;
+            int v = vozes(g);
             tocar(d, c.ax(), c.ay() - c.s() * 0.5f);
-            int depois = 0;
-            for (int id : g.ids) if (Arte.ehVoz(id)) depois++;
-            check(depois == vozes + 1, "comer: tocar no animal faz falar");
+            check(vozes(g) == v + 1, "comer: tocar no animal faz falar");
             int erros = c.erros;
             arrastar(d, c.x[0], c.y[0], w * 0.9f, h * 0.1f);
             check(c.erros == erros && c.estado == Comer.ESPERA, "comer: largar a comida longe não é erro");
@@ -568,8 +698,8 @@ public final class DedinhoTest {
         passar(d, Premios.T_ABERTO + Premios.T_VOA + 0.1f);
         check(!d.premios.ativo(), "o autocolante voa para a caderneta");
         passar(d, 0.5f);
-        check(perto(f.y[0], f.casaY(), 2), "a brincadeira continua");
-        arrastar(d, f.x[0], f.y[0], f.buracoX(f.buraco[0]), f.buracoY());
+        check(perto(f.y[0], f.casaY(0), 2), "a brincadeira continua");
+        arrastar(d, f.x[0], f.y[0], f.buracoX(f.buraco[0]), f.buracoY(f.buraco[0]));
         check(f.posta[0], "depois do presente, os toques voltam para a brincadeira");
         // os pontos ficam guardados
         Dedinho d2 = new Dedinho(new Gravador(), st);
@@ -665,10 +795,18 @@ public final class DedinhoTest {
                     }
                     check(larg <= Blocos.PLACA && m.length - 1 <= Blocos.MAXB, "blocos: o modelo cabe na base");
                 }
-            for (int ronda = 0; ronda < 5; ronda++) {
+            for (int ronda = 0; ronda <= Blocos.MAX_NIVEL + 1; ronda++) {
                 passar(d, 1);
                 int nivel = b.nivel;
-                check(b.n == Blocos.MODELOS[nivel][b.modelo].length - 1 && b.n >= 2 + Math.min(nivel, 2), "blocos: número de blocos do nível " + nivel);
+                int menos = 99;
+                for (int[][] m : Blocos.MODELOS[nivel]) menos = Math.min(menos, m.length - 1);
+                if (nivel > 0) {
+                    int antes = 99;
+                    for (int[][] m : Blocos.MODELOS[nivel - 1]) antes = Math.min(antes, m.length - 1);
+                    check(menos >= antes || nivel == Blocos.SEM_SITIOS, "blocos: cada nível tem pelo menos tantos blocos como o anterior (" + nivel + ")");
+                }
+                check(b.n == Blocos.MODELOS[nivel][b.modelo].length - 1 && b.n >= 2 && b.n <= Blocos.MAXB, "blocos: número de blocos do nível " + nivel);
+                check(b.c() > Math.min(w, h) * 0.035f, "blocos: blocos grandes que cheguem para um dedo (nível " + nivel + ", " + w + "x" + h + ")");
                 float c = b.c();
                 for (int i = 0; i < b.n; i++) {
                     check(dentro(b.x[i], b.y[i], b.bw[i] * c * b.esc[i] / 2, c * b.esc[i] * 0.6f, w, h), "blocos: bloco " + i + " na mesa, dentro do ecrã " + w + "x" + h);
@@ -677,6 +815,9 @@ public final class DedinhoTest {
                 float[] k = b.cartao();
                 check(k[0] >= 0 && k[1] >= 0 && k[0] + k[2] <= w && k[1] + k[3] <= h, "blocos: desenho do modelo dentro do ecrã");
                 check(k[0] > d.botaoX() + d.botaoR() || k[1] > d.botaoY() + d.botaoR(), "blocos: desenho do modelo longe do botão da casa");
+                float topo = h;
+                for (int i = 0; i < b.n; i++) topo = Math.min(topo, b.lugarY(i) - c * 0.6f);
+                check(k[1] + k[3] < topo || k[0] + k[2] < b.placaX(), "blocos: o desenho do modelo não tapa a construção (nível " + nivel + ", " + w + "x" + h + ")");
                 if (ronda == 1) {
                     // bloco errado no sítio livre: "oh-oh" e volta para a mesa
                     int[] p = b.proximo();
@@ -703,11 +844,36 @@ public final class DedinhoTest {
                 for (int f = 0; f < 6; f++) { passar(d, 0.45f); render(d, w, h); }
                 check(st.get("nivel_blocos", 0) == Atividade.ajustar(nivel, Blocos.MAX_NIVEL, erros, b.n), "blocos: nível ajustado e guardado");
             }
-            check(b.nivel == Blocos.MAX_NIVEL, "blocos: sem erros chega ao último nível");
+            check(b.nivel == Blocos.MAX_NIVEL && st.get("recorde_blocos", 0) == Blocos.MAX_NIVEL, "blocos: sem erros chega ao último nível");
         }
     }
 
     static void cartas() {
+        // a carta que cai no monte conta-se com notas a subir (uma por figura) e o amigo espera; no último nível não
+        for (int nivel : new int[]{3, Cartas.SO_ALGARISMO}) {
+            Gravador g = new Gravador();
+            Store st = new Store.Memory();
+            st.put("nivel_cartas", nivel);
+            Dedinho d = novo(g, 1280, 720, st);
+            entrar(d, Dedinho.CARTAS);
+            Cartas c = (Cartas) d.atividade(Dedinho.CARTAS);
+            for (int vez = 0; vez < 3; vez++) {
+                for (int k = 0; k < 40 && c.estado != Cartas.CRIANCA; k++) passar(d, 0.2f);
+                passar(d, 0.5f);
+                if (c.servem() == 0) tocar(d, c.baralhoX(), c.baralhoY());
+                int i = c.primeiraQueServe(), num = Cartas.num(c.mao[i]);
+                g.ids.clear();
+                tocar(d, c.mx[i], c.my[i]);
+                int conta = nivel >= Cartas.SO_ALGARISMO ? 0 : num;
+                passar(d, 0.3f + Cartas.T_CONTA * conta);
+                if (num > 2) check(c.estado == Cartas.AMIGO, "cartas: o amigo espera pela contagem (" + num + ")");
+                passar(d, 0.2f);
+                int notas = 0;
+                for (int id : g.ids) if (id >= Som.NOTA && id < Som.NOTA + 8) notas++;
+                check(notas == conta, "cartas: conta " + conta + " notas na carta " + num + " (" + notas + ", nível " + nivel + ")");
+                if (c.estado == Cartas.FIM) break;
+            }
+        }
         for (int w : new int[]{1280, 720}) {
             int h = w == 1280 ? 720 : 1280;
             Gravador g = new Gravador();
@@ -715,20 +881,33 @@ public final class DedinhoTest {
             Dedinho d = novo(g, w, h, st);
             entrar(d, Dedinho.CARTAS);
             Cartas c = (Cartas) d.atividade(Dedinho.CARTAS);
-            int viradas = 0, seguiveis = 0;
-            for (int ronda = 0; ronda < 5; ronda++) {
+            int viradas = 0, seguiveis = 0, umaTurnos = 0, umaSo = 0;
+            for (int ronda = 0; ronda <= Cartas.MAX_NIVEL + 1; ronda++) {
                 int nivel = c.nivel;
+                String em = " (nível " + nivel + ", " + w + "x" + h + ")";
                 passar(d, 1.5f);
-                check(c.estado == Cartas.CRIANCA && c.topo() >= 0, "cartas: o amigo vira a primeira carta");
-                check(c.maoN == Cartas.MAO[nivel], "cartas: " + Cartas.MAO[nivel] + " cartas na mão no nível " + nivel);
+                check(c.estado == Cartas.CRIANCA && c.topo() >= 0, "cartas: o amigo vira a primeira carta" + em);
+                check(c.maoN == Cartas.MAO[nivel], "cartas: " + Cartas.MAO[nivel] + " cartas na mão" + em);
                 for (int i = 0; i < c.maoN; i++)
-                    check(dentro(c.maoX(i), c.maoY(), c.cw() / 2, c.ch() / 2, w, h), "cartas: carta da mão dentro do ecrã " + w + "x" + h);
+                    check(dentro(c.maoX(i), c.maoY(), c.cw() / 2, c.ch() / 2, w, h), "cartas: carta da mão dentro do ecrã" + em);
                 check(dentro(c.monteX(), c.monteY(), c.cw() / 2, c.ch() / 2, w, h) && dentro(c.baralhoX(), c.baralhoY(), c.cw() / 2, c.ch() / 2, w, h), "cartas: monte e baralho dentro do ecrã");
+                check(c.cw() > Math.min(w, h) * 0.12f, "cartas: cartas grandes" + em);
                 int erros = 0;
-                for (int jog = 0; jog < 40 && c.estado != Cartas.FIM; jog++) {
+                for (int jog = 0; jog < 300 && c.estado != Cartas.FIM; jog++) {
                     if (c.estado != Cartas.CRIANCA) { passar(d, 0.2f); continue; }
+                    int tp = c.topo();
+                    check(Cartas.cor(tp) < Cartas.NCORES[nivel] && Cartas.fig(tp) < Cartas.NFIG[nivel] && Cartas.num(tp) >= 1 && Cartas.num(tp) <= Cartas.NNUM[nivel], "cartas: carta do amigo do nível" + em);
+                    for (int i = 0; i < c.maoN; i++) {
+                        int k = c.mao[i];
+                        check(Cartas.cor(k) < Cartas.NCORES[nivel] && Cartas.fig(k) < Cartas.NFIG[nivel] && Cartas.num(k) >= 1 && Cartas.num(k) <= Cartas.NNUM[nivel], "cartas: cartas da mão do nível" + em);
+                        boolean cor = Cartas.cor(k) == Cartas.cor(tp), fig = Cartas.fig(k) == Cartas.fig(tp), num = Cartas.num(k) == Cartas.num(tp);
+                        int r = Cartas.REGRA[nivel];
+                        boolean espera = (r & Cartas.R_COR) != 0 && cor || (r & Cartas.R_FIG) != 0 && fig || (r & Cartas.R_NUM) != 0 && num;
+                        check(c.serve(k) == espera, "cartas: serve com a regra do nível" + em);
+                    }
                     viradas++;
                     if (c.servem() > 0) seguiveis++;
+                    if (Cartas.UMA[nivel] && c.servem() > 0) { umaTurnos++; if (c.servem() == 1) umaSo++; }
                     if (ronda == 2 && erros == 0) {
                         for (int i = 0; i < c.maoN; i++)
                             if (!c.serve(c.mao[i])) {
@@ -744,7 +923,7 @@ public final class DedinhoTest {
                     if (c.servem() > 0) {
                         // a criança que tem carta não tira do baralho
                         tocar(d, c.baralhoX(), c.baralhoY());
-                        check(c.maoN == n, "cartas: com carta que serve, o baralho não dá mais");
+                        check(c.maoN == n, "cartas: com carta que serve, o baralho não dá mais (nível " + nivel + ", " + w + "x" + h + ", " + c.estado + ", " + n + " -> " + c.maoN + ")");
                         int i = c.primeiraQueServe();
                         if (jog % 2 == 0) tocar(d, c.mx[i], c.my[i]);
                         else arrastar(d, c.mx[i], c.my[i], c.monteX(), c.monteY());
@@ -754,20 +933,20 @@ public final class DedinhoTest {
                         check(c.maoN == n + 1 && c.serve(c.mao[c.maoN - 1]), "cartas: sem carta que sirva, o baralho dá uma que serve");
                     }
                     passar(d, 0.4f);
+                    if (jog % 3 == 0) render(d, w, h);
                 }
-                check(c.estado == Cartas.FIM, "cartas: a mão fica vazia e há festa");
+                check(c.estado == Cartas.FIM, "cartas: a mão fica vazia e há festa" + em);
                 passar(d, Cartas.T_FIM + 0.1f);
-                check(st.get("nivel_cartas", 0) == Atividade.ajustar(nivel, Cartas.MAX_NIVEL, erros, Cartas.MAO[nivel]), "cartas: nível ajustado e guardado");
+                check(st.get("nivel_cartas", 0) == Atividade.ajustar(nivel, Cartas.MAX_NIVEL, erros, Cartas.MAO[nivel]), "cartas: nível ajustado e guardado" + em);
                 render(d, w, h);
             }
+            check(c.nivel == Cartas.MAX_NIVEL && st.get("recorde_cartas", 0) == Cartas.MAX_NIVEL, "cartas: sem muitos erros chega ao último nível");
             check(seguiveis >= viradas * 0.6f, "cartas: quase sempre há uma carta que serve (" + seguiveis + "/" + viradas + ")");
+            check(umaTurnos > 0 && umaSo >= umaTurnos * 0.6f, "cartas: nos níveis difíceis quase sempre só uma carta serve (" + umaSo + "/" + umaTurnos + ")");
             // tocar no amigo faz falar
-            int vozes = 0;
-            for (int id : g.ids) if (Arte.ehVoz(id)) vozes++;
+            int v = vozes(g);
             tocar(d, c.amigoX(), c.amigoY());
-            int depois = 0;
-            for (int id : g.ids) if (Arte.ehVoz(id)) depois++;
-            check(depois == vozes + 1, "cartas: tocar no amigo faz falar");
+            check(vozes(g) == v + 1, "cartas: tocar no amigo faz falar");
         }
     }
 
@@ -775,49 +954,114 @@ public final class DedinhoTest {
         for (int w : new int[]{1280, 720}) {
             int h = w == 1280 ? 720 : 1280;
             Gravador g = new Gravador();
-            Dedinho d = novo(g, w, h);
+            Store st = new Store.Memory();
+            Dedinho d = novo(g, w, h, st);
             entrar(d, Dedinho.PESCA);
             Pesca p = (Pesca) d.atividade(Dedinho.PESCA);
             check(dentro(p.lagoX(), p.lagoY(), p.lagoRx(), p.lagoRy(), w, h), "pesca: o lago cabe no ecrã " + w + "x" + h);
             check(dentro(p.baldeX(), p.baldeY(), p.tam() * 1.2f, p.tam() * 1.2f, w, h), "pesca: o balde cabe no ecrã");
-            for (int volta = 0; volta < 2; volta++) {
-                for (int k = 0; k < Pesca.N; k++) {
-                    int i = -1;
-                    for (int j = 0; j < Pesca.N; j++) if (p.nada[j]) { i = j; break; }
-                    check(i >= 0, "pesca: ainda há peixes");
+            check(dentro(p.pedeX(), p.pedeY(), p.pedeR() * 1.3f, p.pedeR() * 1.3f, w, h), "pesca: o balão do pedido cabe no ecrã");
+            float ex = (p.pedeX() - p.lagoX()) / p.lagoRx(), ey = (p.pedeY() - p.lagoY()) / p.lagoRy();
+            check(ex * ex + ey * ey > 1.2f, "pesca: o balão do pedido fica fora do lago");
+            for (int ronda = 0; ronda <= Pesca.MAX_NIVEL + 1; ronda++) {
+                int nivel = p.nivel;
+                String em = " (nível " + nivel + ", " + w + "x" + h + ")";
+                check(p.n == Pesca.N[nivel], "pesca: " + Pesca.N[nivel] + " peixes" + em);
+                boolean[] cores = new boolean[Pesca.CORES.length], pads = new boolean[3];
+                boolean grande = false, pequeno = false;
+                for (int i = 0; i < p.n; i++) {
+                    cores[p.cor[i]] = true;
+                    pads[p.padrao[i]] = true;
+                    if (p.grande[i]) grande = true; else pequeno = true;
+                }
+                int nc = 0, np = 0;
+                for (boolean b : cores) if (b) nc++;
+                for (boolean b : pads) if (b) np++;
+                check(nc == Math.min(p.n, Pesca.NCOR[nivel]) && np == Pesca.NPAD[nivel] && pequeno == Pesca.TAM[nivel] && grande,
+                    "pesca: cores, desenhos e tamanhos do nível" + em);
+                int pedidos = nivel == 0 ? p.n : Pesca.PEDIDOS, erros = 0;
+                for (int k = 0; k < pedidos; k++) {
+                    int servem = 0;
+                    for (int j = 0; j < p.n; j++) if (p.nada[j] && p.serve(j)) servem++;
+                    check(servem >= 1, "pesca: há sempre um peixe como o pedido" + em);
+                    int i = p.bom();
+                    float tt = 0;
+                    while (i < 0 && tt < 10) { passar(d, 0.1f); tt += 0.1f; i = p.bom(); }
+                    check(i >= 0, "pesca: há um peixe que se pode apanhar" + em);
                     if (i < 0) break;
+                    if (ronda == 2 && k == 0) {
+                        // peixe que não é o pedido: oh-oh e foge
+                        int j = -1;
+                        for (int q = 0; q < p.n; q++)
+                            if (p.nada[q] && !p.serve(q) && !p.fundo(q) && Dedinho.dist(p.px(q), p.py(q), p.px(i), p.py(i)) > p.tam() * 2) j = q;
+                        if (j >= 0) {
+                            int ops = g.conta(Som.OPS);
+                            tocar(d, p.px(j), p.py(j));
+                            check(g.conta(Som.OPS) == ops + 1 && p.estado == Pesca.LIVRE && p.erros == 1 && p.abana[j] > 0, "pesca: peixe errado faz oh-oh" + em);
+                            erros = 1;
+                            i = p.bom();
+                            if (i < 0) break;
+                        }
+                    }
                     tocar(d, p.px(i), p.py(i));
-                    check(p.estado == Pesca.DESCE && p.alvo == i, "pesca: tocar num peixe faz descer o anzol");
+                    check(p.estado == Pesca.DESCE && p.alvo == i, "pesca: tocar no peixe pedido faz descer o anzol" + em);
                     // enquanto o anzol desce, outro peixe tocado só abana
                     int outro = -1;
-                    for (int j = 0; j < Pesca.N; j++) if (p.nada[j] && j != i) outro = j;
+                    for (int j = 0; j < p.n; j++) if (p.nada[j] && j != i && !p.fundo(j) && Dedinho.dist(p.px(j), p.py(j), p.px(i), p.py(i)) > p.tam() * 2) outro = j;
                     if (outro >= 0) {
                         int n = g.ids.size();
                         tocar(d, p.px(outro), p.py(outro));
-                        check(p.alvo == i && g.ids.size() > n, "pesca: outro peixe tocado responde mas o anzol continua");
+                        check(p.alvo == i && g.ids.size() > n && p.erros == erros, "pesca: outro peixe tocado responde mas o anzol continua" + em);
                     }
-                    float tt = 0;
-                    while (p.nada[i] && tt < 5) { passar(d, 0.1f); tt += 0.1f; }
-                    check(!p.nada[i], "pesca: o peixe fica preso quando abre a boca (" + tt + " s)");
+                    tt = 0;
+                    while (p.nada[i] && tt < 10) { passar(d, 0.1f); tt += 0.1f; }
+                    check(!p.nada[i], "pesca: o peixe fica preso quando abre a boca (" + tt + " s)" + em);
                     passar(d, Pesca.T_SOBE + Pesca.T_BALDE + 0.2f);
-                    check(p.estado == Pesca.LIVRE, "pesca: o peixe vai para o balde");
-                    render(d, w, h);
+                    check(p.estado == Pesca.LIVRE, "pesca: o peixe vai para o balde" + em);
+                    if (k % 2 == 0) render(d, w, h);
                 }
-                check(p.apanhados == Pesca.N * (volta + 1) && p.novos > 0, "pesca: lago vazio faz festa");
+                check(p.novos > 0, "pesca: festa no fim da ronda" + em);
                 passar(d, Pesca.T_NOVOS + 0.1f);
                 int vivos = 0;
-                for (int j = 0; j < Pesca.N; j++) if (p.nada[j]) vivos++;
-                check(vivos == Pesca.N && p.noBalde == 0, "pesca: chegam peixes novos");
+                for (int j = 0; j < p.n; j++) if (p.nada[j]) vivos++;
+                check(vivos == p.n && p.noBalde == 0, "pesca: chegam peixes novos");
+                check(st.get("nivel_pesca", 0) == Atividade.ajustar(nivel, Pesca.MAX_NIVEL, erros, pedidos) && p.nivel == st.get("nivel_pesca", 0),
+                    "pesca: nível ajustado e guardado" + em);
             }
+            check(p.nivel == Pesca.MAX_NIVEL && st.get("recorde_pesca", 0) == Pesca.MAX_NIVEL, "pesca: chega ao último nível");
+            // no último nível os peixes mergulham: debaixo de água não se apanham
+            boolean[] mergulhou = new boolean[p.n];
+            boolean tentou = false;
+            for (int k = 0; k < 120; k++) {
+                passar(d, 0.1f);
+                for (int j = 0; j < p.n; j++) if (p.fundo(j)) mergulhou[j] = true;
+                for (int j = 0; j < p.n && !tentou && p.estado == Pesca.LIVRE; j++)
+                    if (p.nada[j] && p.fundo(j)) {
+                        boolean sozinho = true;
+                        for (int q = 0; q < p.n; q++) if (q != j && p.nada[q] && Dedinho.dist(p.px(q), p.py(q), p.px(j), p.py(j)) < p.tam() * 2) sozinho = false;
+                        if (!sozinho) continue;
+                        int e = p.erros;
+                        tocar(d, p.px(j), p.py(j));
+                        check(p.estado == Pesca.LIVRE && p.erros == e, "pesca: peixe debaixo de água não se apanha nem é erro");
+                        tentou = true;
+                        render(d, w, h);
+                    }
+            }
+            check(tentou, "pesca: tocou-se num peixe debaixo de água");
+            for (int j = 0; j < p.n; j++) check(mergulhou[j], "pesca: o peixe " + j + " mergulha de vez em quando");
+            // tocar no balão lembra o pedido; tocar na água faz chape
+            p.pedeT = 5;
+            tocar(d, p.pedeX(), p.pedeY());
+            check(p.pedeT < 0.1f, "pesca: tocar no balão lembra o peixe pedido");
             int sp = g.conta(Som.SPLASH);
             float[] vazio = null;
             for (int a = 0; a < 16 && vazio == null; a++) {
                 float x = p.lagoX() + (float) Math.cos(a * 0.4) * p.lagoRx() * 0.1f, y = p.lagoY() + (float) Math.sin(a * 0.4) * p.lagoRy() * 0.1f;
                 boolean livre = true;
-                for (int j = 0; j < Pesca.N; j++) if (Dedinho.dist(x, y, p.px(j), p.py(j)) < p.tam() * 2) livre = false;
+                for (int j = 0; j < p.n; j++) if (Dedinho.dist(x, y, p.px(j), p.py(j)) < p.tam() * 2) livre = false;
                 if (livre) vazio = new float[]{x, y};
             }
-            if (vazio != null) {
+            if (vazio != null && p.estado == Pesca.LIVRE) {
                 tocar(d, vazio[0], vazio[1]);
                 check(g.conta(Som.SPLASH) == sp + 1, "pesca: tocar na água faz chape");
             }
@@ -832,17 +1076,27 @@ public final class DedinhoTest {
             Dedinho d = novo(g, w, h, st);
             entrar(d, Dedinho.ARGOLAS);
             Argolas a = (Argolas) d.atividade(Dedinho.ARGOLAS);
-            for (int ronda = 0; ronda < 5; ronda++) {
+            for (int ronda = 0; ronda <= Argolas.MAX_NIVEL + 1; ronda++) {
                 passar(d, 1);
                 int nivel = a.nivel;
-                check(a.n == 3 + nivel, "argolas: " + (3 + nivel) + " argolas no nível " + nivel);
+                String em = " (nível " + nivel + ", " + w + "x" + h + ")";
+                check(a.n == Argolas.N[nivel], "argolas: " + Argolas.N[nivel] + " argolas" + em);
+                float e = a.escChao();
                 for (int i = 0; i < a.n; i++) {
-                    check(dentro(a.chaoX(i), a.chaoY(i), a.largura(i) / 2, a.hr(), w, h), "argolas: argola " + i + " dentro do ecrã " + w + "x" + h);
-                    if (i > 0) check(a.largura(i) < a.largura(i - 1) * 0.95f, "argolas: cada argola é mais pequena do que a anterior");
-                    for (int j = 0; j < i; j++)
-                        check(Math.abs(a.chaoX(i) - a.chaoX(j)) > (a.largura(i) + a.largura(j)) / 2 || Math.abs(a.chaoY(i) - a.chaoY(j)) > a.hr() * 1.5f, "argolas: argolas no chão sem se tocarem");
+                    check(dentro(a.chaoX(i), a.chaoY(i), a.largura(i) * e / 2, a.hr(), w, h), "argolas: argola " + i + " dentro do ecrã" + em);
+                    check(Dedinho.dist(a.chaoX(i), a.chaoY(i), d.botaoX(), d.botaoY()) > a.largura(i) * e / 2 + d.botaoR(), "argolas: argola longe do botão da casa" + em);
+                    if (i > 0) check(a.largura(i) < a.largura(i - 1) * 0.95f, "argolas: cada argola é mais pequena do que a anterior" + em);
+                    check(a.largura(i) * e > Math.min(w, h) * 0.08f, "argolas: argolas grandes que cheguem para um dedo" + em);
+                    for (int j = 0; j < i; j++) {
+                        check(Math.abs(a.chaoX(i) - a.chaoX(j)) > (a.largura(i) + a.largura(j)) * e / 2 || Math.abs(a.chaoY(i) - a.chaoY(j)) > a.hr() * 1.5f,
+                            "argolas: argolas no chão sem se tocarem" + em);
+                        if (nivel >= Argolas.MESMA_COR) check(a.cor[i] == a.cor[j], "argolas: no último nível são todas da mesma cor" + em);
+                        else check(a.cor[i] != a.cor[j], "argolas: argolas de cores diferentes" + em);
+                    }
+                    if (nivel < Argolas.BARALHADAS) check(a.cor[i] == Argolas.CORES[i], "argolas: nos primeiros níveis as cores seguem o arco-íris" + em);
+                    check(Math.abs(a.chaoX(i) - a.pauX()) > a.largura(i) * e / 2 + a.hr() || a.chaoY(i) - a.hr() > a.baseY(), "argolas: argola no chão longe do pau" + em);
                 }
-                check(a.pauTopo() > 0 && a.baseY() < h, "argolas: o pau cabe no ecrã");
+                check(a.pauTopo() > 0 && a.baseY() < h, "argolas: o pau cabe no ecrã" + em);
                 int erros = 0;
                 if (ronda == 1) {
                     int pequena = a.n - 1, ops = g.conta(Som.OPS);
@@ -854,14 +1108,16 @@ public final class DedinhoTest {
                 }
                 for (int i = 0; i < a.n; i++) {
                     arrastar(d, a.x[i], a.y[i], a.pauX() + a.hr() * 0.5f, a.pauTopo() - a.hr());
-                    check(a.ordem[i] == i, "argolas: a argola " + i + " entra no pau");
+                    check(a.ordem[i] == i, "argolas: a argola " + i + " entra no pau" + em);
                     passar(d, 0.3f);
                 }
                 check(a.vivo > 0 && a.postas == a.n, "argolas: torre pronta ganha cabeça");
+                check(a.pilhaY(a.n - 1) - a.hr() > 0, "argolas: a torre cabe no ecrã" + em);
                 passar(d, Argolas.VIVO + 0.1f);
                 render(d, w, h);
-                check(st.get("nivel_argolas", 0) == Atividade.ajustar(nivel, Argolas.MAX_NIVEL, erros, a.n), "argolas: nível ajustado e guardado");
+                check(st.get("nivel_argolas", 0) == Atividade.ajustar(nivel, Argolas.MAX_NIVEL, erros, a.n), "argolas: nível ajustado e guardado" + em);
             }
+            check(a.nivel == Argolas.MAX_NIVEL && st.get("recorde_argolas", 0) == Argolas.MAX_NIVEL, "argolas: chega ao último nível");
         }
     }
 
@@ -979,6 +1235,7 @@ public final class DedinhoTest {
         puzzle();
         dicas();
         caos();
+        System.out.println(feitas + " verificações");
         System.out.println(falhas == 0 ? "ALL PASS" : falhas + " FALHAS");
         if (falhas > 0) System.exit(1);
     }

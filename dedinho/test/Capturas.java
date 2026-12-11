@@ -22,6 +22,12 @@ public final class Capturas {
             st.put("premio_pontos", -100000000);
             for (int i = 0; i < Premios.TOTAL; i += 3) st.put("auto_" + i, 1);
             st.put("auto_" + Arte.LEAO, 1);
+            // níveis a meio, para se verem as contas nos menus
+            st.put("recorde_cartas", 5);
+            st.put("nivel_cartas", 3);
+            st.put("recorde_pesca", 2);
+            st.put("recorde_formas", 7);
+            st.put("nivel_formas", 6);
             Dedinho d = new Dedinho(Som.NADA, st);
             d.resize(t[0], t[1]);
             DedinhoTest.passar(d, 1);
@@ -215,11 +221,11 @@ public final class Capturas {
             Formas f = (Formas) d.atividade(Dedinho.FORMAS);
             for (int r = 0; r < 2; r++) {
                 DedinhoTest.passar(d, 1);
-                for (int i = 0; i < f.n; i++) DedinhoTest.arrastar(d, f.x[i], f.y[i], f.buracoX(f.buraco[i]), f.buracoY());
+                for (int i = 0; i < f.n; i++) DedinhoTest.arrastar(d, f.x[i], f.y[i], f.buracoX(f.buraco[i]), f.buracoY(f.buraco[i]));
                 DedinhoTest.passar(d, 3);
             }
             DedinhoTest.passar(d, 1);
-            DedinhoTest.arrastar(d, f.x[0], f.y[0], f.buracoX(f.buraco[0]), f.buracoY());
+            DedinhoTest.arrastar(d, f.x[0], f.y[0], f.buracoX(f.buraco[0]), f.buracoY(f.buraco[0]));
             DedinhoTest.passar(d, 0.5f);
             d.pointerDown(0, f.x[1], f.y[1]);
             d.pointerMove(0, f.x[1] + t[0] * 0.05f, f.y[1] - t[1] * 0.2f);
@@ -309,6 +315,7 @@ public final class Capturas {
             DedinhoTest.passar(dp, 1);
             gravar(dp, t, new File(dir, "0-menu-novidade" + suf + ".png"));
         }
+        for (int[] t : tamanhos) niveis(dir, t, t[0] > t[1] ? "" : "-alto");
         // todos os animais, a falar e calados
         Dedinho d = new Dedinho(Som.NADA, new Store.Memory());
         int largura = Arte.ANIMAIS * 200;
@@ -329,7 +336,84 @@ public final class Capturas {
         Arte.mao(g, largura - 50, 40, 60);
         g2.dispose();
         ImageIO.write(img, "png", new File(dir, "animais.png"));
+        folhaCartas(dir);
         System.out.println("Capturas em " + dir);
+    }
+
+    /** n<nível>-<jogo>.png: cada jogo com níveis no nível 4 e no último. */
+    static void niveis(File dir, int[] t, String suf) throws Exception {
+        int[] jogos = {Dedinho.BLOCOS, Dedinho.CARTAS, Dedinho.PESCA, Dedinho.ARGOLAS, Dedinho.COMER, Dedinho.FORMAS,
+            Dedinho.PARES, Dedinho.SOMBRAS, Dedinho.PUZZLE};
+        for (int nivel : new int[]{4, 7}) {
+            for (int e : jogos) {
+                Store st = new Store.Memory();
+                st.put("premio_pontos", -100000000);
+                Dedinho dd = new Dedinho(Som.NADA, st);
+                dd.resize(t[0], t[1]);
+                Atividade a = dd.atividade(e);
+                st.put("nivel_" + a.chave(), nivel);
+                DedinhoTest.entrar(dd, e);
+                DedinhoTest.passar(dd, 1.6f);
+                if (e == Dedinho.COMER) {
+                    Comer cm = (Comer) a;
+                    int i = cm.certa();
+                    if (cm.nquer > 1 && i >= 0) {
+                        DedinhoTest.arrastar(dd, cm.x[i], cm.y[i], cm.bocaX(), cm.bocaY());
+                        DedinhoTest.passar(dd, Comer.T_PROVA + 0.3f);
+                    }
+                }
+                if (e == Dedinho.PARES) {
+                    Pares p = (Pares) a;
+                    for (int i = 0; i < 4; i++) {
+                        int j = i + 1;
+                        while (p.animal[j] != p.animal[i]) j++;
+                        if (p.estado[i] != Pares.BAIXO) continue;
+                        DedinhoTest.tocar(dd, p.cx(i), p.cy(i));
+                        DedinhoTest.tocar(dd, p.cx(j), p.cy(j));
+                    }
+                    DedinhoTest.passar(dd, 0.6f);
+                }
+                if (e == Dedinho.PESCA) {
+                    Pesca pe = (Pesca) a;
+                    for (int k = 0; k < 40; k++) {
+                        boolean fundo = false;
+                        for (int i = 0; i < pe.n; i++) if (pe.fundo(i)) fundo = true;
+                        if (fundo || nivel < Pesca.MERGULHA) break;
+                        DedinhoTest.passar(dd, 0.1f);
+                    }
+                }
+                String nome = a.chave();
+                gravar(dd, t, new File(dir, "n" + nivel + "-" + nome + suf + ".png"));
+            }
+        }
+    }
+
+    /** cartas.png: as cartas de 1 a 9 (com figuras e só com o algarismo), os algarismos e as 9 formas. */
+    static void folhaCartas(File dir) throws Exception {
+        int largura = 1500, altura = 900;
+        BufferedImage img = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = img.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        DesktopGfx g = new DesktopGfx(g2);
+        g.color(0xFF2E7D5B);
+        g.fillRect(0, 0, largura, altura);
+        for (int n = 1; n <= 9; n++) {
+            int c = Cartas.carta((n - 1) % 4, (n - 1) % 4, n);
+            Cartas.carta(g, c, 90 + (n - 1) * 160, 130, 130, 186, 0, false, n == 5 ? 2 : -1);
+            Cartas.carta(g, c, 90 + (n - 1) * 160, 350, 130, 186, 0, true, -1);
+        }
+        g.color(0xFFFFFFFF);
+        g.fillRoundRect(20, 480, largura - 40, 180, 20);
+        for (int n = 0; n <= 9; n++) {
+            g.color(Cartas.CORES[n % 4]);
+            Arte.algarismo(g, n, 90 + n * 140, 570, 130);
+        }
+        for (int f = 0; f < Arte.TODAS_FORMAS; f++) {
+            g.color(Arte.VIVAS[f % Arte.VIVAS.length]);
+            Arte.forma(g, f, 90 + f * 160, 780, 60);
+        }
+        g2.dispose();
+        ImageIO.write(img, "png", new File(dir, "cartas.png"));
     }
 
     static void gravar(Dedinho d, int[] t, File f) throws Exception {

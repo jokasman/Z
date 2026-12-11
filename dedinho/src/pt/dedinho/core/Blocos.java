@@ -6,11 +6,12 @@ import pt.setorzero.core.Gfx;
  * Blocos de construir: ao lado está o desenho do que se vai construir (uma torre, um carro, um foguetão, um
  * robô...). A criança arrasta os blocos da mesa para a base, de baixo para cima; o sítio de cada bloco aparece
  * desenhado. Bloco no sítio errado (outra cor ou outro tamanho): "oh-oh" e volta para a mesa. Quando a construção
- * fica pronta ganha olhos e mexe-se: salta, anda ou voa. Níveis: 2, 3, 4 e 5-6 blocos; nos dois primeiros o
- * sítio de cada bloco já tem a cor certa, depois é preciso olhar para o desenho.
+ * fica pronta ganha olhos e mexe-se: salta, anda ou voa. Níveis (cada um mais difícil): 2, 3, 4, 5-6, 6-7 e 7-8
+ * blocos; nos dois primeiros o sítio de cada bloco já tem a cor certa, depois aparece a cinzento e é preciso olhar
+ * para o desenho; nos dois últimos (6-7 e 8-9 blocos) a base não mostra os sítios: só o cartão guia.
  */
 final class Blocos extends Atividade {
-    static final int MAX_NIVEL = 3, MAXB = 6, DEDOS = 10, PLACA = 8;
+    static final int MAX_NIVEL = 7, MAXB = 9, DEDOS = 10, PLACA = 8, SEM_SITIOS = 6;
     static final int SALTA = 0, ANDA = 1, VOA = 2;
     static final int VERM = 0, AMAR = 1, AZUL = 2, VERDE = 3, LARANJA = 4, ROXO = 5;
     static final int[] CORES = {0xFFFF5A5F, 0xFFFFD23F, 0xFF4D96FF, 0xFF3BCEAC, 0xFFFF9F1C, 0xFF9B5DE5};
@@ -43,6 +44,33 @@ final class Blocos extends Atividade {
             {{VOA}, {0, 0, 1, VERM}, {3, 0, 1, VERM}, {0, 1, 4, AZUL}, {1, 2, 2, AMAR}, {1, 3, 2, AZUL}, {1, 4, 2, VERM}},
             {{SALTA}, {0, 0, 1, AZUL}, {2, 0, 1, AZUL}, {0, 1, 3, VERM}, {0, 2, 3, VERM}, {1, 3, 1, AMAR}},
         },
+        {
+            {{SALTA}, {0, 0, 2, AMAR}, {4, 0, 2, AMAR}, {0, 1, 6, VERM}, {1, 2, 4, AZUL}, {2, 3, 2, VERDE}, {2, 4, 2, LARANJA}},
+            {{ANDA}, {0, 0, 8, AZUL}, {0, 1, 3, VERM}, {4, 1, 2, AMAR}, {6, 1, 2, AMAR}, {0, 2, 2, VERM}, {1, 3, 1, ROXO}},
+            {{VOA}, {0, 0, 1, VERM}, {3, 0, 1, VERM}, {0, 1, 4, AZUL}, {1, 2, 2, AMAR}, {1, 3, 2, AZUL}, {1, 4, 2, VERM}, {1, 5, 2, AMAR}},
+        },
+        {
+            {{SALTA}, {0, 0, 2, AZUL}, {3, 0, 2, AZUL}, {6, 0, 2, AZUL}, {0, 1, 8, VERDE}, {0, 2, 2, VERM}, {3, 2, 2, AMAR},
+                {6, 2, 2, VERM}, {3, 3, 2, ROXO}},
+            {{ANDA}, {0, 0, 8, AMAR}, {0, 1, 2, AZUL}, {3, 1, 2, AZUL}, {6, 1, 2, AZUL}, {0, 2, 8, VERM}, {2, 3, 4, LARANJA},
+                {3, 4, 1, ROXO}},
+            {{VOA}, {0, 0, 1, ROXO}, {2, 0, 2, VERM}, {0, 1, 6, AZUL}, {2, 2, 2, AMAR}, {1, 3, 4, VERDE}, {2, 4, 2, LARANJA},
+                {2, 5, 2, VERM}},
+        },
+        {
+            {{SALTA}, {0, 0, 2, AZUL}, {3, 0, 2, AZUL}, {0, 1, 5, VERM}, {1, 2, 3, AMAR}, {0, 3, 5, VERDE}, {1, 4, 3, LARANJA},
+                {2, 5, 1, ROXO}},
+            {{ANDA}, {0, 0, 7, VERDE}, {0, 1, 3, AMAR}, {4, 1, 3, AZUL}, {0, 2, 2, VERM}, {5, 2, 2, AZUL}, {0, 3, 1, LARANJA}},
+            {{VOA}, {1, 0, 1, VERM}, {3, 0, 1, VERM}, {0, 1, 5, AZUL}, {1, 2, 3, AMAR}, {2, 3, 1, VERDE}, {1, 4, 3, ROXO}},
+        },
+        {
+            {{SALTA}, {0, 0, 2, VERM}, {3, 0, 2, AMAR}, {6, 0, 2, VERM}, {0, 1, 8, AZUL}, {1, 2, 3, VERDE}, {4, 2, 3, VERDE},
+                {1, 3, 6, LARANJA}, {2, 4, 4, VERM}, {3, 5, 2, ROXO}},
+            {{ANDA}, {0, 0, 8, VERM}, {0, 1, 2, AZUL}, {2, 1, 2, AMAR}, {4, 1, 4, VERDE}, {0, 2, 2, AZUL}, {4, 2, 4, VERDE},
+                {5, 3, 2, LARANJA}, {0, 3, 1, ROXO}},
+            {{VOA}, {0, 0, 1, VERM}, {2, 0, 1, ROXO}, {4, 0, 1, VERM}, {0, 1, 5, AZUL}, {1, 2, 3, AMAR}, {1, 3, 3, VERDE},
+                {1, 4, 3, AMAR}, {2, 5, 1, VERM}},
+        },
     };
 
     int nivel, erros, n, anima, modelo = -1, largura, camadas;
@@ -60,6 +88,10 @@ final class Blocos extends Atividade {
         super(d);
         for (int i = 0; i < DEDOS; i++) dedo[i] = -1;
     }
+
+    @Override String chave() { return "blocos"; }
+
+    @Override int maxNivel() { return MAX_NIVEL; }
 
     @Override void entrar() {
         nivel = nivel("blocos", MAX_NIVEL);
@@ -137,16 +169,16 @@ final class Blocos extends Atividade {
 
     /** Ao alto, quando os blocos não cabem numa fila, a mesa tem duas (para não ficarem pequenos). */
     int filas() {
-        if (deitado()) return 1;
         float soma = 0;
         for (int i = 0; i < n; i++) soma += bw[i];
-        return (soma + (n + 1) * 0.6f) * c() > d.w * 0.84f ? 2 : 1;
+        float precisa = (soma + (n + 1) * 0.6f) * c();
+        return precisa > d.w * 0.84f * (deitado() ? 1.25f : 1) ? 2 : 1;
     }
 
     int fila(int i) { return filas() == 1 || casa[i] < (n + 1) / 2 ? 0 : 1; }
 
     float mesaY(int i) {
-        if (deitado()) return d.h * 0.87f;
+        if (deitado()) return filas() == 1 ? d.h * 0.87f : d.h * (fila(i) == 0 ? 0.81f : 0.935f);
         return filas() == 1 ? d.h * 0.84f : d.h * (fila(i) == 0 ? 0.77f : 0.9f);
     }
 
@@ -184,7 +216,7 @@ final class Blocos extends Atividade {
     /** Cartão com o desenho do modelo: x, y, largura, altura. */
     float[] cartao() {
         if (deitado()) return new float[]{d.w * 0.04f, d.h * 0.22f, d.w * 0.25f, d.h * 0.46f};
-        return new float[]{d.w * 0.3f, d.h * 0.03f, d.w * 0.62f, d.h * 0.17f};
+        return new float[]{d.w * 0.3f, d.h * 0.03f, d.w * 0.62f, d.h * 0.25f};
     }
 
     /** Um lugar está livre quando ainda não tem bloco e todos os de baixo (que se tocam) já têm. */
@@ -425,7 +457,7 @@ final class Blocos extends Atividade {
         g.fillRoundRect(px - c * 0.2f, by, PLACA * c + c * 0.4f, c * 0.22f, c * 0.1f);
         // sítios por encher: os que já se podem encher pulsam; os outros só se adivinham
         float pulsa = 0.5f + 0.5f * (float) Math.sin(d.tempo * 4);
-        for (int j = 0; j < n; j++) {
+        for (int j = 0; j < n && nivel < SEM_SITIOS; j++) {
             if (cheio[j]) continue;
             float lx = lugarX(j) - sw[j] * c / 2, ly = lugarY(j) - hb / 2;
             boolean pode = livre(j);

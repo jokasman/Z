@@ -5,11 +5,12 @@ import pt.setorzero.core.Gfx;
 /**
  * Quebra-cabeças: uma imagem com um animal cortada em peças retangulares. O tabuleiro mostra a sombra do animal e
  * as linhas das peças; arrastar cada peça para o seu lugar. Peça largada no lugar errado do tabuleiro: "oh-oh" e
- * volta para o lado; largada fora do tabuleiro, fica onde a criança a deixou. Níveis: 2, 3, 4 e 6 peças.
+ * volta para o lado; largada fora do tabuleiro, fica onde a criança a deixou. Níveis (cada um mais difícil): 2, 3, 4,
+ * 6, 8 e 9 peças; 12 peças sem a sombra do animal; e 16 peças sem a sombra nem as linhas das peças.
  */
 final class Puzzle extends Atividade {
-    static final int[][] GRELHA = {{2, 1}, {3, 1}, {2, 2}, {3, 2}};
-    static final int MAX_NIVEL = 3, MAXN = 6, DEDOS = 10;
+    static final int[][] GRELHA = {{2, 1}, {3, 1}, {2, 2}, {3, 2}, {4, 2}, {3, 3}, {4, 3}, {4, 4}};
+    static final int MAX_NIVEL = 7, MAXN = 16, DEDOS = 10, SEM_SOMBRA = 6, SEM_LINHAS = 7;
 
     int nivel, erros, cols, rows, n, animal, fundo, ultimo = -1;
     /** Centro atual da peça, centro onde descansa fora do tabuleiro, escala atual. */
@@ -27,6 +28,10 @@ final class Puzzle extends Atividade {
         for (int i = 0; i < DEDOS; i++) dedo[i] = -1;
     }
 
+    @Override String chave() { return "puzzle"; }
+
+    @Override int maxNivel() { return MAX_NIVEL; }
+
     @Override void entrar() {
         nivel = nivel("puzzle", MAX_NIVEL);
         ronda();
@@ -42,8 +47,8 @@ final class Puzzle extends Atividade {
         do animal = d.rnd.nextInt(Arte.ANIMAIS); while (animal == ultimo);
         ultimo = animal;
         fundo = Arte.FUNDOS[d.rnd.nextInt(Arte.FUNDOS.length)];
-        // lugares de descanso: uma grelha no lado direito, por ordem baralhada
-        int tc = n <= 3 ? 1 : 2, tr = (n + tc - 1) / tc;
+        // lugares de descanso: uma grelha ao lado do tabuleiro (deitado) ou por baixo (ao alto), por ordem baralhada
+        int tc = colsRepouso(), tr = (n + tc - 1) / tc;
         int[] lugar = new int[n];
         for (int i = 0; i < n; i++) lugar[i] = i;
         for (int i = n - 1; i > 0; i--) {
@@ -51,11 +56,11 @@ final class Puzzle extends Atividade {
             lugar[i] = lugar[j];
             lugar[j] = t;
         }
-        float tx0 = bx() + bw() + 3 * d.u, tw = d.w - tx0 - 2 * d.u;
+        float[] a = areaRepouso();
         for (int i = 0; i < n; i++) {
             int l = lugar[i];
-            rx[i] = tx0 + tw * ((l % tc) + 0.5f) / tc + (d.rnd.nextFloat() - 0.5f) * 2 * d.u;
-            ry[i] = d.h * (0.08f + 0.84f * ((l / tc) + 0.5f) / tr) + (d.rnd.nextFloat() - 0.5f) * 2 * d.u;
+            rx[i] = a[0] + a[2] * ((l % tc) + 0.5f) / tc + (d.rnd.nextFloat() - 0.5f) * 2 * d.u;
+            ry[i] = a[1] + a[3] * ((l / tc) + 0.5f) / tr + (d.rnd.nextFloat() - 0.5f) * 2 * d.u;
             x[i] = rx[i];
             y[i] = d.h + ph();
             esc[i] = escRepouso();
@@ -86,13 +91,31 @@ final class Puzzle extends Atividade {
 
     float lugarY(int i) { return by() + ph() * ((i / cols) + 0.5f); }
 
-    /** Escala das peças fora do tabuleiro, para caberem todas ao lado. */
-    float escRepouso() {
-        if (d.w < d.h) return 0.6f;
-        int tc = n <= 3 ? 1 : 2, tr = (n + tc - 1) / tc;
-        float tw = d.w - (bx() + bw() + 3 * d.u) - 2 * d.u;
-        return Math.max(0.35f, Math.min(0.85f, Math.min(tw / tc / pw(), d.h * 0.92f / tr / ph()) * 0.92f));
+    /** Zona onde as peças esperam: x, y, largura, altura (à direita do tabuleiro deitado, por baixo ao alto). */
+    float[] areaRepouso() {
+        if (d.w >= d.h) {
+            float x0 = bx() + bw() + 3 * d.u;
+            return new float[]{x0, d.h * 0.05f, d.w - x0 - 2 * d.u, d.h * 0.9f};
+        }
+        float y0 = by() + bh() + 4 * d.u;
+        return new float[]{3 * d.u, y0, d.w - 6 * d.u, d.h - y0 - 3 * d.u};
     }
+
+    float escCols(int tc) {
+        float[] a = areaRepouso();
+        int tr = (n + tc - 1) / tc;
+        return Math.min(a[2] / tc / pw(), a[3] / tr / ph()) * 0.92f;
+    }
+
+    /** Colunas da zona de espera: as que deixam as peças maiores. */
+    int colsRepouso() {
+        int melhor = 1;
+        for (int tc = 2; tc <= n; tc++) if (escCols(tc) > escCols(melhor) + 0.01f) melhor = tc;
+        return melhor;
+    }
+
+    /** Escala das peças fora do tabuleiro, para caberem todas. */
+    float escRepouso() { return Math.max(0.3f, Math.min(0.85f, escCols(colsRepouso()))); }
 
     boolean agarrada(int i) {
         for (int k = 0; k < DEDOS; k++) if (dedo[k] == i) return true;
@@ -174,11 +197,11 @@ final class Puzzle extends Atividade {
     }
 
     @Override void update(float dt) {
-        float k = Math.min(1, dt * 9);
+        float k = Math.min(1, dt * 9), er = escRepouso();
         for (int i = 0; i < n; i++) {
             abana[i] = Math.max(0, abana[i] - dt);
             boolean ag = agarrada(i);
-            float e = posta[i] || ag ? 1 : escRepouso();
+            float e = posta[i] || ag ? 1 : er;
             esc[i] += (e - esc[i]) * k;
             if (ag) continue;
             float tx = posta[i] ? lugarX(i) : rx[i], ty = posta[i] ? lugarY(i) : ry[i];
@@ -202,15 +225,19 @@ final class Puzzle extends Atividade {
         g.fillRoundRect(bx - 1.5f * u, by - 1.5f * u, bw + 3 * u, bh + 3 * u, 2 * u);
         g.color(0xFFF3EFFA);
         g.fillRect(bx, by, bw, bh);
-        // sombra do animal no tabuleiro, para ajudar
-        g.save();
-        g.translate(bx, by);
-        g.clip(0, 0, bw, bh);
-        Arte.animal(new Arte.Silhueta(g, 0x24311B92), animal, bw * 0.5f, bh * 0.5f, bh * 0.27f, d.tempo, false);
-        g.restore();
-        g.color(0xFFD1C4E9);
-        for (int c = 1; c < cols; c++) g.line(bx + c * pw(), by, bx + c * pw(), by + bh, 0.6f * u);
-        for (int r = 1; r < rows; r++) g.line(bx, by + r * ph(), bx + bw, by + r * ph(), 0.6f * u);
+        // sombra do animal no tabuleiro e linhas das peças, para ajudar (os níveis mais difíceis não as têm)
+        if (nivel < SEM_SOMBRA) {
+            g.save();
+            g.translate(bx, by);
+            g.clip(0, 0, bw, bh);
+            Arte.animal(new Arte.Silhueta(g, 0x24311B92), animal, bw * 0.5f, bh * 0.5f, bh * 0.27f, d.tempo, false);
+            g.restore();
+        }
+        if (nivel < SEM_LINHAS) {
+            g.color(0xFFD1C4E9);
+            for (int c = 1; c < cols; c++) g.line(bx + c * pw(), by, bx + c * pw(), by + bh, 0.6f * u);
+            for (int r = 1; r < rows; r++) g.line(bx, by + r * ph(), bx + bw, by + r * ph(), 0.6f * u);
+        }
         for (int i = 0; i < n; i++) if (posta[i]) peca(g, i, x[i], y[i], esc[i], false);
         for (int k = 0; k < n; k++) {
             int i = ordem[k];

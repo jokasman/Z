@@ -353,6 +353,40 @@ public final class Dedinho {
         if (cat) desenhoCategoria(g, desenho, c[0], c[1], r * 0.93f);
         else desenhoIcone(g, desenho, c[0], c[1], r * 0.93f);
         g.restore();
+        if (!cat) niveis(g, desenho, c[0], c[1], r);
+    }
+
+    /**
+     * Contas no aro de baixo do jogo: uma por nível, douradas até ao mais alto a que a criança já chegou; a do nível
+     * em que vai jogar é maior e pulsa. Os jogos sem níveis não têm contas.
+     */
+    private void niveis(Gfx g, int ecra, float x, float y, float r) {
+        float[][] p = contasNivel(ecra, x, y, r);
+        if (p == null) return;
+        Atividade a = atividades[ecra];
+        int rec = Atividade.recorde(store, a.chave()), atual = Math.min(a.maxNivel(), store.get("nivel_" + a.chave(), 0));
+        for (int k = 0; k < p.length; k++) {
+            float cr = p[k][2] * (k == atual ? 1.35f + 0.12f * (float) Math.sin(tempo * 4) : 1);
+            g.color(0x55000000);
+            g.fillCircle(p[k][0], p[k][1] + cr * 0.2f, cr * 1.1f);
+            g.color(k <= rec ? 0xFFFF8F00 : 0xFFB0BEC5);
+            g.fillCircle(p[k][0], p[k][1], cr);
+            g.color(k <= rec ? 0xFFFFD54F : 0xFFF5F5F5);
+            g.fillCircle(p[k][0], p[k][1], cr * 0.72f);
+        }
+    }
+
+    /** Centro e raio das contas de nível de um jogo (null se não tem níveis), no arco de baixo do aro. */
+    float[][] contasNivel(int ecra, float x, float y, float r) {
+        int m = atividades[ecra].maxNivel();
+        if (atividades[ecra].chave() == null || m <= 0) return null;
+        float[][] p = new float[m + 1][];
+        float a0 = 2.7f, a1 = 0.44f;
+        for (int k = 0; k <= m; k++) {
+            float a = a0 + (a1 - a0) * k / m;
+            p[k] = new float[]{x + (float) Math.cos(a) * r * 0.985f, y + (float) Math.sin(a) * r * 0.985f, r * 0.075f};
+        }
+        return p;
     }
 
     private void renderPrincipal(Gfx g) {
@@ -389,7 +423,7 @@ public final class Dedinho {
                 Arte.estrela(g, x - r * 0.25f, y + r * 0.55f, r * 0.12f, tempo);
                 break;
             case BRINQUEDOS: {
-                Cartas.carta(g, 2 * 4 + 2, x - r * 0.42f, y - r * 0.05f, r * 0.42f, r * 0.6f, -0.3f);
+                Cartas.carta(g, Cartas.carta(2, 2, 1), x - r * 0.42f, y - r * 0.05f, r * 0.42f, r * 0.6f, -0.3f);
                 float c = r * 0.2f, base = y + r * 0.45f, sai = (float) Math.abs(Math.sin(tempo * 2)) * r * 0.06f;
                 Blocos.bloco(g, x + r * 0.15f, base - c * 0.45f, 4, c, Blocos.CORES[Blocos.VERM]);
                 Blocos.bloco(g, x + r * 0.15f, base - c * 1.35f, 2, c, Blocos.CORES[Blocos.AZUL]);
@@ -503,8 +537,8 @@ public final class Dedinho {
                 break;
             }
             case CARTAS:
-                Cartas.carta(g, 0 * 4 + 0, x - r * 0.25f, y + r * 0.05f, r * 0.55f, r * 0.78f, -0.2f);
-                Cartas.carta(g, 0 * 4 + 2, x + r * 0.25f, y - r * 0.02f + (float) Math.sin(tempo * 2) * r * 0.04f, r * 0.55f, r * 0.78f, 0.15f);
+                Cartas.carta(g, Cartas.carta(0, 0, 2), x - r * 0.25f, y + r * 0.05f, r * 0.55f, r * 0.78f, -0.2f);
+                Cartas.carta(g, Cartas.carta(0, 2, 3), x + r * 0.25f, y - r * 0.02f + (float) Math.sin(tempo * 2) * r * 0.04f, r * 0.55f, r * 0.78f, 0.15f);
                 break;
             case PESCA: {
                 g.color(0xFF4FC3F7);

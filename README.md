@@ -143,9 +143,9 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
 
 ## Dedinho (jogo para crianças pequenas)
 
-Segunda app deste repositório, pensada para uma criança de 3 anos que nunca mexeu num telemóvel. Instala-se ao lado do Setor Zero, com outro nome e outro ícone (`pt.dedinho`). Não tem texto, pontos, tempo nem forma de perder. Qualquer toque, em qualquer sítio, faz um som e estrelinhas. Não tem anúncios, não usa a internet e não pede nenhuma autorização. Só guarda, no próprio telemóvel, o nível de cada jogo de pensar e os autocolantes ganhos.
+Segunda app deste repositório, pensada para uma criança de 3 anos que nunca mexeu num telemóvel. Instala-se ao lado do Setor Zero, com outro nome e outro ícone (`pt.dedinho`). Não tem texto, pontos, tempo nem forma de perder. Qualquer toque, em qualquer sítio, faz um som e estrelinhas. Não tem anúncios, não usa a internet e não pede nenhuma autorização. Só guarda, no próprio telemóvel, o nível de cada jogo e os autocolantes ganhos.
 
-**Descarregar:** https://github.com/jokasman/Z/releases/download/dedinho-v0.4.0/Dedinho.apk
+**Descarregar:** https://github.com/jokasman/Z/releases/download/dedinho-v0.5.0/Dedinho.apk
 
 O ecrã principal só tem três desenhos grandes, um por categoria. Um toque abre a categoria, com os seus cinco jogos:
 
@@ -153,7 +153,9 @@ O ecrã principal só tem três desenhos grandes, um por categoria. Um toque abr
 |---|---|---|
 | Brincar (aro branco) | Balões | Brincadeiras livres e a caderneta de autocolantes |
 | Brinquedos (aro azul) | Carta e blocos | Imitações de brincadeiras reais: blocos de encaixar, cartas, pesca, torre de argolas e fazer um bolo |
-| Pensar (aro dourado) | Formas com cara | Jogos de pensar, com níveis |
+| Pensar (aro dourado) | Formas com cara | Jogos de pensar |
+
+Nove jogos têm 8 níveis, cada um mais difícil do que o anterior, e os últimos são mesmo difíceis. Sobe-se um nível quando a criança acerta (no máximo um erro por peça) e desce-se quando erra muito (mais de dois por peça). Cada jogo guarda o nível em que vai e o nível mais alto a que a criança já chegou. No menu de cada categoria, o aro desses jogos tem 8 contas, uma por nível: as douradas são os níveis já alcançados e a maior é o nível em que vai jogar. Os balões, o arco-íris, o xilofone, o esconde-esconde, a caderneta e o bolo são brincadeiras livres, sem níveis.
 
 **Brincar**
 
@@ -169,28 +171,30 @@ O ecrã principal só tem três desenhos grandes, um por categoria. Um toque abr
 
 | Desenho | Brincadeira | Níveis |
 |---|---|---|
-| Blocos | Blocos de encaixar: um cartão mostra o que construir (um carro, um foguetão, uma torre, um boneco...). Arrastar cada bloco da mesa para o sítio com a mesma cor e o mesmo tamanho; os blocos de cima só encaixam depois dos de baixo. No fim a construção ganha cara e anda, voa ou salta | 2, 3, 4 e 5-6 blocos; nos dois últimos os sítios aparecem a cinzento e é preciso olhar para o cartão |
-| Cartas | Jogo de cartas com um amigo (um animal), sem ganhar nem perder: o amigo vira uma carta e a criança joga uma da mão com a mesma cor. Quando nenhuma serve, tira uma do baralho, que brilha. Quando a mão fica vazia há festa | 3 cartas só com estrelas; 4 cartas; 4 cartas com figuras (serve a mesma cor ou a mesma figura); 5 cartas |
-| Pesca | Pesca de peixes num lago: tocar num peixe faz descer o anzol, que o apanha quando o peixe abre a boca. O peixe vai para o balde. Com os 6 apanhados há festa e chegam outros | — |
-| Torre de argolas | Pôr as argolas no pau, da maior para a mais pequena (uma argola mais pequena do que a que falta faz "oh-oh" e volta). No fim cai uma cabeça com cara no topo e a torre abana | 3, 4, 5 e 6 argolas |
+| Blocos | Blocos de encaixar: um cartão mostra o que construir (um carro, um foguetão, uma torre, um boneco, uma casa, um comboio, um castelo...). Arrastar cada bloco da mesa para o sítio com a mesma cor e o mesmo tamanho; os blocos de cima só encaixam depois dos de baixo. No fim a construção ganha cara e anda, voa ou salta | 2, 3, 4, 5-6, 6-7 e 7-8 blocos (nos níveis 1-2 os sítios têm a cor do bloco, depois são cinzentos); nos dois últimos (6-7 e 8-9 blocos) não há sítios marcados: só o cartão diz onde vai cada bloco |
+| Cartas | Jogo de cartas com um amigo (um animal), sem ganhar nem perder. Cada carta tem uma cor, uma figura e um número: o algarismo nos cantos e, no meio, tantas figuras como o número. O amigo vira uma carta e a criança joga uma da mão que sirva. A carta que cai no monte conta-se: cada figura acende com uma nota a subir. Quando nenhuma serve, tira uma do baralho, que brilha. Quando a mão fica vazia há festa | Serve a mesma cor (3 cartas e 3 cores; 4 cartas e 4 cores); a mesma cor ou a mesma figura (4 e 5 cartas); a mesma cor ou o mesmo número; só o mesmo número, de 1 a 5; só o número, de 1 a 6, com 6 cartas e quase sempre só uma certa; e, no último, números de 1 a 9 só com o algarismo (sem figuras para contar nem notas), 7 cartas |
+| Pesca | Pesca de peixes num lago: tocar num peixe faz descer o anzol, que o apanha quando o peixe abre a boca. O peixe vai para o balde | No primeiro, pesca-se qualquer peixe até o lago ficar vazio. Depois, o balde mostra num balão o peixe que quer (4 por ronda) e um peixe diferente faz "oh-oh" e foge: conta a cor (2, 3 e 4 cores, com mais peixes e mais rápidos), a cor e o tamanho, a cor e o desenho (liso, riscas ou pintas), os três juntos e, no último, os peixes também mergulham e não se apanham debaixo de água |
+| Torre de argolas | Pôr as argolas no pau, da maior para a mais pequena (uma argola mais pequena do que a que falta faz "oh-oh" e volta). No fim cai uma cabeça com cara no topo e a torre abana | 3 a 8 argolas com as cores do arco-íris, por ordem; 8 com as cores baralhadas; e 9 todas da mesma cor (só o tamanho ajuda) |
 | Bolo | Fazer um bolo de anos com o animal amigo: arrastar o ovo, a farinha e o leite para a tigela, mexer com o dedo às voltas, tocar no forno, enfeitar o bolo com velas e cerejas e, depois da cantiga, soprar as velas (um toque em cada chama) | — |
 
 **Pensar**
 
-Também não há forma de perder: uma escolha errada faz um "oh-oh" brincalhão e a peça volta ao sítio. Cada jogo com níveis (estes, os blocos, as cartas e as argolas) fica mais difícil quando a criança acerta (no máximo um erro por peça) e mais fácil quando erra muito (mais de dois por peça). O nível fica guardado para a vez seguinte.
+Também não há forma de perder: uma escolha errada faz um "oh-oh" brincalhão e a peça volta ao sítio.
 
 | Desenho | Jogo | Níveis |
 |---|---|---|
-| Coelho e cenoura | Dar de comer: chega um animal com fome e pensa (num balão) na comida que quer. Arrastar essa comida da mesa até à boca: o animal come, "nham, nham", fica contente e chega outro. São 4 animais por ronda | 2, 3 e 4 comidas na mesa |
-| Caixa de formas | Encaixar: arrastar cada peça para o buraco com a mesma forma (círculo, quadrado, triângulo, estrela, coração). Os buracos são todos da mesma cor, por isso só a forma ajuda | 2, 3, 4 e 5 formas |
-| Cartas viradas | Jogo da memória: virar duas cartas; se forem iguais ficam abertas e o animal fala, se forem diferentes voltam a virar-se | 2, 3, 4 e 6 pares |
-| Porco e sombra | Sombras: descobrir qual das sombras é a do animal. São 4 perguntas por ronda | 2, 3 e 4 sombras, e 4 sombras inclinadas |
-| Quebra-cabeças | Montar a imagem de um animal arrastando as peças para o tabuleiro, que mostra a sombra do animal e as linhas das peças | 2, 3, 4 e 6 peças |
+| Coelho e cenoura | Dar de comer: chega um animal com fome e pensa (num balão) na comida que quer. Arrastar essa comida da mesa até à boca: o animal come, "nham, nham", fica contente e chega outro. São 4 animais por ronda | 2, 3, 4, 5 e 6 comidas na mesa; depois o animal quer 2 comidas (6 e 8 na mesa) e, no último, 3 comidas entre 8, e o balão só as mostra no princípio (tocar no animal mostra-as outra vez) |
+| Caixa de formas | Encaixar: arrastar cada peça para o buraco com a mesma forma. Os buracos são todos da mesma cor, por isso só a forma ajuda | 2, 3, 4 e 5 formas (círculo, quadrado, triângulo, estrela, coração); 6 com o losango; 8 com o hexágono, o pentágono e a lua; 6 e 8 formas em dois tamanhos (a pequena não serve no buraco grande); no último, formas parecidas (círculo, hexágono, pentágono, quadrado, losango, triângulo) em dois tamanhos |
+| Cartas viradas | Jogo da memória: virar duas cartas; se forem iguais ficam abertas e o animal fala, se forem diferentes voltam a virar-se | 2, 3, 4, 6, 8, 10, 12 e 15 pares (no último também com objetos) |
+| Porco e sombra | Sombras: descobrir qual das sombras é a do animal. São 4 perguntas por ronda | 2, 3 e 4 sombras; 4, 5 e 6 sombras inclinadas; nos dois últimos aparecem juntos animais com sombras parecidas e, no último, muito inclinadas |
+| Quebra-cabeças | Montar a imagem de um animal arrastando as peças para o tabuleiro, que mostra a sombra do animal e as linhas das peças | 2, 3, 4, 6, 8 e 9 peças; 12 peças sem a sombra; e 16 peças sem a sombra nem as linhas |
 
 - **Presentes**: brincar vai enchendo uma reserva invisível (balões rebentados, animais encontrados, desenhos, canções, rondas dos jogos de pensar). Quando enche, cai um presente no ecrã; um toque abre-o e sai um autocolante novo para a caderneta. O primeiro chega depressa e os seguintes vão demorando um pouco mais. Com a caderneta cheia continuam a sair autocolantes. Quando há autocolantes novos, o desenho da categoria Brincar e o da caderneta brilham.
 - **Mão de ajuda**: quando a criança fica 3,5 segundos sem tocar, aparece uma mão a mostrar onde tocar ou o que arrastar. Nos jogos de arrastar (blocos, argolas, bolo, formas, quebra-cabeças...), a mão leva uma peça até ao seu lugar.
 - **Voltar**: o botão da casinha, no canto de cima, e o botão "voltar" do Android sobem um passo: do jogo para a sua categoria e da categoria para o ecrã principal.
 - **Sair**: no ecrã principal, o "voltar" só fecha a app com dois toques seguidos (dentro de 2 segundos). Para a criança não sair para o resto do telemóvel, liga a opção **Afixar app** do Android (Definições › Segurança › Afixar app; o nome muda de marca para marca) antes de lhe dar o telemóvel.
+
+**Atualizar sem desinstalar:** o Android só instala uma versão nova por cima da antiga se as duas forem assinadas com a mesma chave. Quando os secrets `KEYSTORE_BASE64` e `KS_PASS` estão configurados no GitHub (Settings › Secrets and variables › Actions), os dois workflows assinam sempre com essa chave e as versões seguintes instalam-se por cima, sem perder os níveis nem os autocolantes. Sem eles, cada compilação usa uma chave temporária e é preciso desinstalar antes de instalar. Ao passar para a chave fixa, desinstala-se uma última vez.
 
 Os desenhos e os sons, incluindo as vozes dos animais, são gerados por código, como no Setor Zero. O código está em `dedinho/`. Só partilha com o Setor Zero as interfaces de desenho e de preferências (`Gfx` e `Store`) e a chave de assinatura. Tem o seu próprio workflow (**Dedinho APK**, `.github/workflows/dedinho.yml`), que publica a Release `dedinho-v<versão>` sem mexer no link "latest" do Setor Zero.
 

@@ -567,7 +567,9 @@ final class Arte {
 
     // ---------------------------------------------------------------- jogos de pensar
 
+    /** As 5 formas básicas (0-4) e as mais difíceis (5-8), só nos níveis altos do encaixar. */
     static final int CIRCULO = 0, QUADRADO = 1, TRIANGULO = 2, ESTRELA = 3, CORACAO = 4, FORMAS = 5;
+    static final int LOSANGO = 5, HEXAGONO = 6, PENTAGONO = 7, LUA = 8, TODAS_FORMAS = 9;
 
     /** Forma geométrica cheia (cor já escolhida), centrada em (x, y), com "raio" r. */
     static void forma(Gfx g, int tipo, float x, float y, float r) {
@@ -576,8 +578,95 @@ final class Arte {
             case QUADRADO: g.fillRoundRect(x - r * 0.88f, y - r * 0.88f, r * 1.76f, r * 1.76f, r * 0.18f); break;
             case TRIANGULO: tri(g, x, y - r * 1.05f, x + r * 1.05f, y + r * 0.8f, x - r * 1.05f, y + r * 0.8f); break;
             case ESTRELA: estrela(g, x, y + r * 0.08f, r * 1.12f, 0); break;
+            case LOSANGO: g.fillPoly(new float[]{x, y - r * 1.12f, x + r * 0.85f, y, x, y + r * 1.12f, x - r * 0.85f, y}, 4); break;
+            case HEXAGONO: poligono(g, x, y, r * 1.02f, 6, 0); break;
+            case PENTAGONO: poligono(g, x, y + r * 0.06f, r * 1.05f, 5, -(float) Math.PI / 2); break;
+            case LUA: lua(g, x, y, r * 1.05f); break;
             default: coracao(g, x, y + r * 0.05f, r * 1.02f);
         }
+    }
+
+    /** Polígono regular cheio com k lados (a0 = ângulo do primeiro vértice). */
+    static void poligono(Gfx g, float x, float y, float r, int k, float a0) {
+        float[] p = new float[k * 2];
+        for (int i = 0; i < k; i++) {
+            double a = a0 + i * 2 * Math.PI / k;
+            p[i * 2] = x + (float) Math.cos(a) * r;
+            p[i * 2 + 1] = y + (float) Math.sin(a) * r;
+        }
+        g.fillPoly(p, k);
+    }
+
+    /** Lua em quarto crescente (aberta para a direita): círculo menos outro círculo deslocado para a direita. */
+    static void lua(Gfx g, float x, float y, float r) {
+        int k = 20;
+        double dd = 0.55, r2 = 0.82, cx = (dd * dd + 1 - r2 * r2) / (2 * dd), cy = Math.sqrt(1 - cx * cx);
+        double ao = Math.atan2(cy, cx), ai = Math.atan2(cy, cx - dd);
+        float[] p = new float[k * 4];
+        for (int i = 0; i < k; i++) {
+            double a = ao + (2 * Math.PI - 2 * ao) * i / (k - 1);
+            p[i * 2] = x + (float) Math.cos(a) * r;
+            p[i * 2 + 1] = y + (float) Math.sin(a) * r;
+        }
+        for (int i = 0; i < k; i++) {
+            double a = (2 * Math.PI - ai) - (2 * Math.PI - 2 * ai) * i / (k - 1);
+            p[(k + i) * 2] = x + (float) (dd + Math.cos(a) * r2) * r;
+            p[(k + i) * 2 + 1] = y + (float) Math.sin(a) * (float) r2 * r;
+        }
+        g.fillPoly(p, k * 2);
+    }
+
+    // ---------------------------------------------------------------- algarismos (desenhados com traços)
+
+    /** Traços de cada algarismo numa caixa 0,6 × 1 (x, y, x, y, ...; y para baixo). */
+    static final float[][][] TRACOS = new float[10][][];
+
+    static {
+        TRACOS[0] = new float[][]{arco(0.3f, 0.5f, 0.26f, 0.46f, 0, 360, 28)};
+        TRACOS[1] = new float[][]{{0.1f, 0.22f, 0.33f, 0.03f, 0.33f, 0.97f}, {0.1f, 0.97f, 0.56f, 0.97f}};
+        TRACOS[2] = new float[][]{junta(arco(0.3f, 0.29f, 0.25f, 0.25f, -165, 25, 14), new float[]{0.04f, 0.97f, 0.58f, 0.97f})};
+        TRACOS[3] = new float[][]{junta(arco(0.28f, 0.27f, 0.24f, 0.23f, -160, 90, 14), arco(0.28f, 0.73f, 0.27f, 0.25f, -90, 160, 14))};
+        TRACOS[4] = new float[][]{{0.45f, 0.97f, 0.45f, 0.03f, 0.03f, 0.68f, 0.6f, 0.68f}};
+        TRACOS[5] = new float[][]{junta(new float[]{0.55f, 0.03f, 0.13f, 0.03f, 0.09f, 0.47f}, arco(0.3f, 0.7f, 0.27f, 0.27f, -125, 150, 16))};
+        TRACOS[6] = new float[][]{junta(bez(0.52f, 0.04f, 0.05f, 0.2f, 0.04f, 0.72f, 12), arco(0.3f, 0.72f, 0.26f, 0.25f, 180, 540, 24))};
+        TRACOS[7] = new float[][]{{0.03f, 0.03f, 0.58f, 0.03f, 0.2f, 0.97f}};
+        TRACOS[8] = new float[][]{arco(0.3f, 0.27f, 0.21f, 0.22f, 90, 450, 24), arco(0.3f, 0.73f, 0.27f, 0.24f, -90, 270, 24)};
+        TRACOS[9] = new float[][]{junta(arco(0.3f, 0.29f, 0.26f, 0.25f, 0, 360, 24), bez(0.56f, 0.29f, 0.58f, 0.8f, 0.12f, 0.96f, 12))};
+    }
+
+    static float[] arco(float cx, float cy, float rx, float ry, float g0, float g1, int k) {
+        float[] p = new float[(k + 1) * 2];
+        for (int i = 0; i <= k; i++) {
+            double a = Math.toRadians(g0 + (g1 - g0) * i / k);
+            p[i * 2] = cx + (float) Math.cos(a) * rx;
+            p[i * 2 + 1] = cy + (float) Math.sin(a) * ry;
+        }
+        return p;
+    }
+
+    static float[] bez(float x0, float y0, float x1, float y1, float x2, float y2, int k) {
+        float[] p = new float[(k + 1) * 2];
+        for (int i = 0; i <= k; i++) {
+            float t = i / (float) k, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t;
+            p[i * 2] = a * x0 + b * x1 + c * x2;
+            p[i * 2 + 1] = a * y0 + b * y1 + c * y2;
+        }
+        return p;
+    }
+
+    static float[] junta(float[] a, float[] b) {
+        float[] p = new float[a.length + b.length];
+        System.arraycopy(a, 0, p, 0, a.length);
+        System.arraycopy(b, 0, p, a.length, b.length);
+        return p;
+    }
+
+    /** Algarismo n (0-9) com a cor já escolhida, centrado em (x, y), com altura h. */
+    static void algarismo(Gfx g, int n, float x, float y, float h) {
+        float lw = h * 0.15f;
+        for (float[] p : TRACOS[n])
+            for (int i = 0; i + 3 < p.length; i += 2)
+                g.line(x + (p[i] - 0.3f) * h, y + (p[i + 1] - 0.5f) * h, x + (p[i + 2] - 0.3f) * h, y + (p[i + 3] - 0.5f) * h, lw);
     }
 
     /** Costas de uma carta (azul, com estrela), retângulo x, y, w, h. */

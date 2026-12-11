@@ -3,23 +3,33 @@ package pt.dedinho.core;
 import pt.setorzero.core.Gfx;
 
 /**
- * Cartas das cores: um animal amigo vira uma carta do baralho para o monte e a criança procura na sua mão uma
- * carta da mesma cor (nos níveis mais altos, também serve a mesma figura) e põe-na no monte, com um toque ou a
- * arrastar. Se não tiver nenhuma, o baralho brilha e um toque nele dá uma carta que serve. Quando a mão fica
- * vazia há festa. Ninguém perde: o amigo só vira cartas. Carta que não serve: "oh-oh" e volta para a mão.
- * Níveis: 3 cartas e 3 cores, 4 cartas e 4 cores, cor ou figura com 3 figuras, 5 cartas com 4 figuras.
+ * Cartas das cores e dos números: um animal amigo vira uma carta do baralho para o monte e a criança procura na sua
+ * mão uma carta que sirva e põe-na no monte, com um toque ou a arrastar. Cada carta tem uma cor, uma figura e um
+ * número (o algarismo nos cantos e, no meio, tantas figuras como o número, para contar; a carta que cai no monte
+ * conta-se em voz de notas). Se nenhuma servir, o baralho brilha e um toque nele dá uma carta que serve. Quando a
+ * mão fica vazia há festa. Ninguém perde: o amigo só vira cartas. Carta que não serve: "oh-oh" e volta para a mão.
+ * Níveis (cada um mais difícil): serve a mesma cor (3 e depois 4 cores); a mesma cor ou a mesma figura; a mesma
+ * cor ou o mesmo número; só o mesmo número (1 a 5); só o número (1 a 6) com mais cartas e quase sempre só uma
+ * certa; e, no último, números de 1 a 9 só com o algarismo (sem figuras para contar).
  */
 final class Cartas extends Atividade {
-    static final int MAX_NIVEL = 3, MAXM = 9, DEDOS = 10;
+    static final int MAX_NIVEL = 7, MAXM = 10, DEDOS = 10;
     static final int AMIGO = 0, CRIANCA = 1, FIM = 2;
+    /** O que serve, por nível: a mesma cor, a mesma figura, o mesmo número (somados). */
+    static final int R_COR = 1, R_FIG = 2, R_NUM = 4;
     static final int[] CORES = {0xFFFF5A5F, 0xFFFFC21A, 0xFF2FBF71, 0xFF3F8CFF};
     static final int[] FIGURAS = {Arte.ESTRELA, Arte.CIRCULO, Arte.CORACAO, Arte.TRIANGULO};
-    static final int[] MAO = {3, 4, 4, 5}, NCORES = {3, 4, 3, 4}, NFIG = {1, 1, 3, 4};
-    static final float T_AMIGO = 0.9f, T_FIM = 3.2f;
+    static final int[] MAO = {3, 4, 4, 5, 5, 5, 6, 7}, NCORES = {3, 4, 3, 4, 3, 4, 4, 4}, NFIG = {1, 1, 3, 4, 1, 2, 4, 4};
+    static final int[] NNUM = {3, 3, 3, 4, 3, 5, 6, 9};
+    static final int[] REGRA = {R_COR, R_COR, R_COR | R_FIG, R_COR | R_FIG, R_COR | R_NUM, R_NUM, R_NUM, R_NUM};
+    /** Níveis em que o amigo procura cartas que só deixam uma certa na mão; e o último, só com o algarismo. */
+    static final boolean[] UMA = {false, false, false, false, false, false, true, true};
+    static final int SO_ALGARISMO = 7;
+    static final float T_AMIGO = 0.9f, T_FIM = 3.2f, T_CONTA = 0.3f;
 
-    int nivel, erros, estado, amigo, maoN, jogadas;
-    float t, vira, salta;
-    /** Carta = cor * 4 + figura. */
+    int nivel, erros, estado, amigo, maoN, jogadas, contaK;
+    float t, vira, salta, contaT;
+    /** Carta = cor * 100 + figura * 10 + número (1 a 9). */
     final int[] mao = new int[MAXM];
     final float[] mx = new float[MAXM], my = new float[MAXM], treme = new float[MAXM];
     /** Monte: as últimas cartas (a de cima é a última), com rotação. */
@@ -35,9 +45,17 @@ final class Cartas extends Atividade {
         for (int i = 0; i < DEDOS; i++) dedo[i] = -1;
     }
 
-    static int cor(int carta) { return carta / 4; }
+    static int cor(int carta) { return carta / 100; }
 
-    static int fig(int carta) { return carta % 4; }
+    static int fig(int carta) { return carta / 10 % 10; }
+
+    static int num(int carta) { return carta % 10; }
+
+    static int carta(int cor, int fig, int num) { return cor * 100 + fig * 10 + num; }
+
+    @Override String chave() { return "cartas"; }
+
+    @Override int maxNivel() { return MAX_NIVEL; }
 
     @Override void entrar() {
         nivel = nivel("cartas", MAX_NIVEL);
@@ -56,17 +74,23 @@ final class Cartas extends Atividade {
         for (int i = 0; i < k; i++) {
             int c;
             int tentativas = 0;
-            do c = aoAcaso(); while (temNaMao(c) && tentativas++ < 20);
+            // sem cartas repetidas e, quando só conta o número, de preferência sem números repetidos
+            do c = aoAcaso(); while ((temNaMao(c) || (REGRA[nivel] == R_NUM && temNumero(num(c)))) && tentativas++ < 40);
             darCarta(c, i * 0.08f);
         }
         estado = AMIGO;
         t = -0.4f;
     }
 
-    int aoAcaso() { return d.rnd.nextInt(NCORES[nivel]) * 4 + d.rnd.nextInt(NFIG[nivel]); }
+    int aoAcaso() { return carta(d.rnd.nextInt(NCORES[nivel]), d.rnd.nextInt(NFIG[nivel]), 1 + d.rnd.nextInt(NNUM[nivel])); }
 
     boolean temNaMao(int c) {
         for (int i = 0; i < maoN; i++) if (mao[i] == c) return true;
+        return false;
+    }
+
+    boolean temNumero(int n) {
+        for (int i = 0; i < maoN; i++) if (num(mao[i]) == n) return true;
         return false;
     }
 
@@ -81,11 +105,14 @@ final class Cartas extends Atividade {
 
     int topo() { return monteN == 0 ? -1 : monte[(monteN - 1) % monte.length]; }
 
-    /** A carta serve: mesma cor, ou (com várias figuras) a mesma figura. */
-    boolean serve(int c) {
-        int tp = topo();
-        return tp >= 0 && (cor(c) == cor(tp) || (NFIG[nivel] > 1 && fig(c) == fig(tp)));
+    /** A carta c pode ir para cima da carta tp, com as regras do nível. */
+    boolean serveEm(int c, int tp) {
+        int r = REGRA[nivel];
+        return tp >= 0 && (((r & R_COR) != 0 && cor(c) == cor(tp)) || ((r & R_FIG) != 0 && fig(c) == fig(tp))
+            || ((r & R_NUM) != 0 && num(c) == num(tp)));
     }
+
+    boolean serve(int c) { return serveEm(c, topo()); }
 
     int servem() {
         int n = 0;
@@ -93,23 +120,24 @@ final class Cartas extends Atividade {
         return n;
     }
 
-    /** O amigo vira uma carta nova: quase sempre uma que a criança consegue seguir. */
+    /**
+     * O amigo vira uma carta nova: quase sempre uma que a criança consegue seguir (nos níveis difíceis, uma que só
+     * deixa uma carta certa na mão).
+     */
     void amigoVira() {
         int tp = topo(), c = 0;
         boolean querServir = d.rnd.nextFloat() < 0.8f || jogadas == 0;
-        for (int tent = 0; tent < 40; tent++) {
+        for (int tent = 0; tent < 80; tent++) {
             c = aoAcaso();
             if (c == tp) continue;
-            boolean ok = false;
-            for (int i = 0; i < maoN; i++) {
-                int m = mao[i];
-                if (cor(m) == cor(c) || (NFIG[nivel] > 1 && fig(m) == fig(c))) ok = true;
-            }
-            if (ok == querServir) break;
+            int ok = 0;
+            for (int i = 0; i < maoN; i++) if (serveEm(mao[i], c)) ok++;
+            if (querServir ? ok >= 1 && (!UMA[nivel] || ok == 1 || tent > 60) : ok == 0) break;
         }
         monte[monteN % monte.length] = c;
         monteRot[monteN % monte.length] = (d.rnd.nextFloat() - 0.5f) * 0.4f;
         monteN++;
+        contar();
         topoX = baralhoX();
         topoY = baralhoY();
         vira = 0;
@@ -191,9 +219,13 @@ final class Cartas extends Atividade {
             d.fx.anel(d.rnd, baralhoX(), baralhoY(), cw() * 0.6f, 0xFFFFFFFF);
             return;
         }
-        int tp = topo(), c;
-        if (NFIG[nivel] > 1 && d.rnd.nextBoolean()) c = d.rnd.nextInt(NCORES[nivel]) * 4 + fig(tp);
-        else c = cor(tp) * 4 + d.rnd.nextInt(NFIG[nivel]);
+        int tp = topo(), c = -1;
+        for (int tent = 0; tent < 60 && c < 0; tent++) {
+            int k = aoAcaso();
+            if (serve(k) && (!temNaMao(k) || tent > 40)) c = k;
+        }
+        if (c < 0) c = (REGRA[nivel] & R_COR) != 0 ? carta(cor(tp), d.rnd.nextInt(NFIG[nivel]), 1 + d.rnd.nextInt(NNUM[nivel]))
+            : carta(d.rnd.nextInt(NCORES[nivel]), d.rnd.nextInt(NFIG[nivel]), num(tp));
         darCarta(c, 0);
         d.fx.burst(d.rnd, baralhoX(), baralhoY(), 0, 8, 30 * d.u, 2 * d.u, Particulas.ESTRELA);
     }
@@ -230,6 +262,7 @@ final class Cartas extends Atividade {
         monte[monteN % monte.length] = c;
         monteRot[monteN % monte.length] = (d.rnd.nextFloat() - 0.5f) * 0.4f;
         monteN++;
+        contar();
         jogadas++;
         // tirar a carta da mão (os dedos que agarravam cartas à direita passam a apontar uma antes)
         for (int k = i; k < maoN - 1; k++) {
@@ -260,8 +293,23 @@ final class Cartas extends Atividade {
         d.premio(10, 2.6f);
     }
 
+    /** Quantas notas se contam na carta de cima (no último nível não se conta: só há o algarismo). */
+    int contas() { return topo() < 0 || nivel >= SO_ALGARISMO ? 0 : num(topo()); }
+
+    /** A carta de cima do monte conta-se: cada figura acende com uma nota, a subir. */
+    void contar() {
+        contaK = 0;
+        contaT = 0;
+    }
+
     @Override void update(float dt) {
         t += dt;
+        contaT += dt;
+        int tp = topo(), conta = contas();
+        if (contaK < conta && contaT >= 0.35f + contaK * T_CONTA) {
+            d.tocar(Som.NOTA + Math.min(7, contaK), 0.4f, 1);
+            contaK++;
+        }
         salta = Math.max(0, salta - dt * 2);
         vira = Math.min(1, vira + dt * 3);
         float f = Math.min(1, dt * 10);
@@ -273,7 +321,8 @@ final class Cartas extends Atividade {
             mx[i] += (maoX(i) - mx[i]) * f;
             my[i] += (maoY() - my[i]) * f;
         }
-        if (estado == AMIGO && t >= T_AMIGO) {
+        // o amigo espera que a carta da criança acabe de ser contada
+        if (estado == AMIGO && t >= T_AMIGO && contaT >= 0.35f + conta * T_CONTA) {
             amigoVira();
             estado = CRIANCA;
             t = 0;
@@ -285,9 +334,29 @@ final class Cartas extends Atividade {
 
     // ---------------------------------------------------------------- desenho
 
-    /** Carta de frente: branca, com moldura da cor e a figura grande no meio. */
-    static void carta(Gfx g, int c, float cx, float cy, float w, float h, float rot) {
-        int cor = CORES[cor(c)], f = FIGURAS[fig(c)];
+    /** Sítio das figuras do meio para cada número: x e y em -1..1 (pela ordem em que se contam). */
+    static final float[][] PINTAS = {
+        {},
+        {0, 0},
+        {0, -1, 0, 1},
+        {0, -1, 0, 0, 0, 1},
+        {-1, -1, 1, -1, -1, 1, 1, 1},
+        {-1, -1, 1, -1, 0, 0, -1, 1, 1, 1},
+        {-1, -1, 1, -1, -1, 0, 1, 0, -1, 1, 1, 1},
+        {-1, -1, 1, -1, 0, -0.5f, -1, 0, 1, 0, -1, 1, 1, 1},
+        {-1, -1, 1, -1, 0, -0.5f, -1, 0, 1, 0, 0, 0.5f, -1, 1, 1, 1},
+        {-1, -1, 1, -1, -1, -0.33f, 1, -0.33f, 0, 0, -1, 0.33f, 1, 0.33f, -1, 1, 1, 1},
+    };
+
+    static void carta(Gfx g, int c, float cx, float cy, float w, float h, float rot) { carta(g, c, cx, cy, w, h, rot, false, -1); }
+
+    /**
+     * Carta de frente: branca, moldura da cor, o algarismo nos cantos e, no meio, tantas figuras como o número
+     * (soAlgarismo: só um algarismo grande no meio). aceso = figura que se está a contar (as anteriores já
+     * contadas), -1 = nenhuma.
+     */
+    static void carta(Gfx g, int c, float cx, float cy, float w, float h, float rot, boolean soAlgarismo, int aceso) {
+        int cor = CORES[cor(c)], f = FIGURAS[fig(c)], n = num(c);
         g.save();
         g.translate(cx, cy);
         if (rot != 0) g.rotate(rot);
@@ -297,9 +366,25 @@ final class Cartas extends Atividade {
         g.fillRoundRect(-w / 2, -h / 2, w, h, w * 0.12f);
         g.color(cor);
         g.strokeRoundRect(-w / 2 + w * 0.08f, -h / 2 + w * 0.08f, w * 0.84f, h - w * 0.16f, w * 0.07f, w * 0.07f);
-        Arte.forma(g, f, 0, 0, w * 0.27f);
-        Arte.forma(g, f, -w * 0.27f, -h / 2 + w * 0.26f, w * 0.08f);
-        Arte.forma(g, f, w * 0.27f, h / 2 - w * 0.26f, w * 0.08f);
+        if (soAlgarismo) {
+            Arte.algarismo(g, n, 0, 0, w * 0.62f);
+            Arte.forma(g, f, -w * 0.27f, -h / 2 + w * 0.26f, w * 0.08f);
+            Arte.forma(g, f, w * 0.27f, h / 2 - w * 0.26f, w * 0.08f);
+        } else {
+            Arte.algarismo(g, n, -w * 0.26f, -h / 2 + w * 0.25f, w * 0.17f);
+            Arte.algarismo(g, n, w * 0.26f, h / 2 - w * 0.25f, w * 0.17f);
+            float[] p = PINTAS[n];
+            float r = n == 1 ? w * 0.25f : n <= 3 ? w * 0.13f : w * 0.1f, sy = n <= 3 ? w * 0.3f : w * 0.29f;
+            for (int k = 0; k < n; k++) {
+                float px = p[k * 2] * w * 0.22f, py = p[k * 2 + 1] * sy;
+                if (k == aceso) {
+                    g.color(Arte.alpha(cor, 0.25f));
+                    g.fillCircle(px, py, r * 1.6f);
+                    g.color(cor);
+                }
+                Arte.forma(g, f, px, py, k == aceso ? r * 1.3f : r);
+            }
+        }
         g.color(0x55FFFFFF);
         g.fillCircle(-w * 0.08f, -w * 0.08f, w * 0.06f);
         g.restore();
@@ -330,6 +415,7 @@ final class Cartas extends Atividade {
         }
         for (int k = 3; k >= 0; k--) Arte.costas(g, bx - cw / 2 - k * u * 0.4f, by - ch / 2 - k * u * 0.4f, cw, ch);
         // monte
+        boolean so = nivel >= SO_ALGARISMO;
         int n = Math.min(monteN, monte.length);
         for (int k = n - 1; k >= 0; k--) {
             int idx = (monteN - 1 - k) % monte.length;
@@ -342,8 +428,8 @@ final class Cartas extends Atividade {
                     g.rotate(rot);
                     Arte.costas(g, -cw * sx / 2, -ch / 2, cw * sx, ch);
                     g.restore();
-                } else carta(g, monte[idx], topoX, topoY, cw * sx, ch, rot);
-            } else carta(g, monte[idx], monteX(), monteY(), cw, ch, monteRot[idx]);
+                } else carta(g, monte[idx], topoX, topoY, cw * sx, ch, rot, so, contaK - 1);
+            } else carta(g, monte[idx], monteX(), monteY(), cw, ch, monteRot[idx], so, -1);
         }
         // mão da criança (as agarradas por cima)
         for (int pass = 0; pass < 2; pass++)
@@ -351,7 +437,7 @@ final class Cartas extends Atividade {
                 if (agarrada(i) != (pass == 1)) continue;
                 float sx = treme[i] > 0 ? (float) Math.sin(treme[i] * 40) * treme[i] * cw * 0.2f : 0;
                 float e = pass == 1 ? 1.08f : 1;
-                carta(g, mao[i], mx[i] + sx, my[i], cw * e, ch * e, pass == 1 ? 0 : (i - (maoN - 1) / 2f) * 0.04f);
+                carta(g, mao[i], mx[i] + sx, my[i], cw * e, ch * e, pass == 1 ? 0 : (i - (maoN - 1) / 2f) * 0.04f, so, -1);
             }
     }
 

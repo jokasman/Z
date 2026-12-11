@@ -5,18 +5,22 @@ import pt.setorzero.core.Gfx;
 /**
  * Torre de argolas: as argolas estão espalhadas no chão e a criança enfia-as no pau, da maior para a mais
  * pequena. Argola fora de ordem: "oh-oh" e volta para o chão. Com todas no pau, a torre ganha uma cabeça com cara,
- * abana e canta. Níveis: 3, 4, 5 e 6 argolas.
+ * abana e canta. Níveis (cada um mais difícil): 3, 4, 5, 6, 7 e 8 argolas com as cores do arco-íris por ordem; 8 com
+ * as cores baralhadas (a cor já não diz o tamanho); e 9 todas da mesma cor.
  */
 final class Argolas extends Atividade {
-    static final int MAX_NIVEL = 3, MAXA = 6, DEDOS = 10;
-    static final int[] CORES = {0xFFFF5A5F, 0xFFFF9F1C, 0xFFFFD23F, 0xFF3BCEAC, 0xFF4D96FF, 0xFF9B5DE5};
+    static final int MAX_NIVEL = 7, MAXA = 9, DEDOS = 10;
+    static final int[] N = {3, 4, 5, 6, 7, 8, 8, 9};
+    static final int BARALHADAS = 6, MESMA_COR = 7;
+    static final int[] CORES = {0xFFFF5A5F, 0xFFFF9F1C, 0xFFFFD23F, 0xFF7CB342, 0xFF3BCEAC, 0xFF00BBF9, 0xFF4D96FF,
+        0xFF9B5DE5, 0xFFF15BB5};
     static final float VIVO = 3f;
 
     int nivel, n, erros, postas;
     float vivo, cai;
     /** Argola i: i = 0 é a maior. lugar = sítio no chão; ordem = posição no pau (-1 = no chão). */
-    final int[] lugar = new int[MAXA], ordem = new int[MAXA];
-    final float[] x = new float[MAXA], y = new float[MAXA], treme = new float[MAXA];
+    final int[] lugar = new int[MAXA], ordem = new int[MAXA], cor = new int[MAXA];
+    final float[] x = new float[MAXA], y = new float[MAXA], treme = new float[MAXA], esc = new float[MAXA];
     private final int[] dedo = new int[DEDOS];
     private final float[] ox = new float[DEDOS], oy = new float[DEDOS], andou = new float[DEDOS];
 
@@ -25,39 +29,56 @@ final class Argolas extends Atividade {
         for (int i = 0; i < DEDOS; i++) dedo[i] = -1;
     }
 
+    @Override String chave() { return "argolas"; }
+
+    @Override int maxNivel() { return MAX_NIVEL; }
+
     @Override void entrar() {
         nivel = nivel("argolas", MAX_NIVEL);
         ronda();
     }
 
     void ronda() {
-        n = 3 + nivel;
+        n = N[nivel];
         erros = 0;
         postas = 0;
         vivo = 0;
         cai = 0;
         for (int i = 0; i < DEDOS; i++) dedo[i] = -1;
-        int[] l = new int[MAXA];
-        for (int i = 0; i < MAXA; i++) l[i] = i;
-        for (int i = MAXA - 1; i > 0; i--) {
-            int j = d.rnd.nextInt(i + 1), t = l[i];
-            l[i] = l[j];
-            l[j] = t;
-        }
+        int sitios = chaoCols() * chaoRows();
+        int[] l = baralhar(sitios), c = baralhar(n);
+        int mesma = CORES[d.rnd.nextInt(CORES.length)];
         for (int i = 0; i < n; i++) {
             lugar[i] = l[i];
             ordem[i] = -1;
             treme[i] = 0;
+            cor[i] = nivel >= MESMA_COR ? mesma : nivel >= BARALHADAS ? CORES[c[i]] : CORES[i];
             x[i] = chaoX(i);
             y[i] = -largura(i);
+            esc[i] = escChao();
         }
+    }
+
+    int[] baralhar(int k) {
+        int[] a = new int[k];
+        for (int i = 0; i < k; i++) a[i] = i;
+        for (int i = k - 1; i > 0; i--) {
+            int j = d.rnd.nextInt(i + 1), t = a[i];
+            a[i] = a[j];
+            a[j] = t;
+        }
+        return a;
     }
 
     // ---------------------------------------------------------------- medidas
 
     boolean deitado() { return d.w >= d.h; }
 
-    float hr() { return deitado() ? d.h * 0.075f : d.h * 0.048f; }
+    /** Altura de uma argola (encolhe para a torre de 9 caber). */
+    float hr() {
+        float b = d.h * (deitado() ? 0.88f : 0.56f), topo = d.h * (deitado() ? 0.1f : 0.12f);
+        return Math.min(deitado() ? d.h * 0.075f : d.h * 0.048f, (b - topo) / (Math.max(n, 6) + 1.6f));
+    }
 
     float maior() { return deitado() ? Math.min(d.w * 0.22f, d.h * 0.42f) : d.w * 0.4f; }
 
@@ -68,17 +89,29 @@ final class Argolas extends Atividade {
 
     float baseY() { return d.h * (deitado() ? 0.88f : 0.56f); }
 
-    float pauTopo() { return baseY() - hr() * (MAXA + 0.9f) - hr() * 0.4f; }
+    float pauTopo() { return baseY() - hr() * (Math.max(n, 6) + 0.9f) - hr() * 0.4f; }
 
     float pilhaY(int k) { return baseY() - hr() * 0.4f - (k + 0.5f) * hr(); }
 
+    /** Sítios no chão: 2 colunas até 6 argolas, 3 colunas com mais; 3 filas. */
+    int chaoCols() { return n <= 6 ? 2 : 3; }
+
+    int chaoRows() { return 3; }
+
     float chaoX(int i) {
-        int l = lugar[i];
-        return deitado() ? d.w * (l % 2 == 0 ? 0.62f : 0.86f) : d.w * (l % 2 == 0 ? 0.27f : 0.73f);
+        int c = lugar[i] % chaoCols();
+        if (chaoCols() == 2) return deitado() ? d.w * (c == 0 ? 0.62f : 0.86f) : d.w * (c == 0 ? 0.27f : 0.73f);
+        return deitado() ? d.w * (0.55f + 0.17f * c) : d.w * (0.18f + 0.32f * c);
+    }
+
+    /** Escala das argolas no chão, para as maiores não se tocarem (as do pau e a agarrada ficam inteiras). */
+    float escChao() {
+        float passo = chaoCols() == 2 ? d.w * (deitado() ? 0.24f : 0.46f) : d.w * (deitado() ? 0.17f : 0.32f);
+        return Math.min(1, passo * 0.92f / maior());
     }
 
     float chaoY(int i) {
-        int l = lugar[i] / 2;
+        int l = lugar[i] / chaoCols();
         return deitado() ? d.h * (0.32f + 0.25f * l) : d.h * (0.67f + 0.12f * l);
     }
 
@@ -106,7 +139,7 @@ final class Argolas extends Atividade {
         for (int i = 0; i < n; i++) {
             if (ordem[i] >= 0 || agarrada(i)) continue;
             float dx = Math.abs(px - x[i]), dy = Math.abs(py - y[i]);
-            if (dx < largura(i) / 2 + hr() * 0.3f && dy < hr() * 1.1f && dx + dy < dm) { dm = dx + dy; melhor = i; }
+            if (dx < largura(i) * esc[i] / 2 + hr() * 0.3f && dy < hr() * 1.1f && dx + dy < dm) { dm = dx + dy; melhor = i; }
         }
         if (melhor < 0) { d.brilho(px, py); return; }
         dedo[id] = melhor;
@@ -135,7 +168,7 @@ final class Argolas extends Atividade {
             ordem[i] = postas++;
             d.tocar(Som.CLIQUE, 0.8f, 0.9f);
             d.tocarDepois(Som.NOTA + Math.min(7, ordem[i] + 1), 0.7f, 1, 0.08f);
-            d.fx.burst(d.rnd, pauX(), pilhaY(ordem[i]), CORES[i], 10, 40 * d.u, 2.2f * d.u, Particulas.ESTRELA);
+            d.fx.burst(d.rnd, pauX(), pilhaY(ordem[i]), cor[i], 10, 40 * d.u, 2.2f * d.u, Particulas.ESTRELA);
             if (postas == n) acabar();
         } else if (noPau) {
             erros++;
@@ -158,8 +191,10 @@ final class Argolas extends Atividade {
     }
 
     @Override void update(float dt) {
+        float ec = escChao();
         for (int i = 0; i < n; i++) {
             treme[i] = Math.max(0, treme[i] - dt);
+            esc[i] += ((agarrada(i) || ordem[i] >= 0 ? 1 : ec) - esc[i]) * Math.min(1, dt * 10);
             if (agarrada(i)) continue;
             float f = Math.min(1, dt * (ordem[i] >= 0 ? 12 : 8));
             x[i] += (alvoX(i) - x[i]) * f;
@@ -212,7 +247,7 @@ final class Argolas extends Atividade {
         // argolas no pau
         for (int k = 0; k < n; k++)
             for (int i = 0; i < n; i++)
-                if (ordem[i] == k) argola(g, x[i], y[i], largura(i), hr, CORES[i]);
+                if (ordem[i] == k) argola(g, x[i], y[i], largura(i), hr, cor[i]);
         // cabeça da torre pronta
         if (vivo > 0) {
             float topo = pilhaY(n - 1) - hr * 0.5f, r = hr * 1.1f;
@@ -234,8 +269,8 @@ final class Argolas extends Atividade {
             for (int i = 0; i < n; i++) {
                 if (ordem[i] >= 0 || agarrada(i) != (pass == 1)) continue;
                 float sx = treme[i] > 0 ? (float) Math.sin(treme[i] * 40) * treme[i] * hr * 0.4f : 0;
-                float e = pass == 1 ? 1.06f : 1;
-                argola(g, x[i] + sx, y[i], largura(i) * e, hr * e, CORES[i]);
+                float e = esc[i] * (pass == 1 ? 1.06f : 1);
+                argola(g, x[i] + sx, y[i], largura(i) * e, hr * e, cor[i]);
             }
     }
 

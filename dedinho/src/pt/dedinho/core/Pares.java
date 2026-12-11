@@ -4,11 +4,14 @@ import pt.setorzero.core.Gfx;
 
 /**
  * Jogo da memória: cartas viradas para baixo; virar duas iguais deixa-as abertas e o animal fala; diferentes
- * voltam a virar-se. Níveis: 2, 3, 4 e 6 pares.
+ * voltam a virar-se. Níveis (cada um mais difícil): 2, 3, 4, 6, 8, 10 e 12 pares de animais e, no último, 15 pares
+ * com animais e objetos misturados.
  */
 final class Pares extends Atividade {
-    static final int[] PARES = {2, 3, 4, 6};
-    static final int MAX_NIVEL = 3, MAXN = 12;
+    static final int[] PARES = {2, 3, 4, 6, 8, 10, 12, 15};
+    static final int MAX_NIVEL = 7, MAXN = 30;
+    /** A partir deste nível também há objetos (os dos autocolantes), não só animais. */
+    static final int COM_OBJETOS = 7;
     static final int BAIXO = 0, CIMA = 1, FEITO = 2;
 
     int n, nivel, erros;
@@ -18,6 +21,10 @@ final class Pares extends Atividade {
     float espera, festa;
 
     Pares(Dedinho d) { super(d); }
+
+    @Override String chave() { return "pares"; }
+
+    @Override int maxNivel() { return MAX_NIVEL; }
 
     @Override void entrar() {
         nivel = nivel("pares", MAX_NIVEL);
@@ -31,7 +38,8 @@ final class Pares extends Atividade {
         espera = 0;
         a = -1;
         b = -1;
-        int[] bichos = baralhar(Arte.ANIMAIS);
+        // animal[i] < 12: animal; 12-23: objeto dos autocolantes
+        int[] bichos = baralhar(nivel >= COM_OBJETOS ? Arte.ANIMAIS + Objetos.COISAS : Arte.ANIMAIS);
         for (int i = 0; i < n; i++) animal[i] = bichos[i / 2];
         int[] ordem = baralhar(n);
         int[] tmp = new int[n];
@@ -57,14 +65,15 @@ final class Pares extends Atividade {
 
     // ---------------------------------------------------------------- grelha
 
+    /** Colunas: as que deixam as cartas maiores. */
     int cols() {
-        boolean deitado = d.w >= d.h;
-        switch (n) {
-            case 4: return deitado ? 4 : 2;
-            case 6: return deitado ? 3 : 2;
-            case 8: return deitado ? 4 : 2;
-            default: return deitado ? 6 : 3;
+        int melhor = 1;
+        float mw = 0;
+        for (int c = 1; c <= n; c++) {
+            float w = cw(c);
+            if (w > mw + 0.5f) { mw = w; melhor = c; }
         }
+        return melhor;
     }
 
     int rows() { return (n + cols() - 1) / cols(); }
@@ -73,7 +82,9 @@ final class Pares extends Atividade {
 
     float areaW() { return d.w - areaX() - 4 * d.u; }
 
-    float cw() { return Math.min(areaW() / cols() * 0.86f, (d.h - 8 * d.u) / rows() * 0.86f * 0.78f); }
+    float cw(int c) { return Math.min(areaW() / c * 0.86f, (d.h - 8 * d.u) / ((n + c - 1) / c) * 0.86f * 0.78f); }
+
+    float cw() { return cw(cols()); }
 
     float ch() { return cw() / 0.78f; }
 
@@ -97,7 +108,7 @@ final class Pares extends Atividade {
         if (i < 0 || festa > 0) { d.brilho(px, py); return; }
         if (estado[i] == FEITO) {
             salto[i] = 1;
-            d.tocar(Arte.voz(animal[i]), 0.8f, 1);
+            d.tocar(Premios.somDe(animal[i]), 0.8f, 1);
             return;
         }
         if (estado[i] == CIMA) { d.brilho(px, py); return; }
@@ -112,7 +123,7 @@ final class Pares extends Atividade {
             salto[a] = 1;
             salto[b] = 1;
             d.tocarDepois(Som.CERTO, 0.8f, 1, 0.15f);
-            d.tocarDepois(Arte.voz(animal[a]), 0.8f, 1, 0.45f);
+            d.tocarDepois(Premios.somDe(animal[a]), 0.8f, 1, 0.45f);
             for (int k : new int[]{a, b}) d.fx.burst(d.rnd, cx(k), cy(k), 0xFFFF6F91, 4, 30 * d.u, 2.6f * d.u, Particulas.CORACAO);
             a = -1;
             b = -1;
@@ -186,7 +197,8 @@ final class Pares extends Atividade {
                 g.translate(x, y);
                 g.scale(Math.max(0.01f, 2 * f - 1));
                 boolean fala = estado[i] == FEITO && salto[i] > 0.3f;
-                Arte.animal(g, animal[i], 0, w * 0.05f, w * 0.3f, d.tempo, fala);
+                if (animal[i] < Arte.ANIMAIS) Arte.animal(g, animal[i], 0, w * 0.05f, w * 0.3f, d.tempo, fala);
+                else Objetos.coisa(g, animal[i] - Arte.ANIMAIS, 0, 0, w * 0.36f, d.tempo);
                 g.restore();
             }
         }

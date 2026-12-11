@@ -5,17 +5,24 @@ import pt.setorzero.core.Gfx;
 /**
  * Encaixar formas: arrastar cada peça para o buraco com a mesma forma. As peças têm cores diferentes mas os
  * buracos são todos da mesma cor, por isso só a forma ajuda. Buraco errado: "oh-oh" e a peça volta ao sítio.
- * Níveis: 2, 3, 4 e 5 formas.
+ * Níveis (cada um mais difícil): 2, 3, 4 e 5 formas; 6 com o losango; 8 com as formas parecidas (hexágono,
+ * pentágono, lua...); e, nos dois últimos, a mesma forma em dois tamanhos (3 formas × 2 e 4 formas parecidas × 2),
+ * em que a peça pequena só entra no buraco pequeno.
  */
 final class Formas extends Atividade {
-    static final int MAXN = 5, MAX_NIVEL = 3, DEDOS = 10;
-    static final int[] CORES = {0xFFFF5A5F, 0xFF4D96FF, 0xFFFFD23F, 0xFF3BCEAC, 0xFF9B5DE5};
+    static final int MAXN = 8, MAX_NIVEL = 7, DEDOS = 10;
+    static final int[] N = {2, 3, 4, 5, 6, 8, 6, 8};
+    static final int DOIS_TAMANHOS = 6;
+    static final float PEQUENA = 0.6f;
+    static final int[] CORES = {0xFFFF5A5F, 0xFF4D96FF, 0xFFFFD23F, 0xFF3BCEAC, 0xFF9B5DE5, 0xFFFF9F1C, 0xFFF15BB5, 0xFF00BBF9};
+    /** Formas que se confundem (para o último nível). */
+    static final int[] PARECIDAS = {Arte.CIRCULO, Arte.HEXAGONO, Arte.PENTAGONO, Arte.QUADRADO, Arte.LOSANGO, Arte.TRIANGULO};
 
     int n, nivel, erros;
-    /** Forma de cada peça; buraco = posição (da esquerda) do buraco da peça; casa = posição da peça em baixo. */
+    /** Forma de cada peça; buraco = lugar do buraco da peça; casa = lugar da peça em baixo. */
     final int[] tipo = new int[MAXN], buraco = new int[MAXN], casa = new int[MAXN], cor = new int[MAXN];
     final float[] x = new float[MAXN], y = new float[MAXN], abana = new float[MAXN];
-    final boolean[] posta = new boolean[MAXN];
+    final boolean[] posta = new boolean[MAXN], pequena = new boolean[MAXN];
     private final int[] dedo = new int[DEDOS];
     private final float[] ox = new float[DEDOS], oy = new float[DEDOS], andou = new float[DEDOS];
     float festa;
@@ -25,28 +32,49 @@ final class Formas extends Atividade {
         for (int i = 0; i < DEDOS; i++) dedo[i] = -1;
     }
 
+    @Override String chave() { return "formas"; }
+
+    @Override int maxNivel() { return MAX_NIVEL; }
+
     @Override void entrar() {
         nivel = nivel("formas", MAX_NIVEL);
         ronda();
     }
 
     void ronda() {
-        n = 2 + nivel;
+        n = N[nivel];
         erros = 0;
         festa = 0;
         for (int i = 0; i < DEDOS; i++) dedo[i] = -1;
-        int[] formas = baralhar(Arte.FORMAS);
+        // formas: as 5 básicas, mais o losango, depois todas; no último, só as que se confundem
+        int[] formas;
+        if (nivel <= 3) formas = baralhar(Arte.FORMAS);
+        else if (nivel == 4) formas = baralhar(Arte.FORMAS + 1);
+        else if (nivel < MAX_NIVEL) formas = baralhar(Arte.TODAS_FORMAS);
+        else {
+            int[] p = baralhar(PARECIDAS.length);
+            formas = new int[p.length];
+            for (int i = 0; i < p.length; i++) formas[i] = PARECIDAS[p[i]];
+        }
         int[] cores = baralhar(CORES.length);
         int[] b = baralhar(n), c = baralhar(n);
-        // as peças nunca ficam por baixo do seu buraco (senão bastava empurrar para cima)
-        for (int t = 0; t < 20 && n > 1; t++) {
-            boolean igual = false;
-            for (int i = 0; i < n; i++) if (b[i] == c[i]) igual = true;
-            if (!igual) break;
-            c = baralhar(n);
+        // as peças nunca ficam por baixo do seu buraco (senão bastava empurrar para cima): troca-se uma peça mal
+        // posta com outra ao acaso, se a troca deixar as duas bem
+        for (int t = 0; t < 400 && n > 1; t++) {
+            int mau = -1;
+            for (int i = 0; i < n && mau < 0; i++) if (porBaixo(b[i], c[i])) mau = i;
+            if (mau < 0) break;
+            int j = d.rnd.nextInt(n);
+            if (!porBaixo(b[mau], c[j]) && !porBaixo(b[j], c[mau])) {
+                int tt = c[mau];
+                c[mau] = c[j];
+                c[j] = tt;
+            }
         }
+        boolean dois = nivel >= DOIS_TAMANHOS;
         for (int i = 0; i < n; i++) {
-            tipo[i] = formas[i];
+            tipo[i] = formas[dois ? i / 2 : i];
+            pequena[i] = dois && i % 2 == 1;
             cor[i] = CORES[cores[i]];
             buraco[i] = b[i];
             casa[i] = c[i];
@@ -68,23 +96,54 @@ final class Formas extends Atividade {
         return a;
     }
 
-    float x0() { return d.w * 0.15f; }
+    boolean deitado() { return d.w >= d.h; }
 
-    float largura() { return d.w * 0.7f; }
+    float x0() { return d.w * (deitado() ? 0.15f : 0.08f); }
 
-    float r() { return Math.min(9.5f * d.u, largura() / n * 0.3f); }
+    float largura() { return d.w * (deitado() ? 0.7f : 0.84f); }
 
-    float buracoX(int k) { return x0() + largura() * (k + 0.5f) / n; }
+    /** Lugares por fila (deitado até 5, ao alto até 3) e número de filas (as mesmas para buracos e peças). */
+    int cols() {
+        int m = deitado() ? 5 : 3, f = (n + m - 1) / m;
+        return (n + f - 1) / f;
+    }
 
-    float buracoY() { return d.h * 0.36f; }
+    int rows() { return (n + cols() - 1) / cols(); }
 
-    float casaX(int i) { return x0() + largura() * (casa[i] + 0.5f) / n; }
+    /** Zonas dos buracos (em cima) e das peças (em baixo): topo e altura. */
+    float tabTopo() { return d.h * (deitado() ? 0.1f : 0.12f); }
 
-    float casaY() { return d.h * 0.8f; }
+    float tabAlt() { return d.h * (deitado() ? 0.46f : 0.43f); }
+
+    float bandejaTopo() { return d.h * (deitado() ? 0.62f : 0.6f); }
+
+    float bandejaAlt() { return d.h * (deitado() ? 0.36f : 0.37f); }
+
+    float r() { return Math.min(Math.min(9.5f * d.u, largura() / cols() * 0.3f), Math.min(tabAlt(), bandejaAlt()) / rows() * 0.36f); }
+
+    /** Raio da peça i (as pequenas são mais pequenas). */
+    float rp(int i) { return r() * (pequena[i] ? PEQUENA : 1); }
+
+    /** x de um lugar (as filas incompletas ficam ao centro). */
+    float lugarX(int k) {
+        int c = cols(), fila = k / c, nesta = Math.min(c, n - fila * c);
+        return x0() + largura() * ((k % c) + 0.5f + (c - nesta) / 2f) / c;
+    }
+
+    float buracoX(int k) { return lugarX(k); }
+
+    /** A peça no lugar c fica por baixo do buraco no lugar b (na mesma coluna)? */
+    boolean porBaixo(int b, int c) { return Math.abs(lugarX(b) - lugarX(c)) < largura() / cols() * 0.5f; }
+
+    float buracoY(int k) { return tabTopo() + tabAlt() * ((k / cols()) + 0.5f) / rows(); }
+
+    float casaX(int i) { return lugarX(casa[i]); }
+
+    float casaY(int i) { return bandejaTopo() + bandejaAlt() * ((casa[i] / cols()) + 0.5f) / rows(); }
 
     float alvoX(int i) { return posta[i] ? buracoX(buraco[i]) : casaX(i); }
 
-    float alvoY(int i) { return posta[i] ? buracoY() : casaY(); }
+    float alvoY(int i) { return posta[i] ? buracoY(buraco[i]) : casaY(i); }
 
     boolean agarrada(int i) {
         for (int k = 0; k < DEDOS; k++) if (dedo[k] == i) return true;
@@ -98,7 +157,7 @@ final class Formas extends Atividade {
         for (int i = 0; i < n; i++) {
             if (posta[i] || agarrada(i)) continue;
             float dd = Dedinho.dist(px, py, x[i], y[i]);
-            if (dd < r() * 1.5f && dd < dm) { dm = dd; melhor = i; }
+            if (dd < Math.max(rp(i), r() * 0.8f) * 1.5f && dd < dm) { dm = dd; melhor = i; }
         }
         if (melhor < 0) { d.brilho(px, py); return; }
         dedo[id] = melhor;
@@ -124,14 +183,14 @@ final class Formas extends Atividade {
         int k = -1;
         float dm = r() * 1.7f;
         for (int b = 0; b < n; b++) {
-            float dd = Dedinho.dist(x[i], y[i], buracoX(b), buracoY());
+            float dd = Dedinho.dist(x[i], y[i], buracoX(b), buracoY(b));
             if (dd < dm) { dm = dd; k = b; }
         }
         if (k == buraco[i]) {
             posta[i] = true;
             d.tocar(Som.CERTO, 0.8f, 1);
-            d.fx.burst(d.rnd, buracoX(k), buracoY(), 0, 10, 40 * d.u, 2.4f * d.u, Particulas.ESTRELA);
-            d.fx.anel(d.rnd, buracoX(k), buracoY(), r() * 1.3f, cor[i]);
+            d.fx.burst(d.rnd, buracoX(k), buracoY(k), 0, 10, 40 * d.u, 2.4f * d.u, Particulas.ESTRELA);
+            d.fx.anel(d.rnd, buracoX(k), buracoY(k), rp(i) * 1.3f, cor[i]);
             boolean todas = true;
             for (int j = 0; j < n; j++) if (!posta[j]) todas = false;
             if (todas) acabar();
@@ -141,7 +200,7 @@ final class Formas extends Atividade {
             d.tocar(Som.OPS, 0.7f, 1);
         } else if (andou[id] < 2 * d.u) {
             abana[i] = 0.4f;
-            d.tocar(Som.NOTA + tipo[i] + 2, 0.5f, 1);
+            d.tocar(Som.NOTA + Math.min(7, tipo[i] % 6 + 2), 0.5f, 1);
         }
     }
 
@@ -170,21 +229,24 @@ final class Formas extends Atividade {
     @Override void render(Gfx g) {
         float w = d.w, h = d.h, u = d.u, r = r();
         Arte.degrade(g, 0, 0, w, h, 0xFFFFF3E0, 0xFFFFE0B2);
+        float t0 = buracoY(0) - r * 2.1f, t1 = buracoY(n - 1) + r * 2.1f;
         g.color(0xFFD7A86E);
-        g.fillRoundRect(x0() - 3 * u, buracoY() - r * 2.1f + u, largura() + 6 * u, r * 4.2f, 4 * u);
+        g.fillRoundRect(x0() - 3 * u, t0 + u, largura() + 6 * u, t1 - t0, 4 * u);
         g.color(0xFFF2C38A);
-        g.fillRoundRect(x0() - 3 * u, buracoY() - r * 2.1f, largura() + 6 * u, r * 4.2f, 4 * u);
+        g.fillRoundRect(x0() - 3 * u, t0, largura() + 6 * u, t1 - t0, 4 * u);
         g.color(0x22FFFFFF);
-        g.fillRoundRect(x0() - u, buracoY() - r * 1.9f, largura() + 2 * u, r * 1.1f, 3 * u);
+        g.fillRoundRect(x0() - u, t0 + r * 0.2f, largura() + 2 * u, r * 1.1f, 3 * u);
         // buracos: todos da mesma cor
         for (int i = 0; i < n; i++) {
+            float rb = rp(i), bx = buracoX(buraco[i]), by = buracoY(buraco[i]);
             g.color(0xFF7B5236);
-            Arte.forma(g, tipo[i], buracoX(buraco[i]), buracoY(), r * 1.1f);
+            Arte.forma(g, tipo[i], bx, by, rb * 1.1f);
             g.color(0xFF5D3A22);
-            Arte.forma(g, tipo[i], buracoX(buraco[i]), buracoY() + r * 0.08f, r * 1.0f);
+            Arte.forma(g, tipo[i], bx, by + rb * 0.08f, rb * 1.0f);
         }
         g.color(0x33FFFFFF);
-        g.fillRoundRect(x0(), casaY() - r * 1.6f, largura(), r * 3.2f, 3 * u);
+        float p0 = casaYlugar(0) - r * 1.6f, p1 = casaYlugar(n - 1) + r * 1.6f;
+        g.fillRoundRect(x0(), p0, largura(), p1 - p0, 3 * u);
         // peças: as postas primeiro, as agarradas por cima
         for (int pass = 0; pass < 3; pass++) {
             for (int i = 0; i < n; i++) {
@@ -199,8 +261,10 @@ final class Formas extends Atividade {
         }
     }
 
+    float casaYlugar(int k) { return bandejaTopo() + bandejaAlt() * ((k / cols()) + 0.5f) / rows(); }
+
     private void peca(Gfx g, int i, float px, float py, float esc, float alfa) {
-        float r = r() * esc;
+        float r = rp(i) * esc;
         float sx = abana[i] > 0 ? (float) Math.sin(abana[i] * 40) * abana[i] * r * 0.25f : 0;
         if (alfa >= 1) {
             g.color(0x33000000);
@@ -225,6 +289,6 @@ final class Formas extends Atividade {
         int i = primeira();
         if (festa > 0 || i < 0) return null;
         float f = suave(((d.tempo * 0.45f) % 1 - 0.15f) / 0.6f);
-        return new float[]{casaX(i) + (buracoX(buraco[i]) - casaX(i)) * f, casaY() + (buracoY() - casaY()) * f, 1};
+        return new float[]{casaX(i) + (buracoX(buraco[i]) - casaX(i)) * f, casaY(i) + (buracoY(buraco[i]) - casaY(i)) * f, 1};
     }
 }

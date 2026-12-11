@@ -4,10 +4,16 @@ import pt.setorzero.core.Gfx;
 
 /**
  * Sombras: um animal à esquerda e várias sombras à direita; tocar na sombra certa faz o animal saltar para lá e a
- * sombra ganhar cor. Uma ronda tem 4 perguntas. Níveis: 2, 3 e 4 sombras, e 4 sombras inclinadas.
+ * sombra ganhar cor. Uma ronda tem 4 perguntas. Níveis (cada um mais difícil): 2, 3 e 4 sombras; 4 inclinadas;
+ * 5; 6 mais inclinadas; 6 com animais de sombras parecidas juntos; e, no último, 6 parecidas e muito rodadas.
  */
 final class Sombras extends Atividade {
-    static final int PERGUNTAS = 4, MAX_NIVEL = 3, MAXK = 4;
+    static final int PERGUNTAS = 4, MAX_NIVEL = 7, MAXK = 6;
+    static final int[] K = {2, 3, 4, 4, 5, 6, 6, 6};
+    /** Inclinação das sombras por nível: mínima e máxima (radianos, para um lado ou para o outro). */
+    static final float[] INC_MIN = {0, 0, 0, 0.25f, 0.2f, 0.3f, 0.3f, 0.7f}, INC_MAX = {0, 0, 0, 0.45f, 0.4f, 0.6f, 0.6f, 1.5f};
+    /** A partir deste nível as sombras parecidas (PARECIDOS) aparecem juntas de propósito. */
+    static final int COM_PARECIDOS = 6;
 
     int nivel, erros, pergunta, k, certo, alvo, ultimo = -1;
     final int[] opcao = new int[MAXK];
@@ -16,6 +22,10 @@ final class Sombras extends Atividade {
     static final float RESOLVE = 1.6f;
 
     Sombras(Dedinho d) { super(d); }
+
+    @Override String chave() { return "sombras"; }
+
+    @Override int maxNivel() { return MAX_NIVEL; }
 
     @Override void entrar() {
         nivel = nivel("sombras", MAX_NIVEL);
@@ -30,7 +40,7 @@ final class Sombras extends Atividade {
     }
 
     void nova() {
-        k = Math.min(MAXK, 2 + nivel);
+        k = K[nivel];
         resolvido = 0;
         int[] bichos = new int[Arte.ANIMAIS];
         for (int i = 0; i < bichos.length; i++) bichos[i] = i;
@@ -44,18 +54,27 @@ final class Sombras extends Atividade {
         alvo = bichos[0];
         ultimo = alvo;
         certo = d.rnd.nextInt(k);
-        // as outras sombras: sem repetir e sem animais com sombras quase iguais (ver PARECIDOS)
+        // as outras sombras: sem repetir e sem animais com sombras quase iguais (ver PARECIDOS); nos níveis mais
+        // difíceis, ao contrário, primeiro as parecidas com a certa
         int[] outros = new int[MAXK];
         int m = 0;
+        if (nivel >= COM_PARECIDOS)
+            for (int j = 1; j < bichos.length && m < k - 1; j++)
+                if (bichos[j] != alvo && parecidos(bichos[j], alvo)) outros[m++] = bichos[j];
         for (int j = 1; j < bichos.length && m < k - 1; j++) {
-            boolean ok = !parecidos(bichos[j], alvo);
-            for (int q = 0; q < m; q++) if (parecidos(bichos[j], outros[q])) ok = false;
+            boolean ok = bichos[j] != alvo;
+            for (int q = 0; q < m; q++) if (outros[q] == bichos[j]) ok = false;
+            if (nivel < COM_PARECIDOS) {
+                if (parecidos(bichos[j], alvo)) ok = false;
+                for (int q = 0; q < m; q++) if (parecidos(bichos[j], outros[q])) ok = false;
+            }
             if (ok) outros[m++] = bichos[j];
         }
         for (int i = 0, o = 0; i < k; i++) {
             opcao[i] = i == certo ? alvo : outros[o++];
             abana[i] = 0;
-            inclina[i] = nivel >= 3 ? (d.rnd.nextBoolean() ? 1 : -1) * (0.25f + d.rnd.nextFloat() * 0.2f) : 0;
+            float a = INC_MIN[nivel] + d.rnd.nextFloat() * (INC_MAX[nivel] - INC_MIN[nivel]);
+            inclina[i] = a == 0 ? 0 : (d.rnd.nextBoolean() ? 1 : -1) * a;
         }
     }
 
@@ -78,10 +97,22 @@ final class Sombras extends Atividade {
 
     float animalS() { return Math.min(d.h * 0.2f, d.w * 0.14f); }
 
-    float sombraS() { return Math.min(d.h * 0.12f, d.w * 0.085f) * (k <= 2 ? 1.15f : 1f); }
+    float sombraS() {
+        float s = Math.min(d.h * 0.12f, d.w * 0.085f) * (k <= 2 ? 1.15f : 1f);
+        if (k <= 4) return s;
+        boolean deitado = d.w >= d.h;
+        float cw = deitado ? d.w * 0.46f / 2 : d.w * 0.84f / 3, ch = deitado ? d.h * 0.84f / 3 : d.h * 0.45f / 2;
+        return Math.min(s, Math.min(cw, ch) / 2 / 1.55f);
+    }
 
+    /** Com 5 ou 6 sombras: grelha de 2 colunas × 3 filas (deitado) ou 3 × 2 (ao alto), a última fila ao centro. */
     float sx(int i) {
         boolean deitado = d.w >= d.h;
+        if (k > 4) {
+            int c = deitado ? 2 : 3, nesta = Math.min(c, k - (i / c) * c);
+            float x0 = deitado ? 0.5f : 0.08f, lw = deitado ? 0.46f : 0.84f;
+            return d.w * (x0 + lw * ((i % c) + 0.5f + (c - nesta) / 2f) / c);
+        }
         float x0 = deitado ? 0.52f : 0.1f, lw = deitado ? 0.44f : 0.8f;
         if (k == 2) return d.w * (deitado ? x0 + lw * 0.5f : x0 + lw * (0.25f + 0.5f * i));
         if (k == 3) return d.w * (i < 2 ? x0 + lw * (0.25f + 0.5f * i) : x0 + lw * 0.5f);
@@ -90,6 +121,11 @@ final class Sombras extends Atividade {
 
     float sy(int i) {
         boolean deitado = d.w >= d.h;
+        if (k > 4) {
+            int c = deitado ? 2 : 3, r = (k + c - 1) / c;
+            float y0 = deitado ? 0.1f : 0.51f, lh = deitado ? 0.84f : 0.45f;
+            return d.h * (y0 + lh * ((i / c) + 0.5f) / r);
+        }
         float y0 = deitado ? 0.12f : 0.52f, lh = deitado ? 0.82f : 0.44f;
         if (k == 2) return d.h * (deitado ? y0 + lh * (0.22f + 0.56f * i) : y0 + lh * 0.5f);
         return d.h * (y0 + lh * (0.27f + 0.5f * (i / 2)));
