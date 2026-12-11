@@ -392,10 +392,4 @@ final class Comer extends Atividade {
         return -1;
     }
 
-    @Override float[] dica() {
-        int i = certa();
-        if (estado != ESPERA || festa > 0 || i < 0 || agarrada(i)) return null;
-        float f = suave(((d.tempo * 0.45f) % 1 - 0.15f) / 0.6f);
-        return new float[]{casaX(i) + (bocaX() - casaX(i)) * f, casaY(i) + (bocaY() - casaY(i)) * f, 1};
-    }
 }

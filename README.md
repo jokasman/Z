@@ -143,7 +143,7 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
 
 Segunda app deste repositório, pensada para uma criança de 3 anos que nunca mexeu num telemóvel. Instala-se ao lado do Setor Zero, com outro nome e outro ícone (`pt.dedinho`). Não tem texto, pontos, tempo nem forma de perder. Qualquer toque, em qualquer sítio, faz um som e estrelinhas. Não tem anúncios, não usa a internet e não pede nenhuma autorização. Só guarda, no próprio telemóvel, o nível de cada jogo e os autocolantes ganhos.
 
-**Descarregar:** https://github.com/jokasman/Z/releases/download/dedinho-v0.5.1/Dedinho.apk
+**Descarregar:** https://github.com/jokasman/Z/releases/download/dedinho-v0.5.2/Dedinho.apk
 
 O ecrã principal só tem três desenhos grandes, um por categoria. Um toque abre a categoria, com os seus cinco jogos:
 
@@ -192,7 +192,7 @@ Também não há forma de perder: uma escolha errada faz um "oh-oh" brincalhão 
 | Quebra-cabeças | Montar a imagem de um animal arrastando as peças para o tabuleiro, que mostra a sombra do animal e as linhas das peças | 2, 3, 4, 6, 8 e 9 peças; 12 peças sem a sombra; e 16 peças sem a sombra nem as linhas |
 
 - **Presentes**: brincar vai enchendo uma reserva invisível (balões rebentados, animais encontrados, desenhos, canções, rondas dos jogos de pensar). Quando enche, cai um presente no ecrã; um toque abre-o e sai um autocolante novo para a caderneta. O primeiro chega depressa e os seguintes vão demorando um pouco mais. Com a caderneta cheia continuam a sair autocolantes. Quando há autocolantes novos, o desenho da categoria Brincar e o da caderneta brilham.
-- **Mão de ajuda**: quando a criança fica 3,5 segundos sem tocar, aparece uma mão a mostrar onde tocar ou o que arrastar. Nos jogos de arrastar (blocos, argolas, bolo, formas, quebra-cabeças...), a mão leva uma peça até ao seu lugar.
+- **Mão de ajuda**: só nos menus. Quando a criança fica 3,5 segundos sem tocar, aparece uma mão a mostrar onde tocar. Dentro dos jogos não há mão de ajuda: a criança descobre sozinha.
 - **Voltar**: o botão da casinha, no canto de cima, e o botão "voltar" do Android sobem um passo: do jogo para a sua categoria e da categoria para o ecrã principal.
 - **Sair**: no ecrã principal, o "voltar" só fecha a app com dois toques seguidos (dentro de 2 segundos). Para a criança não sair para o resto do telemóvel, liga a opção **Afixar app** do Android (Definições › Segurança › Afixar app; o nome muda de marca para marca) antes de lhe dar o telemóvel.
 

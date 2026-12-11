@@ -21,9 +21,6 @@ abstract class Atividade {
 
     void up(int id) { }
 
-    /** Para onde aponta a mão de ajuda: {x, y} (tocar) ou {x, y, 1} (arrastar); null = nada. */
-    float[] dica() { return null; }
-
     // ---------------------------------------------------------------- níveis
 
     /** Nome do jogo nas chaves da Store (nivel_<jogo>, recorde_<jogo>); null = brincadeira sem níveis. */

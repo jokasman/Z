@@ -274,11 +274,4 @@ final class Argolas extends Atividade {
             }
     }
 
-    @Override float[] dica() {
-        int i = proxima();
-        if (vivo > 0 || i < 0 || agarrada(i)) return null;
-        float f = suave(((d.tempo * 0.45f) % 1 - 0.15f) / 0.6f);
-        float tx = pauX(), ty = pauTopo() - hr();
-        return new float[]{chaoX(i) + (tx - chaoX(i)) * f, chaoY(i) + (ty - chaoY(i)) * f, 1};
-    }
 }

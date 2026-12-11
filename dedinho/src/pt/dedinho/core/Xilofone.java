@@ -141,9 +141,4 @@ final class Xilofone extends Atividade {
         }
     }
 
-    @Override float[] dica() {
-        int i = acesa();
-        if (i < 0) i = (int) (d.tempo / 1.6f) % N;
-        return new float[]{centro(i), cy()};
-    }
 }

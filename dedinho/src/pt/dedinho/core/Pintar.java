@@ -107,8 +107,4 @@ final class Pintar extends Atividade {
         }
     }
 
-    @Override float[] dica() {
-        float f = (d.tempo * 0.3f) % 1;
-        return new float[]{d.w * (0.25f + 0.5f * f), d.h * 0.55f + (float) Math.sin(f * 6.283f) * d.h * 0.15f, 1};
-    }
 }

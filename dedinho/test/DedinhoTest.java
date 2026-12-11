@@ -301,9 +301,14 @@ public final class DedinhoTest {
             Dedinho d = novo(new Gravador(), 1280, 720);
             entrar(d, e);
             passar(d, Dedinho.DICA + 1);
-            float[] p = d.atividade(e).dica();
-            if (e != Dedinho.BALOES && e != Dedinho.CADERNETA) check(p != null, "o jogo " + e + " mostra a mão de ajuda");
-            if (p != null) check(p[0] >= 0 && p[0] <= 1280 && p[1] >= 0 && p[1] <= 720, "a mão de ajuda fica dentro do ecrã");
+            check(!d.dicaVisivel(), "o jogo " + e + " não mostra a mão de ajuda");
+            render(d, 1280, 720);
+            d.back();
+            passar(d, Dedinho.DICA + 1);
+            check(d.dicaVisivel(), "no menu da categoria a mão de ajuda aparece");
+            tocar(d, d.botaoX(), d.botaoY());
+            passar(d, Dedinho.DICA + 1);
+            check(d.categoria() == -1 && d.dicaVisivel(), "no ecrã principal a mão de ajuda aparece");
             render(d, 1280, 720);
         }
     }
@@ -561,9 +566,6 @@ public final class DedinhoTest {
         check(g.conta(Som.VIVA) == viva + 1 && x.acesa() < 0, "a canção acaba com festa e uma pausa");
         passar(d, Xilofone.PAUSA + 0.1f);
         check(x.cancao == (c0 + 1) % Xilofone.CANCOES.length && x.acesa() == Xilofone.CANCOES[x.cancao][0], "depois vem outra canção");
-        passar(d, Dedinho.DICA + 1);
-        float[] p = x.dica();
-        check(p != null && p[0] == x.centro(x.acesa()), "a mão de ajuda aponta para a lâmina acesa");
     }
 
     static int vozes(Gravador g) {
@@ -764,9 +766,6 @@ public final class DedinhoTest {
             int f = Arte.ANIMAIS + Objetos.FOGUETAO;
             tocar(d, c.cx(f), c.cy(f));
             check(g.conta(Som.BRILHO) == 1, "um objeto da caderneta brilha");
-            passar(d, Dedinho.DICA + 1);
-            float[] p = c.dica();
-            check(p != null, "a mão de ajuda mostra um autocolante");
             render(d, t[0], t[1]);
         }
     }

@@ -96,8 +96,6 @@ public final class Capturas {
             for (int i = 1; i < a.quantos(); i += 2) DedinhoTest.tocar(d, a.bx(i), a.by());
             DedinhoTest.passar(d, 0.45f);
             gravar(d, t, new File(dir, "4-animais-b" + suf + ".png"));
-            DedinhoTest.passar(d, Dedinho.DICA + 3);
-            gravar(d, t, new File(dir, "4-animais-ajuda" + suf + ".png"));
 
             d.back();
             DedinhoTest.entrar(d, Dedinho.CADERNETA);
@@ -136,8 +134,6 @@ public final class Capturas {
             DedinhoTest.passar(d, 0.2f);
             gravar(d, t, new File(dir, "6-blocos-vivo" + suf + ".png"));
             DedinhoTest.passar(d, 4);
-            DedinhoTest.passar(d, Dedinho.DICA + 1.2f);
-            gravar(d, t, new File(dir, "6-blocos-ajuda" + suf + ".png"));
 
             DedinhoTest.entrar(d, Dedinho.CARTAS);
             Cartas ca = (Cartas) d.atividade(Dedinho.CARTAS);
@@ -145,8 +141,6 @@ public final class Capturas {
             if (ca.servem() > 0) DedinhoTest.tocar(d, ca.mx[ca.primeiraQueServe()], ca.my[ca.primeiraQueServe()]);
             DedinhoTest.passar(d, 1.6f);
             gravar(d, t, new File(dir, "7-cartas" + suf + ".png"));
-            DedinhoTest.passar(d, Dedinho.DICA + 1.2f);
-            gravar(d, t, new File(dir, "7-cartas-ajuda" + suf + ".png"));
 
             DedinhoTest.entrar(d, Dedinho.PESCA);
             Pesca pe = (Pesca) d.atividade(Dedinho.PESCA);
@@ -222,8 +216,6 @@ public final class Capturas {
             DedinhoTest.passar(d, 0.5f);
             gravar(d, t, new File(dir, "11-comer-nham" + suf + ".png"));
             DedinhoTest.passar(d, 3);
-            DedinhoTest.passar(d, Dedinho.DICA + 1.5f);
-            gravar(d, t, new File(dir, "11-comer-ajuda" + suf + ".png"));
 
             d.back();
             DedinhoTest.entrar(d, Dedinho.FORMAS);
@@ -240,8 +232,6 @@ public final class Capturas {
             d.pointerMove(0, f.x[1] + t[0] * 0.05f, f.y[1] - t[1] * 0.2f);
             gravar(d, t, new File(dir, "12-formas" + suf + ".png"));
             d.pointerUp(0, 0, 0);
-            DedinhoTest.passar(d, Dedinho.DICA + 1.2f);
-            gravar(d, t, new File(dir, "12-formas-ajuda" + suf + ".png"));
 
             d.back();
             DedinhoTest.entrar(d, Dedinho.PARES);

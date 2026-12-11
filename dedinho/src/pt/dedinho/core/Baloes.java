@@ -116,12 +116,4 @@ final class Baloes extends Atividade {
         }
     }
 
-    @Override float[] dica() {
-        int melhor = -1;
-        for (int i = 0; i < n; i++) {
-            if (y[i] < d.h * 0.25f || y[i] > d.h * 0.8f || Dedinho.dist(bx(i), y[i], d.botaoX(), d.botaoY()) < r[i] + d.botaoR() * 2) continue;
-            if (melhor < 0 || y[i] > y[melhor]) melhor = i;
-        }
-        return melhor < 0 ? null : new float[]{bx(melhor), y[melhor]};
-    }
 }

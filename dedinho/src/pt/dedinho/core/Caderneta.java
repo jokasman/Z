@@ -85,11 +85,4 @@ final class Caderneta extends Atividade {
         }
     }
 
-    @Override float[] dica() {
-        int n = d.premios.coletados();
-        if (n == 0) return null;
-        int k = (int) (d.tempo / 2f) % n;
-        for (int i = 0; i < Premios.TOTAL; i++) if (d.premios.tem(i) && k-- == 0) return new float[]{cx(i), cy(i)};
-        return null;
-    }
 }

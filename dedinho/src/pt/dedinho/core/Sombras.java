@@ -226,9 +226,4 @@ final class Sombras extends Atividade {
         }
     }
 
-    @Override float[] dica() {
-        if (festa > 0 || resolvido > 0) return null;
-        int i = (int) (d.tempo / 1.5f) % k;
-        return new float[]{sx(i), sy(i)};
-    }
 }

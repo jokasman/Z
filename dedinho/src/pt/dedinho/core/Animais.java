@@ -135,12 +135,4 @@ final class Animais extends Atividade {
         }
     }
 
-    @Override float[] dica() {
-        int n = quantos(), k = (int) (d.tempo / 2.4f) % n;
-        for (int j = 0; j < n; j++) {
-            int i = (k + j) % n;
-            if (alvo[i] == 0) return new float[]{bx(i), by() - tam() * 0.1f};
-        }
-        return new float[]{bx(k), ay(k)};
-    }
 }

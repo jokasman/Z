@@ -204,13 +204,4 @@ final class Pares extends Atividade {
         }
     }
 
-    @Override float[] dica() {
-        if (festa > 0) return null;
-        int k = (int) (d.tempo / 2f);
-        for (int j = 0; j < n; j++) {
-            int i = (k + j) % n;
-            if (estado[i] == BAIXO) return new float[]{cx(i), cy(i)};
-        }
-        return null;
-    }
 }

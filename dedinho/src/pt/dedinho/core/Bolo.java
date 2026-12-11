@@ -500,32 +500,4 @@ final class Bolo extends Atividade {
         }
     }
 
-    @Override float[] dica() {
-        float f = suave(((d.tempo * 0.45f) % 1 - 0.15f) / 0.6f);
-        switch (fase) {
-            case JUNTAR:
-                for (int i = 0; i < ING; i++)
-                    if (!posto[i] && !agarrado(i))
-                        return new float[]{ingX(i) + (tigX() - ingX(i)) * f, ingY() + (tigY() - ingY()) * f, 1};
-                return null;
-            case MEXER: {
-                float a = d.tempo * 3;
-                return new float[]{tigX() + (float) Math.cos(a) * tigR() * 0.5f, tigY() + (float) Math.sin(a) * tigR() * 0.12f, 1};
-            }
-            case FORNO:
-                return coze == 0 && forno >= 1 ? new float[]{fornoX(), fornoY()} : null;
-            case ENFEITAR:
-                for (int i = 0; i < ENFEITES; i++)
-                    if (!noBolo[i] && !agarrado(i)) {
-                        float tx = boloX() + (i - 2) * boloW() * 0.15f, ty = boloY() - boloH() * 0.45f;
-                        return new float[]{enfX(i) + (tx - enfX(i)) * f, enfY(i) + (ty - enfY(i)) * f, 1};
-                    }
-                return null;
-            case SOPRAR:
-                for (int i = 0; i < VELAS; i++) if (acesa[i]) return new float[]{velaX(i), velaY(i)};
-                return null;
-            default:
-                return null;
-        }
-    }
 }

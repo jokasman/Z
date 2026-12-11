@@ -512,11 +512,4 @@ final class Blocos extends Atividade {
         return null;
     }
 
-    @Override float[] dica() {
-        int[] p = proximo();
-        if (vivo > 0 || p == null) return null;
-        int i = p[0], j = p[1];
-        float f = suave(((d.tempo * 0.45f) % 1 - 0.15f) / 0.6f);
-        return new float[]{mesaX(i) + (lugarX(j) - mesaX(i)) * f, mesaY(i) + (lugarY(j) - mesaY(i)) * f, 1};
-    }
 }

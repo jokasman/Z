@@ -33,14 +33,15 @@ O `build.yml` do Setor Zero ignora pushes que só mexem em `dedinho/`.
   `1..JOGOS` (15) estão por ordem de categoria: `categoriaDe(ecra) = (ecra - 1) / 5`; jogo novo = nova constante,
   entrada em `atividades`, desenho em `desenhoIcone` e acerto de `POR_CATEGORIA`/testes. Aro do jogo em `aro()`
   (rosa na caderneta). O botão da casa e o `back()` sobem um passo (presente aberto → fecha-o; jogo → categoria;
-  categoria → principal; no principal só sai com dois toques em 2 s); mão de ajuda ao fim de `DICA` s parado;
+  categoria → principal; no principal só sai com dois toques em 2 s); mão de ajuda ao fim de `DICA` s parado, **só nos menus** (`dicaVisivel()`; dentro
+  dos jogos não há mão, a pedido do dono);
   sons com atraso `tocarDepois`; `festa()` no fim de uma ronda; `premio(pontos[, atraso])`; `novidade()`: há
   autocolantes por ver e brilham a categoria Brincar e a caderneta; `niveis()`/`contasNivel()`: no aro de cada jogo
   com níveis, uma conta por nível, douradas até ao recorde e a do nível atual maior; os desenhos do menu abrem
   quando o dedo se levanta (`segurar`); para os pais, segurar o dedo `APAGAR` = 4 s num jogo (ou numa categoria,
   no principal) põe `nivel_`/`recorde_` a 0 (`apagarNiveis`), com um anel de contas a encher a partir de
   `SEGURA_MIN` (`renderSegura`); o dedo que sai do desenho não apaga), `Atividade.java` (base:
-  `entrar/update/render/down/move/up/dica`; jogo com níveis = `chave()` (nome do jogo) + `maxNivel()` (7: 8 níveis,
+  `entrar/update/render/down/move/up`; jogo com níveis = `chave()` (nome do jogo) + `maxNivel()` (7: 8 níveis,
   cada um mais difícil; os últimos bem difíceis); `nivel(jogo, max)` lê `nivel_<jogo>` da `Store`; `guardarNivel`
   grava-o e, se for o mais alto, também `recorde_<jogo>` (`recorde()` usa o maior dos dois, para os dados antigos);
   `ajustar`: sobe com até 1 erro por peça, desce com mais de 2; **o nível novo grava-se logo no fim da ronda, mas o
@@ -116,14 +117,14 @@ O `build.yml` do Setor Zero ignora pushes que só mexem em `dedinho/`.
   pensar com acertos, erros, subida e descida de nível e nível guardado; os jogos com níveis percorrem os 8 níveis
   deitados e ao alto (tamanhos, tudo dentro do ecrã e sem se tocar, regras de cada nível, recorde); contas de nível
   no menu; cada modelo dos blocos até ao fim com a festa desenhada (`blocosModelos`); o baralho das cartas
-  (`cartasBaralho`); voltar ao primeiro nível no menu (`apagarNiveis`); presentes e caderneta, mão de ajuda e uma
+  (`cartasBaralho`); voltar ao primeiro nível no menu (`apagarNiveis`); presentes e caderneta, mão de ajuda só nos menus e uma
   "criança a carregar em tudo" com vários dedos em 5 tamanhos de ecrã; tem de terminar com "ALL PASS"; `novo()`
   desliga os presentes com `premio_pontos` muito negativo, para não taparem as brincadeiras) e
   `dedinho/test/Capturas.java` (PNG de cada ecrã (principal, categorias e jogos), deitado e ao alto, e
   `animais.png` com os animais, as sombras, as comidas e os objetos, `cartas.png` com as cartas de 1 a 9, os
   algarismos e as 9 formas, `0-apagar.png` com o anel de voltar ao primeiro nível, e `n4-<jogo>.png`/`n7-<jogo>.png`
   com cada jogo nos níveis 4 e 7). Comandos no `README.md` (secção Dedinho).
-- Versão: `android:versionName`/`versionCode` em `dedinho/AndroidManifest.xml` (atual 0.5.1 / 6). Subir a cada
+- Versão: `android:versionName`/`versionCode` em `dedinho/AndroidManifest.xml` (atual 0.5.2 / 7). Subir a cada
   alteração da app. Os dois jogos são assinados com a chave fixa de `assinatura/` (ver "Testes e compilação"). Link do APK: `https://github.com/jokasman/Z/releases/download/dedinho-v<versionName>/Dedinho.apk`.
 
 ## Mapa dos ficheiros (Setor Zero)

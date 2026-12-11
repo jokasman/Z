@@ -255,10 +255,6 @@ final class Formas extends Atividade {
                 peca(g, i, x[i], y[i], ag ? 1.12f : 1f, 1f);
             }
         }
-        if (festa <= 0 && d.parado > Dedinho.DICA) {
-            float[] p = dica();
-            if (p != null) peca(g, primeira(), p[0], p[1], 1f, 0.45f);
-        }
     }
 
     float casaYlugar(int k) { return bandejaTopo() + bandejaAlt() * ((k / cols()) + 0.5f) / rows(); }
@@ -278,17 +274,4 @@ final class Formas extends Atividade {
             Arte.olhos(g, px + sx, py, r * 0.25f, r * 0.09f, d.tempo, i * 0.9f);
             Arte.sorriso(g, px + sx, py + r * 0.2f, r * 0.18f, r * 0.06f);
         }
-    }
-
-    int primeira() {
-        for (int i = 0; i < n; i++) if (!posta[i] && !agarrada(i)) return i;
-        return -1;
-    }
-
-    @Override float[] dica() {
-        int i = primeira();
-        if (festa > 0 || i < 0) return null;
-        float f = suave(((d.tempo * 0.45f) % 1 - 0.15f) / 0.6f);
-        return new float[]{casaX(i) + (buracoX(buraco[i]) - casaX(i)) * f, casaY(i) + (buracoY(buraco[i]) - casaY(i)) * f, 1};
-    }
-}
+    }}

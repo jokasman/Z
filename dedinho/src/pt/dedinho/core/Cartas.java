@@ -477,11 +477,4 @@ final class Cartas extends Atividade {
         return -1;
     }
 
-    @Override float[] dica() {
-        if (estado != CRIANCA) return null;
-        int i = primeiraQueServe();
-        if (i < 0) return servem() == 0 ? new float[]{baralhoX(), baralhoY()} : null;
-        float f = suave(((d.tempo * 0.45f) % 1 - 0.15f) / 0.6f);
-        return new float[]{maoX(i) + (monteX() - maoX(i)) * f, maoY(i) + (monteY() - maoY(i)) * f, 1};
-    }
 }

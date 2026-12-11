@@ -285,10 +285,4 @@ final class Puzzle extends Atividade {
         return -1;
     }
 
-    @Override float[] dica() {
-        int i = primeira();
-        if (festa > 0 || i < 0) return null;
-        float f = suave(((d.tempo * 0.45f) % 1 - 0.15f) / 0.6f);
-        return new float[]{rx[i] + (lugarX(i) - rx[i]) * f, ry[i] + (lugarY(i) - ry[i]) * f, 1};
-    }
 }

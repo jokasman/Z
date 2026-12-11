@@ -455,9 +455,4 @@ final class Pesca extends Atividade {
         return melhor;
     }
 
-    @Override float[] dica() {
-        if (estado != LIVRE || novos > 0) return null;
-        int i = bom();
-        return i < 0 ? null : new float[]{px(i), py(i)};
-    }
 }

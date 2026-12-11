@@ -12,7 +12,7 @@ import pt.setorzero.core.Store;
  * pesca, torre de argolas e bolo de anos) e pensar (dar de comer, formas, pares, sombras e quebra-cabeças, que
  * ficam mais difíceis quando a criança acerta). O botão da casa sobe um nível: do jogo para a categoria e da
  * categoria para o ecrã principal. Qualquer toque tem resposta (som e estrelinhas). Brincar vai dando presentes
- * com autocolantes para a caderneta. Quando a criança fica parada, aparece uma mão a mostrar onde tocar.
+ * com autocolantes para a caderneta. Nos menus, quando a criança fica parada, aparece uma mão a mostrar onde tocar.
  */
 public final class Dedinho {
     public static final int CASA = 0, BALOES = 1, PINTAR = 2, XILOFONE = 3, ANIMAIS = 4, CADERNETA = 5,
@@ -21,7 +21,7 @@ public final class Dedinho {
     /** Categorias do ecrã principal: cada uma tem POR_CATEGORIA jogos seguidos (BRINCAR = 1-5, ...). */
     public static final int BRINCAR = 0, BRINQUEDOS = 1, PENSAR = 2;
     static final int JOGOS = 15, CATEGORIAS = 3, POR_CATEGORIA = 5;
-    /** Segundos sem tocar até aparecer a mão de ajuda. */
+    /** Segundos sem tocar até aparecer a mão de ajuda (só nos menus; dentro dos jogos não há mão). */
     static final float DICA = 3.5f;
     /**
      * Para os pais: segurar o dedo num desenho do menu durante APAGAR s volta os seus jogos ao primeiro nível (um jogo,
@@ -406,7 +406,7 @@ public final class Dedinho {
         }
         premios.render(g);
         fx.render(g);
-        if (parado > DICA && proximo < 0 && !premios.ativo()) renderDica(g);
+        if (dicaVisivel()) renderDica(g);
         if (entrada > 0) {
             g.color(Arte.alpha(0xFFFFFFFF, entrada / 0.3f));
             g.fillRect(0, 0, w, h);
@@ -718,6 +718,9 @@ public final class Dedinho {
         }
     }
 
+    /** A mão de ajuda só aparece nos menus, com a criança parada há DICA s; dentro dos jogos nunca. */
+    boolean dicaVisivel() { return ecra == CASA && parado > DICA && proximo < 0 && !premios.ativo() && seguraId < 0; }
+
     private void renderDica(Gfx g) {
         float[] p;
         if (ecra == CASA && categoria < 0) {
@@ -725,13 +728,12 @@ public final class Dedinho {
             if (novidade()) i = BRINCAR;
             float[] c = icone(i);
             p = new float[]{c[0], c[1]};
-        } else if (ecra == CASA) {
+        } else {
             int k = (int) ((parado - DICA) / 2.2f) % POR_CATEGORIA;
             if (novidade() && categoria == BRINCAR) k = CADERNETA - 1;
             float[] c = iconeJogo(k);
             p = new float[]{c[0], c[1]};
-        } else p = atividades[ecra].dica();
-        if (p == null) return;
+        }
         float a = Math.min(1, (parado - DICA) * 2);
         float fase = (tempo * 1.2f) % 1;
         float x = p[0], y = p[1];
