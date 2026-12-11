@@ -3,6 +3,7 @@ build/
 *.apk
 *.dex
 
-# Chave de assinatura: NUNCA publicar (guarde-a num local seguro)
+# Chaves de assinatura: não publicar, exceto a chave fixa dos APKs, publicada de propósito (ver assinatura/)
 *.jks
 *.keystore
+!assinatura/assinatura.jks

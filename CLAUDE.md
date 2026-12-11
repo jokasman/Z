@@ -23,7 +23,7 @@ O `build.yml` do Setor Zero ignora pushes que só mexem em `dedinho/`.
 
 - Partilha só as interfaces `src/pt/setorzero/core/Gfx.java` e `Store.java` (compiladas também no APK do Dedinho)
   e, nos testes, `test/DesktopGfx.java`. **Mudar a `Gfx` ou a `Store` afeta os dois jogos.** A mesma chave de
-  assinatura (alias `setorzero`).
+  assinatura, em `assinatura/` (alias `setorzero`).
 - Mesmas regras de código: Java puro com `--release 8`, sem Gradle nem bibliotecas; `dedinho/src/pt/dedinho/core/`
   sem Android; `dedinho/src/pt/dedinho/android/` com a API do Android. Desenho **com** suavização e à resolução real
   do ecrã (nada de píxeis grandes); medidas em `d.u` = 1% do lado menor do ecrã.
@@ -113,9 +113,7 @@ O `build.yml` do Setor Zero ignora pushes que só mexem em `dedinho/`.
   `animais.png` com os animais, as sombras, as comidas e os objetos, `cartas.png` com as cartas de 1 a 9, os
   algarismos e as 9 formas, e `n4-<jogo>.png`/`n7-<jogo>.png` com cada jogo nos níveis 4 e 7). Comandos no `README.md` (secção Dedinho).
 - Versão: `android:versionName`/`versionCode` em `dedinho/AndroidManifest.xml` (atual 0.5.0 / 5). Subir a cada
-  alteração da app. Com os secrets `KEYSTORE_BASE64` e `KS_PASS` (PKCS12, alias `setorzero`, a mesma palavra-passe
-  para o ficheiro e para a chave) os dois workflows assinam sempre com a mesma chave e as versões instalam-se por
-  cima; nunca pôr a chave nem a palavra-passe no repositório. Link do APK: `https://github.com/jokasman/Z/releases/download/dedinho-v<versionName>/Dedinho.apk`.
+  alteração da app. Os dois jogos são assinados com a chave fixa de `assinatura/` (ver "Testes e compilação"). Link do APK: `https://github.com/jokasman/Z/releases/download/dedinho-v<versionName>/Dedinho.apk`.
 
 ## Mapa dos ficheiros (Setor Zero)
 
@@ -264,12 +262,18 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
 - Bola de neve: `java -cp build/test pt.setorzero.core.Snowball 6` (~1 min, 198 partidas nos níveis 1-11 + 54 nos
   desequilibrados). Para comparar com outra versão, compila o `core` dessa versão (ex.: `git worktree`) com o mesmo
   `test/Snowball.java`.
-- APK: `bash build.sh` precisa do Android SDK (`ANDROID_HOME`, aapt2, d8, zipalign, apksigner) e de `KS_PASS`.
+- APK: `bash build.sh` precisa do Android SDK (`ANDROID_HOME`, aapt2, d8, zipalign, apksigner) e de `KS_PASS`
+  (`KEYSTORE=assinatura/assinatura.jks KS_PASS=$(cat assinatura/palavra-passe.txt) bash build.sh`).
   Gera `build/SetorZero.apk`. **Não substituas o `build.sh` por uma versão "só javac"**: o workflow precisa do APK.
   Sem SDK, valida só com os testes acima.
 - CI (`.github/workflows/build.yml`): em cada push compila e corre `SimTest` + `NetTest`, compila o APK e, no ramo
   `main`, publica-o na Release `v<versionName>` (link fixo `releases/latest/download/SetorZero.apk`).
-- Nunca publiques `*.jks`/`*.keystore` (estão no `.gitignore`).
+- **Chave de assinatura** (dos dois jogos): `assinatura/assinatura.jks` (PKCS12, alias `setorzero`, a mesma
+  palavra-passe para o ficheiro e para a chave) e `assinatura/palavra-passe.txt`, publicadas **de propósito** no
+  repositório público, por decisão do dono (só instala os APKs das Releases daqui). Os workflows usam-na primeiro
+  (depois os secrets `KEYSTORE_BASE64`/`KS_PASS`, depois uma chave temporária). **Nunca a trocar nem apagar**: com
+  outra chave o Android deixa de instalar por cima e é preciso desinstalar (os níveis e autocolantes perdem-se).
+  Não publicar outros `*.jks`/`*.keystore` (estão no `.gitignore`, com exceção desta).
 
 ## Convenções
 

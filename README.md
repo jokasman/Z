@@ -95,17 +95,15 @@ Cada envio (push) para o GitHub corre o workflow **Compilar APK** (`.github/work
 
 Assinatura:
 
-- Se os Repository secrets `KEYSTORE_BASE64` (o ficheiro `.jks` em Base64) e `KS_PASS` existirem, o APK é assinado sempre com essa chave e cada versão instala-se por cima da anterior.
-- Se não existirem, o APK é assinado com uma chave temporária, diferente em cada compilação. Para instalar uma versão nova é preciso desinstalar a anterior. Como o jogo não guarda dados, não se perde nada.
+- O Setor Zero e o Dedinho são assinados sempre com a mesma chave fixa, que está no repositório em `assinatura/` (`assinatura.jks`, PKCS12, alias `setorzero`, e `palavra-passe.txt`). Assim, cada versão nova instala-se por cima da anterior, sem desinstalar.
+- A chave está publicada de propósito, por decisão do dono: quem a copiar consegue assinar um APK que o Android aceita como atualização destes jogos. Por isso, instala só os APKs das Releases deste repositório.
+- Se a pasta `assinatura/` não existir, os workflows usam os Repository secrets `KEYSTORE_BASE64` e `KS_PASS`, se existirem, ou então uma chave temporária, diferente em cada compilação. Com a chave temporária é preciso desinstalar a versão anterior antes de instalar a nova.
 
-Para criar a chave e o secret:
+Para compilar localmente, com o Android SDK em `ANDROID_HOME`:
 
 ```bash
-keytool -genkeypair -keystore release.jks -alias setorzero -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Setor Zero, C=PT"
-base64 -w0 release.jks   # copiar o resultado para o secret KEYSTORE_BASE64
+KEYSTORE=assinatura/assinatura.jks KS_PASS=$(cat assinatura/palavra-passe.txt) bash build.sh   # build/SetorZero.apk
 ```
-
-Para compilar localmente, com o Android SDK em `ANDROID_HOME`: `KS_PASS=... bash build.sh`. O APK fica em `build/SetorZero.apk`.
 
 ## Estrutura
 
@@ -194,7 +192,7 @@ Também não há forma de perder: uma escolha errada faz um "oh-oh" brincalhão 
 - **Voltar**: o botão da casinha, no canto de cima, e o botão "voltar" do Android sobem um passo: do jogo para a sua categoria e da categoria para o ecrã principal.
 - **Sair**: no ecrã principal, o "voltar" só fecha a app com dois toques seguidos (dentro de 2 segundos). Para a criança não sair para o resto do telemóvel, liga a opção **Afixar app** do Android (Definições › Segurança › Afixar app; o nome muda de marca para marca) antes de lhe dar o telemóvel.
 
-**Atualizar sem desinstalar:** o Android só instala uma versão nova por cima da antiga se as duas forem assinadas com a mesma chave. Quando os secrets `KEYSTORE_BASE64` e `KS_PASS` estão configurados no GitHub (Settings › Secrets and variables › Actions), os dois workflows assinam sempre com essa chave e as versões seguintes instalam-se por cima, sem perder os níveis nem os autocolantes. Sem eles, cada compilação usa uma chave temporária e é preciso desinstalar antes de instalar. Ao passar para a chave fixa, desinstala-se uma última vez.
+**Atualizar sem desinstalar:** o Android só instala uma versão nova por cima da antiga se as duas forem assinadas com a mesma chave. Os dois workflows assinam sempre com a chave fixa de `assinatura/` (ver "Obter o APK"), por isso as versões seguintes instalam-se por cima, sem perder os níveis nem os autocolantes. As versões até à 0.5.0 foram assinadas com chaves temporárias: ao passar para a chave fixa, desinstala-se uma última vez.
 
 Os desenhos e os sons, incluindo as vozes dos animais, são gerados por código, como no Setor Zero. O código está em `dedinho/`. Só partilha com o Setor Zero as interfaces de desenho e de preferências (`Gfx` e `Store`) e a chave de assinatura. Tem o seu próprio workflow (**Dedinho APK**, `.github/workflows/dedinho.yml`), que publica a Release `dedinho-v<versão>` sem mexer no link "latest" do Setor Zero.
 
@@ -203,5 +201,5 @@ mkdir -p build/dedinho
 javac -encoding UTF-8 -d build/dedinho src/pt/setorzero/core/Gfx.java src/pt/setorzero/core/Store.java test/DesktopGfx.java dedinho/src/pt/dedinho/core/*.java dedinho/test/*.java
 java -Djava.awt.headless=true -cp build/dedinho pt.dedinho.core.DedinhoTest                    # "ALL PASS"
 java -Djava.awt.headless=true -cp build/dedinho pt.dedinho.core.Capturas build/capturas-dedinho  # capturas PNG
-KS_PASS=... bash dedinho/build.sh                                                               # build/Dedinho.apk (precisa do Android SDK)
+KEYSTORE=assinatura/assinatura.jks KS_PASS=$(cat assinatura/palavra-passe.txt) bash dedinho/build.sh   # build/Dedinho.apk (precisa do Android SDK)
 ```

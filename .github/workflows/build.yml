@@ -41,7 +41,12 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.KS_PASS }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KS_PASS" ]; then
+          # a chave fixa está no repositório (assinatura/), publicada de propósito: assim cada versão instala-se por cima
+          if [ -f assinatura/assinatura.jks ] && [ -f assinatura/palavra-passe.txt ]; then
+            cp assinatura/assinatura.jks release.jks
+            echo "KS_PASS=$(tr -d '\r\n' < assinatura/palavra-passe.txt)" >> "$GITHUB_ENV"
+            echo "A usar a chave do repositório (assinatura/)."
+          elif [ -n "$KEYSTORE_BASE64" ] && [ -n "$KS_PASS" ]; then
             printf '%s' "$KEYSTORE_BASE64" | base64 --decode > release.jks
             chmod 600 release.jks
             echo "KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
@@ -50,7 +55,7 @@ jobs:
             TMP_PASS=$(openssl rand -hex 16)
             echo "::add-mask::$TMP_PASS"
             echo "KS_PASS=$TMP_PASS" >> "$GITHUB_ENV"
-            echo "::warning::Sem KEYSTORE_BASE64/KS_PASS nos secrets: o APK é assinado com uma chave temporária. Para instalar uma versão nova por cima da anterior, desinstale primeiro (ou configure os secrets)."
+            echo "::warning::Sem chave em assinatura/ nem nos secrets: o APK é assinado com uma chave temporária."
           fi
 
       - name: Compilar APK
