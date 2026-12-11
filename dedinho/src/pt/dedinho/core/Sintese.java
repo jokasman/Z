@@ -40,6 +40,11 @@ public final class Sintese {
             case Som.URSO: s = urso(r); break;
             case Som.NHAM: s = nham(r); break;
             case Som.PRESENTE: s = sinos(new float[]{784, 988, 1175, 1568, 1976}, 0.07f, 0.4f); break;
+            case Som.CLIQUE: s = clique(r); break;
+            case Som.SPLASH: s = splash(r); break;
+            case Som.DING: s = ding(); break;
+            case Som.SOPRO: s = sopro(r); break;
+            case Som.MEXE: s = mexe(r); break;
             default: s = new float[200];
         }
         suavizar(s);
@@ -94,6 +99,78 @@ public final class Sintese {
                 + 0.35 * Math.sin(TAU * f * 4 * t) * Math.exp(-t / 0.06)
                 + 0.12 * Math.sin(TAU * f * 9.8 * t) * Math.exp(-t / 0.02));
             s[i] = v * 0.55f;
+        }
+        return s;
+    }
+
+    /** Bloco a encaixar: dois estalos de plástico curtos. */
+    static float[] clique(Random r) {
+        float[] s = novo(0.12f);
+        for (int k = 0; k < 2; k++) {
+            int o = (int) (k * 0.035f * RATE);
+            float lp = 0;
+            for (int i = o; i < s.length; i++) {
+                float t = (float) (i - o) / RATE;
+                lp += 0.5f * ((r.nextFloat() * 2 - 1) - lp);
+                s[i] += (float) ((Math.sin(TAU * (1800 - k * 500) * t) * 0.5 + lp * 0.5) * Math.exp(-t / 0.008)) * (k == 0 ? 0.6f : 0.8f);
+            }
+        }
+        return s;
+    }
+
+    /** Água: um "chap" de ruído e bolhinhas a subir. */
+    static float[] splash(Random r) {
+        float[] s = novo(0.5f);
+        float lp = 0;
+        for (int i = 0; i < s.length; i++) {
+            float t = (float) i / RATE;
+            lp += 0.25f * ((r.nextFloat() * 2 - 1) - lp);
+            s[i] = (float) (lp * Math.exp(-t / 0.09) * 1.3);
+        }
+        for (int k = 0; k < 4; k++) {
+            int o = (int) ((0.08f + k * 0.07f) * RATE);
+            float ph = 0, f0 = 500 + r.nextFloat() * 400;
+            for (int i = o; i < s.length && i < o + 0.06f * RATE; i++) {
+                float t = (float) (i - o) / RATE;
+                ph += TAU * (f0 + 6000 * t) / RATE;
+                s[i] += (float) (Math.sin(ph) * Math.sin(Math.PI * t / 0.06) * 0.25);
+            }
+        }
+        return s;
+    }
+
+    /** Campainha do forno. */
+    static float[] ding() {
+        float[] s = novo(1.2f);
+        for (int i = 0; i < s.length; i++) {
+            float t = (float) i / RATE;
+            s[i] = (float) ((Math.sin(TAU * 1318 * t) + 0.4 * Math.sin(TAU * 3290 * t) * Math.exp(-t / 0.1))
+                * Math.exp(-t / 0.4)) * 0.45f;
+        }
+        return s;
+    }
+
+    /** Soprar velas: sopro de ar que cresce e acaba. */
+    static float[] sopro(Random r) {
+        float[] s = novo(0.6f);
+        float lp = 0, lp2 = 0;
+        for (int i = 0; i < s.length; i++) {
+            float t = (float) i / RATE;
+            lp += 0.3f * ((r.nextFloat() * 2 - 1) - lp);
+            lp2 += 0.3f * (lp - lp2);
+            s[i] = (float) (lp2 * Math.sin(Math.PI * Math.min(1, t / 0.6)) * 1.1);
+        }
+        return s;
+    }
+
+    /** Colher a mexer na massa: chape mole que vai e vem. */
+    static float[] mexe(Random r) {
+        float[] s = novo(0.45f);
+        float lp = 0;
+        for (int i = 0; i < s.length; i++) {
+            float t = (float) i / RATE;
+            lp += (0.08f + 0.1f * (float) Math.abs(Math.sin(TAU * 4 * t))) * ((r.nextFloat() * 2 - 1) - lp);
+            s[i] = (float) (lp * Math.sin(Math.PI * t / 0.45) * 0.9);
         }
         return s;
     }

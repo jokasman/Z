@@ -27,29 +27,46 @@ O `build.yml` do Setor Zero ignora pushes que só mexem em `dedinho/`.
 - Mesmas regras de código: Java puro com `--release 8`, sem Gradle nem bibliotecas; `dedinho/src/pt/dedinho/core/`
   sem Android; `dedinho/src/pt/dedinho/android/` com a API do Android. Desenho **com** suavização e à resolução real
   do ecrã (nada de píxeis grandes); medidas em `d.u` = 1% do lado menor do ecrã.
-- Ficheiros: `Dedinho.java` (menu com 10 desenhos, `JOGOS`, 2 filas de `POR_FILA` deitado ou 5 filas de 2 ao alto:
-  em cima as brincadeiras livres e a caderneta, em baixo os jogos de pensar; aro por tipo em `aro()`: branco,
-  dourado, rosa na caderneta; botão da casa; `back()`: com um presente no ecrã fecha-o, numa brincadeira volta ao
-  menu, no menu só sai com dois toques em 2 s; mão de ajuda ao fim de `DICA` s parado; sons com atraso
-  `tocarDepois`; `festa()` no fim de uma ronda; `premio(pontos[, atraso])`; `novidade()`: há autocolantes por ver e
-  o desenho da caderneta brilha), `Atividade.java` (base: `entrar/update/render/down/move/up/dica`; níveis guardados
-  na `Store` com a chave `nivel_<jogo>` e `ajustar`: sobe com até 1 erro por peça, desce com mais de 2),
-  `Premios.java` (pontos guardados em `premio_pontos` ×10; limiar `8 + 2 × autocolantes`, até 30; presente:
-  `ESPERA` (atraso) → `CAI` → `FECHADO` (espera um toque) → `ABERTO` → `VOA`; enquanto `ativo()` a brincadeira
-  para e os toques vão para o presente; autocolantes `auto_<id>` (0-11 animais, 12-23 `Objetos.coisa`), sai sempre
-  um que falta; `autocolante()`/`vazio()` desenham-nos), brincadeiras livres `Baloes.java`, `Pintar.java` (traços
-  em anel circular, limite `MAX`, desaparecem ao fim de `VIVE + SOME` s), `Xilofone.java` (com `CANCOES`: a lâmina
-  `acesa()` mostra a nota seguinte; outras lâminas tocam sem avançar; pausa `PAUSA` entre canções),
-  `Animais.java` (esconde-esconde com os 12 animais), `Caderneta.java` (grelha 6×4 deitado, 4×6 ao alto; os que
-  faltam em sombra), jogos de pensar `Comer.java` (dar de comer: 4 animais por ronda, 2-4 comidas, comida `i` =
-  animal `i`; estados `ENTRA/ESPERA/COME/SAI`), `Formas.java` (encaixar 2-5 formas; buracos todos da mesma cor; a
-  peça nunca começa por baixo do seu buraco), `Pares.java` (memória, 2/3/4/6 pares), `Sombras.java` (4 perguntas
-  por ronda, 2-4 sombras; `PARECIDOS`: animais com sombras quase iguais nunca aparecem juntos), `Puzzle.java`
-  (2/3/4/6 peças; a peça largada fora do tabuleiro fica onde a criança a deixou), `Arte.java` (todos os desenhos:
-  12 animais (`voz(animal)` dá o som de cada um; `ehVoz`), balões, mão, sol, formas, costas das cartas, `cena` do
-  puzzle e `Silhueta`, um `Gfx` que pinta tudo de uma cor, para as sombras), `Objetos.java` (12 comidas e 12 objetos
-  dos autocolantes), `Particulas.java` (estrelas, confetes, corações, notas; limite fixo), `Som.java` (ids) e
-  `Sintese.java` (sons e vozes dos animais em WAV).
+- Ficheiros: `Dedinho.java` (menus e navegação: o ecrã principal só tem as 3 categorias (`icone(c)`; `BRINCAR`,
+  `BRINQUEDOS`, `PENSAR`; aro em `aroCategoria()`: branco, azul, dourado); um toque abre a categoria (`categoria`,
+  -1 no principal) com os seus `POR_CATEGORIA` = 5 jogos (`iconeJogo(k)`: 3+2 deitado, 2-2-1 ao alto). Os ecrãs
+  `1..JOGOS` (15) estão por ordem de categoria: `categoriaDe(ecra) = (ecra - 1) / 5`; jogo novo = nova constante,
+  entrada em `atividades`, desenho em `desenhoIcone` e acerto de `POR_CATEGORIA`/testes. Aro do jogo em `aro()`
+  (rosa na caderneta). O botão da casa e o `back()` sobem um passo (presente aberto → fecha-o; jogo → categoria;
+  categoria → principal; no principal só sai com dois toques em 2 s); mão de ajuda ao fim de `DICA` s parado;
+  sons com atraso `tocarDepois`; `festa()` no fim de uma ronda; `premio(pontos[, atraso])`; `novidade()`: há
+  autocolantes por ver e brilham a categoria Brincar e a caderneta), `Atividade.java` (base:
+  `entrar/update/render/down/move/up/dica`; níveis guardados na `Store` com a chave `nivel_<jogo>` e `ajustar`:
+  sobe com até 1 erro por peça, desce com mais de 2), `Premios.java` (pontos guardados em `premio_pontos` ×10;
+  limiar `8 + 2 × autocolantes`, até 30; presente: `ESPERA` (atraso) → `CAI` → `FECHADO` (espera um toque) →
+  `ABERTO` → `VOA`; enquanto `ativo()` a brincadeira para e os toques vão para o presente; autocolantes `auto_<id>`
+  (0-11 animais, 12-23 `Objetos.coisa`), sai sempre um que falta; `autocolante()`/`vazio()` desenham-nos).
+  Brincar: `Baloes.java`, `Pintar.java` (traços em anel circular, limite `MAX`, desaparecem ao fim de
+  `VIVE + SOME` s), `Xilofone.java` (com `CANCOES`: a lâmina `acesa()` mostra a nota seguinte; outras lâminas
+  tocam sem avançar; pausa `PAUSA` entre canções), `Animais.java` (esconde-esconde com os 12 animais),
+  `Caderneta.java` (grelha 6×4 deitado, 4×6 ao alto; os que faltam em sombra).
+  Brinquedos (imitações genéricas de brincadeiras reais, **sem nomes nem aspeto de marcas**): `Blocos.java` (blocos
+  de encaixar: `MODELOS[nivel]` = {animação `SALTA/ANDA/VOA`} + blocos {x, camada, largura, cor}, 2/3/4/5-6 blocos;
+  cartão com o modelo; um bloco só encaixa num sítio `livre()` (os de baixo já postos) com a mesma largura e cor;
+  sítios coloridos nos níveis 0-1 e cinzentos nos 2-3; ao alto a mesa tem 2 filas quando os blocos não cabem
+  (`filas()`); pronta, a construção ganha cara e anda/voa/salta durante `VIVO` s), `Cartas.java` (cartas com um
+  animal amigo, sem perder: carta = cor×4 + figura; serve a mesma cor ou, com `NFIG > 1`, a mesma figura; o amigo
+  vira uma carta que a criança pode seguir 80% das vezes; o baralho só dá carta quando nenhuma serve; níveis
+  `MAO`/`NCORES`/`NFIG`), `Pesca.java` (6 peixes em 2 anéis num lago; o anzol desce e apanha o peixe quando abre a
+  boca; estados `LIVRE/DESCE/SOBE/BALDE`; sem níveis), `Argolas.java` (torre de 3-6 argolas: só entra a maior que
+  falta; no fim uma cabeça com cara e a torre abana), `Bolo.java` (fases `JUNTAR` → `MEXER` (`VOLTAS` voltas com o
+  dedo) → `FORNO` (tocar; coze `T_COZE` s; o forno desaparece depois) → `ENFEITAR` (3 velas + 2 cerejas, afastadas
+  entre si) → `SOPRAR` (cantiga original `CANTIGA`; um toque por chama) → `FESTA`; sem níveis).
+  Pensar: `Comer.java` (dar de comer: 4 animais por ronda, 2-4 comidas, comida `i` = animal `i`; estados
+  `ENTRA/ESPERA/COME/SAI`), `Formas.java` (encaixar 2-5 formas; buracos todos da mesma cor; a peça nunca começa
+  por baixo do seu buraco), `Pares.java` (memória, 2/3/4/6 pares), `Sombras.java` (4 perguntas por ronda, 2-4
+  sombras; `PARECIDOS`: animais com sombras quase iguais nunca aparecem juntos), `Puzzle.java` (2/3/4/6 peças; a
+  peça largada fora do tabuleiro fica onde a criança a deixou).
+  Comuns: `Arte.java` (todos os desenhos: 12 animais (`voz(animal)` dá o som de cada um; `ehVoz`), balões, mão,
+  sol, formas, costas das cartas, `cena` do puzzle e `Silhueta`, um `Gfx` que pinta tudo de uma cor, para as
+  sombras), `Objetos.java` (12 comidas e 12 objetos dos autocolantes), `Particulas.java` (estrelas, confetes,
+  corações, notas; limite fixo), `Som.java` (ids; os dos brinquedos: `CLIQUE`, `SPLASH`, `DING`, `SOPRO`, `MEXE`) e
+  `Sintese.java` (sons e vozes dos animais em WAV; picos abaixo de ~0,7).
   Android: `MainActivity` (`Store` sobre `SharedPreferences` "dedinho"), `Ecra` (SurfaceView com thread),
   `AndroidGfx`, `AndroidSom` (SoundPool; ficheiros `dedinho-<id>-v1.wav` na cache: ao mudar um som existente,
   subir o `v1`).
@@ -60,14 +77,18 @@ O `build.yml` do Setor Zero ignora pushes que só mexem em `dedinho/`.
   saturar); sem internet nem autorizações no manifesto; sem `Math.random()` (usar `d.rnd`).
 - Pontos para os presentes (`d.premio`): balão 0,7 (dourado 3,7), cada nota a pintar 0,12, nota certa da canção
   0,15 e canção inteira 10, animal encontrado 1,5, animal alimentado 2, ronda de dar de comer 8, ronda dos outros
-  jogos de pensar 12. Ao mudar, ver o teste "rebentar balões dá um presente".
-- Testes: `dedinho/test/DedinhoTest.java` (sons, menu, voltar, cada brincadeira, canções do xilofone, cada jogo de
+  jogos de pensar 12; construção dos blocos 12, torre de argolas 12; cada carta 1 e mão vazia 10; cada peixe 1 e
+  lago vazio 4; bolo: ingrediente 1, mexer 2, velas sopradas 8. Ao mudar, ver o teste "rebentar balões dá um
+  presente".
+- Testes: `dedinho/test/DedinhoTest.java` (sons, menu (categorias, os 15 jogos, casa a subir um passo, desenhos
+  dentro do ecrã, grandes e sem se tocarem em 3 tamanhos), voltar, cada brincadeira, canções do xilofone, cada
+  brinquedo (blocos, cartas, pesca, argolas, bolo do princípio ao fim, deitado e ao alto), cada jogo de
   pensar com acertos, erros, subida e descida de nível e nível guardado, presentes e caderneta, mão de ajuda e uma
   "criança a carregar em tudo" com vários dedos em 5 tamanhos de ecrã; tem de terminar com "ALL PASS"; `novo()`
   desliga os presentes com `premio_pontos` muito negativo, para não taparem as brincadeiras) e
-  `dedinho/test/Capturas.java` (PNG de cada ecrã, deitado e ao alto, e `animais.png` com os animais, as sombras, as
-  comidas e os objetos). Comandos no `README.md` (secção Dedinho).
-- Versão: `android:versionName`/`versionCode` em `dedinho/AndroidManifest.xml` (atual 0.3.0 / 3). Subir a cada
+  `dedinho/test/Capturas.java` (PNG de cada ecrã (principal, categorias e jogos), deitado e ao alto, e
+  `animais.png` com os animais, as sombras, as comidas e os objetos). Comandos no `README.md` (secção Dedinho).
+- Versão: `android:versionName`/`versionCode` em `dedinho/AndroidManifest.xml` (atual 0.4.0 / 4). Subir a cada
   alteração da app. Link do APK: `https://github.com/jokasman/Z/releases/download/dedinho-v<versionName>/Dedinho.apk`.
 
 ## Mapa dos ficheiros (Setor Zero)

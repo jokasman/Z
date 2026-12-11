@@ -145,9 +145,17 @@ java -Djava.awt.headless=true -cp build/test pt.setorzero.core.Shots build/shots
 
 Segunda app deste repositório, pensada para uma criança de 3 anos que nunca mexeu num telemóvel. Instala-se ao lado do Setor Zero, com outro nome e outro ícone (`pt.dedinho`). Não tem texto, pontos, tempo nem forma de perder. Qualquer toque, em qualquer sítio, faz um som e estrelinhas. Não tem anúncios, não usa a internet e não pede nenhuma autorização. Só guarda, no próprio telemóvel, o nível de cada jogo de pensar e os autocolantes ganhos.
 
-**Descarregar:** https://github.com/jokasman/Z/releases/download/dedinho-v0.3.0/Dedinho.apk
+**Descarregar:** https://github.com/jokasman/Z/releases/download/dedinho-v0.4.0/Dedinho.apk
 
-O menu tem dez desenhos grandes em duas filas. Na fila de cima ficam as brincadeiras livres e a caderneta:
+O ecrã principal só tem três desenhos grandes, um por categoria. Um toque abre a categoria, com os seus cinco jogos:
+
+| Categoria | Desenho | Jogos |
+|---|---|---|
+| Brincar (aro branco) | Balões | Brincadeiras livres e a caderneta de autocolantes |
+| Brinquedos (aro azul) | Carta e blocos | Imitações de brincadeiras reais: blocos de encaixar, cartas, pesca, torre de argolas e fazer um bolo |
+| Pensar (aro dourado) | Formas com cara | Jogos de pensar, com níveis |
+
+**Brincar**
 
 | Desenho | Brincadeira |
 |---|---|
@@ -157,20 +165,32 @@ O menu tem dez desenhos grandes em duas filas. Na fila de cima ficam as brincade
 | Arbusto | Esconde-esconde: cada arbusto guarda um animal (há 12: gato, cão, pintainho, sapo, porco, vaca, rato, macaco, leão, pato, coelho e urso). Um toque fá-lo espreitar e fazer o seu som |
 | Caderneta (aro rosa) | Caderneta de autocolantes: 12 animais e 12 objetos (balão, estrela, sol, arco-íris, flor, coração, carro, barco, foguetão, lua, gelado, bolo). Os que faltam aparecem em sombra. Tocar num autocolante faz o animal falar e saltar |
 
-Na fila de baixo (desenhos com aro dourado) ficam os jogos de pensar. Também não há forma de perder: uma escolha errada faz um "oh-oh" brincalhão e a peça volta ao sítio. Cada jogo fica mais difícil quando a criança acerta (no máximo um erro por peça) e mais fácil quando erra muito (mais de dois por peça). O nível fica guardado para a vez seguinte.
+**Brinquedos** (versões próprias de brincadeiras de todos os dias, sem marcas)
+
+| Desenho | Brincadeira | Níveis |
+|---|---|---|
+| Blocos | Blocos de encaixar: um cartão mostra o que construir (um carro, um foguetão, uma torre, um boneco...). Arrastar cada bloco da mesa para o sítio com a mesma cor e o mesmo tamanho; os blocos de cima só encaixam depois dos de baixo. No fim a construção ganha cara e anda, voa ou salta | 2, 3, 4 e 5-6 blocos; nos dois últimos os sítios aparecem a cinzento e é preciso olhar para o cartão |
+| Cartas | Jogo de cartas com um amigo (um animal), sem ganhar nem perder: o amigo vira uma carta e a criança joga uma da mão com a mesma cor. Quando nenhuma serve, tira uma do baralho, que brilha. Quando a mão fica vazia há festa | 3 cartas só com estrelas; 4 cartas; 4 cartas com figuras (serve a mesma cor ou a mesma figura); 5 cartas |
+| Pesca | Pesca de peixes num lago: tocar num peixe faz descer o anzol, que o apanha quando o peixe abre a boca. O peixe vai para o balde. Com os 6 apanhados há festa e chegam outros | — |
+| Torre de argolas | Pôr as argolas no pau, da maior para a mais pequena (uma argola mais pequena do que a que falta faz "oh-oh" e volta). No fim cai uma cabeça com cara no topo e a torre abana | 3, 4, 5 e 6 argolas |
+| Bolo | Fazer um bolo de anos com o animal amigo: arrastar o ovo, a farinha e o leite para a tigela, mexer com o dedo às voltas, tocar no forno, enfeitar o bolo com velas e cerejas e, depois da cantiga, soprar as velas (um toque em cada chama) | — |
+
+**Pensar**
+
+Também não há forma de perder: uma escolha errada faz um "oh-oh" brincalhão e a peça volta ao sítio. Cada jogo com níveis (estes, os blocos, as cartas e as argolas) fica mais difícil quando a criança acerta (no máximo um erro por peça) e mais fácil quando erra muito (mais de dois por peça). O nível fica guardado para a vez seguinte.
 
 | Desenho | Jogo | Níveis |
 |---|---|---|
 | Coelho e cenoura | Dar de comer: chega um animal com fome e pensa (num balão) na comida que quer. Arrastar essa comida da mesa até à boca: o animal come, "nham, nham", fica contente e chega outro. São 4 animais por ronda | 2, 3 e 4 comidas na mesa |
 | Caixa de formas | Encaixar: arrastar cada peça para o buraco com a mesma forma (círculo, quadrado, triângulo, estrela, coração). Os buracos são todos da mesma cor, por isso só a forma ajuda | 2, 3, 4 e 5 formas |
-| Cartas | Jogo da memória: virar duas cartas; se forem iguais ficam abertas e o animal fala, se forem diferentes voltam a virar-se | 2, 3, 4 e 6 pares |
+| Cartas viradas | Jogo da memória: virar duas cartas; se forem iguais ficam abertas e o animal fala, se forem diferentes voltam a virar-se | 2, 3, 4 e 6 pares |
 | Porco e sombra | Sombras: descobrir qual das sombras é a do animal. São 4 perguntas por ronda | 2, 3 e 4 sombras, e 4 sombras inclinadas |
 | Quebra-cabeças | Montar a imagem de um animal arrastando as peças para o tabuleiro, que mostra a sombra do animal e as linhas das peças | 2, 3, 4 e 6 peças |
 
-- **Presentes**: brincar vai enchendo uma reserva invisível (balões rebentados, animais encontrados, desenhos, canções, rondas dos jogos de pensar). Quando enche, cai um presente no ecrã; um toque abre-o e sai um autocolante novo para a caderneta. O primeiro chega depressa e os seguintes vão demorando um pouco mais. Com a caderneta cheia continuam a sair autocolantes. Quando há autocolantes novos, o desenho da caderneta brilha no menu.
-- **Mão de ajuda**: quando a criança fica 3,5 segundos sem tocar, aparece uma mão a mostrar onde tocar ou o que arrastar. Nas formas e no quebra-cabeças, a mão mostra uma peça a ir para o seu lugar.
-- **Voltar ao menu**: com o botão da casinha, no canto de cima, ou com o botão "voltar" do Android.
-- **Sair**: no menu, o "voltar" só fecha a app com dois toques seguidos (dentro de 2 segundos). Para a criança não sair para o resto do telemóvel, liga a opção **Afixar app** do Android (Definições › Segurança › Afixar app; o nome muda de marca para marca) antes de lhe dar o telemóvel.
+- **Presentes**: brincar vai enchendo uma reserva invisível (balões rebentados, animais encontrados, desenhos, canções, rondas dos jogos de pensar). Quando enche, cai um presente no ecrã; um toque abre-o e sai um autocolante novo para a caderneta. O primeiro chega depressa e os seguintes vão demorando um pouco mais. Com a caderneta cheia continuam a sair autocolantes. Quando há autocolantes novos, o desenho da categoria Brincar e o da caderneta brilham.
+- **Mão de ajuda**: quando a criança fica 3,5 segundos sem tocar, aparece uma mão a mostrar onde tocar ou o que arrastar. Nos jogos de arrastar (blocos, argolas, bolo, formas, quebra-cabeças...), a mão leva uma peça até ao seu lugar.
+- **Voltar**: o botão da casinha, no canto de cima, e o botão "voltar" do Android sobem um passo: do jogo para a sua categoria e da categoria para o ecrã principal.
+- **Sair**: no ecrã principal, o "voltar" só fecha a app com dois toques seguidos (dentro de 2 segundos). Para a criança não sair para o resto do telemóvel, liga a opção **Afixar app** do Android (Definições › Segurança › Afixar app; o nome muda de marca para marca) antes de lhe dar o telemóvel.
 
 Os desenhos e os sons, incluindo as vozes dos animais, são gerados por código, como no Setor Zero. O código está em `dedinho/`. Só partilha com o Setor Zero as interfaces de desenho e de preferências (`Gfx` e `Store`) e a chave de assinatura. Tem o seu próprio workflow (**Dedinho APK**, `.github/workflows/dedinho.yml`), que publica a Release `dedinho-v<versão>` sem mexer no link "latest" do Setor Zero.
 

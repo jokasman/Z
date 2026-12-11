@@ -28,6 +28,15 @@ public final class Capturas {
             gravar(d, t, new File(dir, "0-menu" + suf + ".png"));
             DedinhoTest.passar(d, Dedinho.DICA + 0.9f);
             gravar(d, t, new File(dir, "0-menu-ajuda" + suf + ".png"));
+            String[] cats = {"brincar", "brinquedos", "pensar"};
+            for (int c = 0; c < Dedinho.CATEGORIAS; c++) {
+                float[] ic = d.icone(c);
+                DedinhoTest.tocar(d, ic[0], ic[1]);
+                DedinhoTest.passar(d, 1.2f);
+                gravar(d, t, new File(dir, "0-categoria-" + cats[c] + suf + ".png"));
+                d.back();
+                DedinhoTest.passar(d, 0.5f);
+            }
 
             DedinhoTest.entrar(d, Dedinho.BALOES);
             DedinhoTest.passar(d, 4);
@@ -82,25 +91,124 @@ public final class Capturas {
             DedinhoTest.passar(d, 0.15f);
             gravar(d, t, new File(dir, "5-caderneta" + suf + ".png"));
 
+            DedinhoTest.entrar(d, Dedinho.BLOCOS);
+            Blocos bl = (Blocos) d.atividade(Dedinho.BLOCOS);
+            for (int r = 0; r < 2; r++) {
+                DedinhoTest.passar(d, 1);
+                for (int q = 0; q < bl.n; q++) {
+                    int[] pr = bl.proximo();
+                    DedinhoTest.arrastar(d, bl.x[pr[0]], bl.y[pr[0]], bl.lugarX(pr[1]), bl.lugarY(pr[1]));
+                    DedinhoTest.passar(d, 0.2f);
+                }
+                DedinhoTest.passar(d, Blocos.VIVO + 0.2f);
+            }
+            DedinhoTest.passar(d, 1);
+            int[] pr = bl.proximo();
+            DedinhoTest.arrastar(d, bl.x[pr[0]], bl.y[pr[0]], bl.lugarX(pr[1]), bl.lugarY(pr[1]));
+            DedinhoTest.passar(d, 0.5f);
+            pr = bl.proximo();
+            d.pointerDown(0, bl.x[pr[0]], bl.y[pr[0]]);
+            d.pointerMove(0, bl.x[pr[0]] - t[0] * 0.05f, bl.y[pr[0]] - t[1] * 0.15f);
+            DedinhoTest.passar(d, 0.3f);
+            gravar(d, t, new File(dir, "6-blocos" + suf + ".png"));
+            d.pointerUp(0, 0, 0);
+            DedinhoTest.passar(d, 0.5f);
+            for (int q = 0; q < 10 && !bl.pronto(); q++) {
+                pr = bl.proximo();
+                DedinhoTest.arrastar(d, bl.x[pr[0]], bl.y[pr[0]], bl.lugarX(pr[1]), bl.lugarY(pr[1]));
+                DedinhoTest.passar(d, 0.2f);
+            }
+            DedinhoTest.passar(d, 0.2f);
+            gravar(d, t, new File(dir, "6-blocos-vivo" + suf + ".png"));
+            DedinhoTest.passar(d, 4);
+            DedinhoTest.passar(d, Dedinho.DICA + 1.2f);
+            gravar(d, t, new File(dir, "6-blocos-ajuda" + suf + ".png"));
+
+            DedinhoTest.entrar(d, Dedinho.CARTAS);
+            Cartas ca = (Cartas) d.atividade(Dedinho.CARTAS);
+            DedinhoTest.passar(d, 1.6f);
+            if (ca.servem() > 0) DedinhoTest.tocar(d, ca.mx[ca.primeiraQueServe()], ca.my[ca.primeiraQueServe()]);
+            DedinhoTest.passar(d, 1.6f);
+            gravar(d, t, new File(dir, "7-cartas" + suf + ".png"));
+            DedinhoTest.passar(d, Dedinho.DICA + 1.2f);
+            gravar(d, t, new File(dir, "7-cartas-ajuda" + suf + ".png"));
+
+            DedinhoTest.entrar(d, Dedinho.PESCA);
+            Pesca pe = (Pesca) d.atividade(Dedinho.PESCA);
+            DedinhoTest.tocar(d, pe.px(0), pe.py(0));
+            for (int q = 0; q < 50 && pe.nada[0]; q++) DedinhoTest.passar(d, 0.1f);
+            DedinhoTest.passar(d, Pesca.T_SOBE + Pesca.T_BALDE + 0.2f);
+            DedinhoTest.tocar(d, pe.px(1), pe.py(1));
+            for (int q = 0; q < 50 && pe.nada[1]; q++) DedinhoTest.passar(d, 0.1f);
+            DedinhoTest.passar(d, 0.4f);
+            gravar(d, t, new File(dir, "8-pesca" + suf + ".png"));
+
+            DedinhoTest.entrar(d, Dedinho.ARGOLAS);
+            Argolas ar = (Argolas) d.atividade(Dedinho.ARGOLAS);
+            DedinhoTest.passar(d, 1);
+            for (int i = 0; i < 2; i++) DedinhoTest.arrastar(d, ar.x[i], ar.y[i], ar.pauX(), ar.pauTopo() - ar.hr());
+            DedinhoTest.passar(d, 0.6f);
+            gravar(d, t, new File(dir, "9-argolas" + suf + ".png"));
+            for (int i = 2; i < ar.n; i++) DedinhoTest.arrastar(d, ar.x[i], ar.y[i], ar.pauX(), ar.pauTopo() - ar.hr());
+            DedinhoTest.passar(d, 0.8f);
+            gravar(d, t, new File(dir, "9-argolas-vivo" + suf + ".png"));
+
+            DedinhoTest.entrar(d, Dedinho.BOLO);
+            Bolo bo = (Bolo) d.atividade(Dedinho.BOLO);
+            DedinhoTest.passar(d, 1);
+            DedinhoTest.arrastar(d, bo.ix[0], bo.iy[0], bo.tigX(), bo.tigY());
+            d.pointerDown(0, bo.ix[1], bo.iy[1]);
+            d.pointerMove(0, bo.ix[1] - t[0] * 0.08f, bo.iy[1] - t[1] * 0.12f);
+            DedinhoTest.passar(d, 0.3f);
+            gravar(d, t, new File(dir, "10-bolo" + suf + ".png"));
+            d.pointerUp(0, 0, 0);
+            DedinhoTest.passar(d, 0.5f);
+            for (int i = 1; i < Bolo.ING; i++) DedinhoTest.arrastar(d, bo.ix[i], bo.iy[i], bo.tigX(), bo.tigY());
+            d.pointerDown(0, bo.tigX() + bo.tigR() * 0.5f, bo.tigY());
+            for (int k = 1; k <= 60; k++) {
+                double ang = k * 0.15;
+                d.pointerMove(0, bo.tigX() + (float) Math.cos(ang) * bo.tigR() * 0.5f, bo.tigY() + (float) Math.sin(ang) * bo.tigR() * 0.2f);
+                d.update(1 / 60f);
+            }
+            gravar(d, t, new File(dir, "10-bolo-mexer" + suf + ".png"));
+            for (int k = 61; k <= 200 && bo.fase == Bolo.MEXER; k++) {
+                double ang = k * 0.15;
+                d.pointerMove(0, bo.tigX() + (float) Math.cos(ang) * bo.tigR() * 0.5f, bo.tigY() + (float) Math.sin(ang) * bo.tigR() * 0.2f);
+                d.update(1 / 60f);
+            }
+            d.pointerUp(0, 0, 0);
+            DedinhoTest.passar(d, 0.8f);
+            gravar(d, t, new File(dir, "10-bolo-forno" + suf + ".png"));
+            DedinhoTest.tocar(d, bo.fornoX(), bo.fornoY());
+            DedinhoTest.passar(d, Bolo.T_COZE + 1.2f);
+            for (int i = 0; i < 3; i++) DedinhoTest.arrastar(d, bo.ex[i], bo.ey[i], bo.boloX() + (i - 2) * bo.boloW() * 0.15f, bo.boloY() - bo.boloH() * 0.45f);
+            DedinhoTest.passar(d, 0.5f);
+            gravar(d, t, new File(dir, "10-bolo-enfeitar" + suf + ".png"));
+            for (int i = 3; i < Bolo.ENFEITES; i++) DedinhoTest.arrastar(d, bo.ex[i], bo.ey[i], bo.boloX() + (i - 2) * bo.boloW() * 0.15f, bo.boloY() - bo.boloH() * 0.45f);
+            DedinhoTest.passar(d, 1);
+            DedinhoTest.tocar(d, bo.velaX(0), bo.velaY(0));
+            DedinhoTest.passar(d, 0.3f);
+            gravar(d, t, new File(dir, "10-bolo-velas" + suf + ".png"));
+
             d.back();
             DedinhoTest.entrar(d, Dedinho.COMER);
             Comer cm = (Comer) d.atividade(Dedinho.COMER);
             DedinhoTest.passar(d, Comer.T_ENTRA + 0.3f);
-            gravar(d, t, new File(dir, "6-comer" + suf + ".png"));
+            gravar(d, t, new File(dir, "11-comer" + suf + ".png"));
             int ci = cm.certa();
             d.pointerDown(0, cm.x[ci], cm.y[ci]);
             for (int k = 1; k <= 10; k++) {
                 d.pointerMove(0, cm.x[ci] + (cm.bocaX() + cm.s() * 1.2f - cm.x[ci]) * 0.1f, cm.y[ci] + (cm.bocaY() - cm.y[ci]) * 0.1f);
                 d.update(1 / 60f);
             }
-            gravar(d, t, new File(dir, "6-comer-perto" + suf + ".png"));
+            gravar(d, t, new File(dir, "11-comer-perto" + suf + ".png"));
             d.pointerUp(0, 0, 0);
             DedinhoTest.arrastar(d, cm.x[ci], cm.y[ci], cm.bocaX(), cm.bocaY());
             DedinhoTest.passar(d, 0.5f);
-            gravar(d, t, new File(dir, "6-comer-nham" + suf + ".png"));
+            gravar(d, t, new File(dir, "11-comer-nham" + suf + ".png"));
             DedinhoTest.passar(d, 3);
             DedinhoTest.passar(d, Dedinho.DICA + 1.5f);
-            gravar(d, t, new File(dir, "6-comer-ajuda" + suf + ".png"));
+            gravar(d, t, new File(dir, "11-comer-ajuda" + suf + ".png"));
 
             d.back();
             DedinhoTest.entrar(d, Dedinho.FORMAS);
@@ -115,10 +223,10 @@ public final class Capturas {
             DedinhoTest.passar(d, 0.5f);
             d.pointerDown(0, f.x[1], f.y[1]);
             d.pointerMove(0, f.x[1] + t[0] * 0.05f, f.y[1] - t[1] * 0.2f);
-            gravar(d, t, new File(dir, "7-formas" + suf + ".png"));
+            gravar(d, t, new File(dir, "12-formas" + suf + ".png"));
             d.pointerUp(0, 0, 0);
             DedinhoTest.passar(d, Dedinho.DICA + 1.2f);
-            gravar(d, t, new File(dir, "7-formas-ajuda" + suf + ".png"));
+            gravar(d, t, new File(dir, "12-formas-ajuda" + suf + ".png"));
 
             d.back();
             DedinhoTest.entrar(d, Dedinho.PARES);
@@ -142,7 +250,7 @@ public final class Capturas {
             DedinhoTest.passar(d, 0.4f);
             DedinhoTest.tocar(d, p.cx(c), p.cy(c));
             DedinhoTest.passar(d, 0.08f);
-            gravar(d, t, new File(dir, "8-pares" + suf + ".png"));
+            gravar(d, t, new File(dir, "13-pares" + suf + ".png"));
 
             d.back();
             DedinhoTest.entrar(d, Dedinho.SOMBRAS);
@@ -154,10 +262,10 @@ public final class Capturas {
             DedinhoTest.passar(d, 3);
             DedinhoTest.tocar(d, so.sx((so.certo + 1) % so.k), so.sy((so.certo + 1) % so.k));
             DedinhoTest.passar(d, 0.1f);
-            gravar(d, t, new File(dir, "9-sombras" + suf + ".png"));
+            gravar(d, t, new File(dir, "14-sombras" + suf + ".png"));
             DedinhoTest.tocar(d, so.sx(so.certo), so.sy(so.certo));
             DedinhoTest.passar(d, 0.75f);
-            gravar(d, t, new File(dir, "9-sombras-certo" + suf + ".png"));
+            gravar(d, t, new File(dir, "14-sombras-certo" + suf + ".png"));
 
             d.back();
             DedinhoTest.entrar(d, Dedinho.PUZZLE);
@@ -178,7 +286,7 @@ public final class Capturas {
                 DedinhoTest.arrastar(d, pz.x[i], pz.y[i], pz.lugarX(i), pz.lugarY(i));
             }
             DedinhoTest.passar(d, 1);
-            gravar(d, t, new File(dir, "10-puzzle" + suf + ".png"));
+            gravar(d, t, new File(dir, "15-puzzle" + suf + ".png"));
 
             // presente: a cair, fechado à espera, aberto
             st.put("premio_pontos", 0);
@@ -187,13 +295,16 @@ public final class Capturas {
             DedinhoTest.entrar(dp, Dedinho.ANIMAIS);
             dp.premio(dp.premios.limiar(), 0);
             DedinhoTest.passar(dp, Premios.T_CAI * 0.6f);
-            gravar(dp, t, new File(dir, "11-presente-cai" + suf + ".png"));
+            gravar(dp, t, new File(dir, "16-presente-cai" + suf + ".png"));
             DedinhoTest.passar(dp, 3.5f);
-            gravar(dp, t, new File(dir, "11-presente" + suf + ".png"));
+            gravar(dp, t, new File(dir, "16-presente" + suf + ".png"));
             DedinhoTest.tocar(dp, t[0] / 2f, t[1] / 2f);
             DedinhoTest.passar(dp, 0.7f);
-            gravar(dp, t, new File(dir, "11-presente-aberto" + suf + ".png"));
+            gravar(dp, t, new File(dir, "16-presente-aberto" + suf + ".png"));
             DedinhoTest.passar(dp, 3);
+            dp.back();
+            DedinhoTest.passar(dp, 1);
+            gravar(dp, t, new File(dir, "0-categoria-novidade" + suf + ".png"));
             dp.back();
             DedinhoTest.passar(dp, 1);
             gravar(dp, t, new File(dir, "0-menu-novidade" + suf + ".png"));
