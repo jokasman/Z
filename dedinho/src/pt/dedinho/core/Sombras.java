@@ -157,16 +157,21 @@ final class Sombras extends Atividade {
         } else {
             erros++;
             abana[i] = 0.6f;
-            d.tocar(Som.OPS, 0.7f, 1);
+            errou(erros, PERGUNTAS);
         }
     }
 
     void acabar() {
         festa = 2.6f;
-        d.festa();
+        fimRonda(erros, PERGUNTAS, 12, 2.2f);
         nivel = ajustar(nivel, MAX_NIVEL, erros, PERGUNTAS);
-        d.premio(12, 2.2f);
         guardarNivel("sombras", nivel);
+    }
+
+    /** Erros a mais: a ronda recomeça com peças novas, no mesmo nível (ou um abaixo). */
+    @Override void recomeca(boolean desce) {
+        if (desce) nivel = descer("sombras", nivel);
+        ronda();
     }
 
     @Override void update(float dt) {

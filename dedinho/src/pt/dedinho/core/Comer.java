@@ -226,7 +226,7 @@ final class Comer extends Atividade {
                 erros++;
                 abana = 0.7f;
                 treme[i] = 0.5f;
-                d.tocar(Som.OPS, 0.7f, 1);
+                errou(erros, ANIMAIS_RONDA * nquer);
             }
         } else if (andou[id] < 2 * d.u) {
             treme[i] = 0.4f;
@@ -248,6 +248,12 @@ final class Comer extends Atividade {
         d.tocarDepois(Arte.voz(animal), 0.8f, 1.1f, 1.5f);
         d.tocar(Som.CERTO, 0.6f, 1);
         d.premio(2);
+    }
+
+    /** Erros a mais: a ronda recomeça com peças novas, no mesmo nível (ou um abaixo). */
+    @Override void recomeca(boolean desce) {
+        if (desce) nivel = descer("comer", nivel);
+        ronda();
     }
 
     @Override void update(float dt) {
@@ -301,10 +307,9 @@ final class Comer extends Atividade {
 
     void acabar() {
         festa = 2.8f;
-        d.festa();
+        fimRonda(erros, ANIMAIS_RONDA * nquer, 8, 2.2f);
         nivel = ajustar(nivel, MAX_NIVEL, erros, ANIMAIS_RONDA * nquer);
         guardarNivel("comer", nivel);
-        d.premio(8, 2.2f);
     }
 
     @Override void render(Gfx g) {

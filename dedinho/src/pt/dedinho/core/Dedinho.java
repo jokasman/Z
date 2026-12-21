@@ -29,6 +29,11 @@ public final class Dedinho {
      * dedo levantado antes disso abre o jogo como um toque normal.
      */
     static final float SEGURA_MIN = 0.6f, APAGAR = 4f;
+    /**
+     * Dentro de um jogo, a casa só sai com o dedo pousado nela SAIR s (um anel de contas enche à volta); um toque
+     * rápido sem querer só faz um som. Nas categorias basta um toque (não se perde nada a meio).
+     */
+    static final float SAIR = 1.5f;
 
     final Som som;
     final Store store;
@@ -48,6 +53,9 @@ public final class Dedinho {
     private int seguraId = -1, seguraK;
     private float seguraT, seguraAbre;
     private boolean seguraLonge;
+    /** Dedo pousado na casa dentro de um jogo (-1 = nenhum) e há quanto tempo. */
+    private int casaId = -1;
+    private float casaT;
     private int toques;
 
     // sons com atraso (ex.: o animal fala depois de o arbusto abanar)
@@ -124,6 +132,16 @@ public final class Dedinho {
                 seguraId = -1;
             }
         }
+        if (casaId >= 0) {
+            casaT += dt;
+            parado = 0;
+            if (casaT >= SAIR && proximo < 0) {
+                casaId = -1;
+                tocar(Som.TOQUE, 0.6f, 1);
+                fx.anel(rnd, botaoX(), botaoY(), botaoR() * 1.3f, 0xFFFFFFFF);
+                depois(CASA, categoriaDe(ecra), 0.2f);
+            }
+        }
         if (proximo >= 0) {
             espera -= dt;
             if (espera <= 0) ir(proximo, proxCat);
@@ -131,7 +149,10 @@ public final class Dedinho {
         boolean antes = premios.ativo();
         premios.update(dt);
         if (premios.ativo() && !antes) pointerCancel();  // o presente caiu: largar o que os dedos agarravam
-        if (ecra != CASA && !premios.ativo()) atividades[ecra].update(dt);
+        if (ecra != CASA && !premios.ativo()) {
+            atividades[ecra].passo(dt);
+            atividades[ecra].update(dt);
+        }
         fx.update(dt, u);
     }
 
@@ -140,12 +161,16 @@ public final class Dedinho {
         proximo = -1;
         ponteirosCasa = 0;
         seguraId = -1;
+        casaId = -1;
         ecra = novo;
         categoria = novo == CASA ? cat : -1;
         entrada = 0.3f;
         parado = 0;
         if (novo == CADERNETA) store.put("auto_vistos", premios.coletados());
-        if (novo != CASA) atividades[novo].entrar();
+        if (novo != CASA) {
+            atividades[novo].limparErros();
+            atividades[novo].entrar();
+        }
         fx.n = 0;
     }
 
@@ -189,10 +214,18 @@ public final class Dedinho {
         }
         if (naCasa(x, y)) {
             if (id >= 0 && id < 64) ponteirosCasa |= 1L << id;
+            if (ecra != CASA) {
+                // num jogo: é preciso segurar (o anel enche); um toque sem querer só faz um som
+                if (casaId < 0) {
+                    casaId = id;
+                    casaT = 0;
+                }
+                tocar(Som.TOQUE, 0.4f, 0.8f);
+                return;
+            }
             tocar(Som.TOQUE, 0.6f, 1);
             fx.anel(rnd, botaoX(), botaoY(), botaoR(), 0xFFFFFFFF);
-            if (ecra == CASA) depois(CASA, -1, 0.2f);
-            else depois(CASA, categoriaDe(ecra), 0.2f);
+            depois(CASA, -1, 0.2f);
             return;
         }
         if (ecra == CASA) {
@@ -210,6 +243,12 @@ public final class Dedinho {
             brilho(x, y);
             return;
         }
+        if (atividades[ecra].pausa > 0) {
+            // depois de um erro: o dedo novo não joga, só responde baixinho
+            tocar(Som.TOQUE, 0.25f, 0.6f);
+            fx.anel(rnd, x, y, 4 * u, 0x88FFFFFF);
+            return;
+        }
         atividades[ecra].down(id, x, y);
     }
 
@@ -219,6 +258,8 @@ public final class Dedinho {
             if (dist(x, y, c[0], c[1]) > c[2] * 1.3f) seguraLonge = true;
             return;
         }
+        // o dedo que sai de cima da casa já não a segura
+        if (id == casaId && dist(x, y, botaoX(), botaoY()) > botaoR() * 1.6f) casaId = -1;
         if (ecra == CASA || proximo >= 0 || casaPonteiro(id) || premios.ativo()) return;
         atividades[ecra].move(id, x, y);
     }
@@ -231,12 +272,14 @@ public final class Dedinho {
             else depois(categoria * POR_CATEGORIA + seguraK + 1, -1, Math.max(0.05f, seguraAbre - seguraT));
             return;
         }
+        if (id == casaId) casaId = -1;  // levantou antes do tempo: fica no jogo
         if (casaPonteiro(id)) { ponteirosCasa &= ~(1L << id); return; }
         if (ecra != CASA) atividades[ecra].up(id);
     }
 
     public void pointerCancel() {
         seguraId = -1;
+        casaId = -1;
         ponteirosCasa = 0;
         if (ecra != CASA) for (int i = 0; i < 10; i++) atividades[ecra].up(i);
     }
@@ -298,6 +341,24 @@ public final class Dedinho {
             g.fillCircle(px, py, cheia ? u * 1.3f : u * 0.9f);
         }
     }
+
+    /** Anel de contas à volta da casa, a encher enquanto o dedo a segura dentro de um jogo. */
+    private void renderSair(Gfx g) {
+        if (casaId < 0) return;
+        float f = Math.min(1, casaT / SAIR), rr = botaoR() * 1.35f;
+        int n = 16;
+        for (int k = 0; k < n; k++) {
+            double a = -Math.PI / 2 + 2 * Math.PI * k / n;
+            float px = botaoX() + (float) Math.cos(a) * rr, py = botaoY() + (float) Math.sin(a) * rr;
+            boolean cheia = k < f * n;
+            g.color(0x55000000);
+            g.fillCircle(px, py + u * 0.3f, u * 1.1f);
+            g.color(cheia ? 0xFFFFFFFF : 0x66FFFFFF);
+            g.fillCircle(px, py, cheia ? u * 1.1f : u * 0.75f);
+        }
+    }
+
+    boolean segurarCasa() { return casaId >= 0; }
 
     private boolean casaPonteiro(int id) { return id >= 0 && id < 64 && (ponteirosCasa & (1L << id)) != 0; }
 
@@ -382,6 +443,18 @@ public final class Dedinho {
         fx.burst(rnd, w / 2, h / 2, 0, 20, 70 * u, 3 * u, Particulas.ESTRELA);
     }
 
+    /** Fim de uma ronda com erros a mais para festa: só um "ding" e umas estrelinhas, sem confetes nem presente. */
+    void pronto() {
+        tocar(Som.DING, 0.5f, 1);
+        fx.burst(rnd, w / 2, h / 2, 0, 6, 30 * u, 2 * u, Particulas.ESTRELA);
+    }
+
+    /** A ronda recomeça (erros a mais): as cartas baralham-se outra vez, sem som de derrota. */
+    void recomeco() {
+        for (int k = 0; k < 4; k++) tocarDepois(Som.VIRA, 0.5f, 1.2f - k * 0.08f, k * 0.09f);
+        fx.anel(rnd, w / 2, h / 2, Math.min(w, h) * 0.3f, 0xAAFFFFFF);
+    }
+
     float botaoR() { return 7 * u; }
 
     float botaoX() { return botaoR() + 3 * u; }
@@ -396,13 +469,23 @@ public final class Dedinho {
         if (ecra == CASA && categoria < 0) renderPrincipal(g);
         else {
             if (ecra == CASA) renderCategoria(g);
-            else atividades[ecra].render(g);
+            else {
+                Atividade a = atividades[ecra];
+                a.render(g);
+                // pausa depois de um erro: o ecrã escurece um pouco (mais quando a ronda vai recomeçar)
+                if (a.pausa > 0) {
+                    float f = Math.min(1, a.pausa / 0.3f) * Math.min(1, (Atividade.PAUSA - a.pausa) / 0.15f);
+                    g.color(Arte.alpha(0xFF000000, (a.recomecar ? 0.4f : 0.22f) * f));
+                    g.fillRect(0, 0, w, h);
+                }
+            }
             float r = botaoR();
             g.color(0x33000000);
             g.fillCircle(botaoX(), botaoY() + r * 0.1f, r);
             g.color(0xEEFFFFFF);
             g.fillCircle(botaoX(), botaoY(), r);
             Arte.casa(g, botaoX(), botaoY() + r * 0.1f, r * 1.1f);
+            renderSair(g);
         }
         premios.render(g);
         fx.render(g);

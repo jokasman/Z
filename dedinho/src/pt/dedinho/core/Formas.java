@@ -197,7 +197,7 @@ final class Formas extends Atividade {
         } else if (k >= 0) {
             erros++;
             abana[i] = 0.6f;
-            d.tocar(Som.OPS, 0.7f, 1);
+            errou(erros, n);
         } else if (andou[id] < 2 * d.u) {
             abana[i] = 0.4f;
             d.tocar(Som.NOTA + Math.min(7, tipo[i] % 6 + 2), 0.5f, 1);
@@ -206,10 +206,15 @@ final class Formas extends Atividade {
 
     void acabar() {
         festa = 2.6f;
-        d.festa();
+        fimRonda(erros, n, 12, 2.2f);
         nivel = ajustar(nivel, MAX_NIVEL, erros, n);
         guardarNivel("formas", nivel);
-        d.premio(12, 2.2f);
+    }
+
+    /** Erros a mais: a ronda recomeça com peças novas, no mesmo nível (ou um abaixo). */
+    @Override void recomeca(boolean desce) {
+        if (desce) nivel = descer("formas", nivel);
+        ronda();
     }
 
     @Override void update(float dt) {

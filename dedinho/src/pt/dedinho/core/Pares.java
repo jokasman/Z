@@ -147,10 +147,15 @@ final class Pares extends Atividade {
 
     void acabar() {
         festa = 3f;
-        d.tocarDepois(Som.VIVA, 0.8f, 1, 0.9f);
-        festaAtrasada = 0.9f;
-        nivel = ajustar(nivel, MAX_NIVEL, erros, n);
-        d.premio(12, 3f);
+        // na memória errar faz parte do jogo: sem pausa nem recomeço, mas festa e presente só com até um erro
+        // por carta (sobe de nível); com mais de dois por carta desce
+        boolean bem = erros <= n;
+        nivel = bem ? Math.min(MAX_NIVEL, nivel + 1) : erros > 2 * n ? Math.max(0, nivel - 1) : nivel;
+        if (bem) {
+            d.tocarDepois(Som.VIVA, 0.8f, 1, 0.9f);
+            festaAtrasada = 0.9f;
+            d.premio(12, 3f);
+        } else d.pronto();
         guardarNivel("pares", nivel);
     }
 

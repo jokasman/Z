@@ -173,7 +173,7 @@ final class Argolas extends Atividade {
         } else if (noPau) {
             erros++;
             treme[i] = 0.6f;
-            d.tocar(Som.OPS, 0.7f, 1);
+            errou(erros, n);
         } else if (andou[id] < 2 * d.u) {
             treme[i] = 0.4f;
             d.tocar(Som.NOTA + Math.min(7, i + 1), 0.5f, 1);
@@ -183,11 +183,16 @@ final class Argolas extends Atividade {
     void acabar() {
         vivo = VIVO;
         cai = 0;
-        d.festa();
+        fimRonda(erros, n, 12, VIVO - 0.3f);
         for (int k = 0; k < n; k++) d.tocarDepois(Som.NOTA + Math.min(7, k + 1), 0.6f, 1, 0.5f + 0.15f * k);
         nivel = ajustar(nivel, MAX_NIVEL, erros, n);
         guardarNivel("argolas", nivel);
-        d.premio(12, VIVO - 0.3f);
+    }
+
+    /** Erros a mais: a ronda recomeça com peças novas, no mesmo nível (ou um abaixo). */
+    @Override void recomeca(boolean desce) {
+        if (desce) nivel = descer("argolas", nivel);
+        ronda();
     }
 
     @Override void update(float dt) {

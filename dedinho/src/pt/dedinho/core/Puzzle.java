@@ -176,7 +176,7 @@ final class Puzzle extends Atividade {
         } else if (noTabuleiro(x[i], y[i])) {
             erros++;
             abana[i] = 0.6f;
-            d.tocar(Som.OPS, 0.7f, 1);
+            errou(erros, n);
         } else if (andou[id] < 2 * d.u) {
             abana[i] = 0.4f;
             d.tocar(Som.NOTA + 2 + i % 5, 0.5f, 1);
@@ -189,11 +189,16 @@ final class Puzzle extends Atividade {
 
     void acabar() {
         festa = 3f;
-        d.festa();
+        fimRonda(erros, n, 12, 2.4f);
         d.tocarDepois(Arte.voz(animal), 0.8f, 1, 0.6f);
         nivel = ajustar(nivel, MAX_NIVEL, erros, n);
-        d.premio(12, 2.4f);
         guardarNivel("puzzle", nivel);
+    }
+
+    /** Erros a mais: a ronda recomeça com peças novas, no mesmo nível (ou um abaixo). */
+    @Override void recomeca(boolean desce) {
+        if (desce) nivel = descer("puzzle", nivel);
+        ronda();
     }
 
     @Override void update(float dt) {

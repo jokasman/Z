@@ -197,7 +197,7 @@ final class Pesca extends Atividade {
                 erros++;
                 abana[melhor] = 0.6f;
                 pedeT = 0;
-                d.tocar(Som.OPS, 0.7f, 1);
+                errou(erros, PEDIDOS);
                 d.fx.anel(d.rnd, px(melhor), py(melhor), tam(), 0xFFFFFFFF);
                 return;
             }
@@ -227,6 +227,14 @@ final class Pesca extends Atividade {
             return;
         }
         d.brilho(x, y);
+    }
+
+    /** Erros a mais: a ronda recomeça com peças novas, no mesmo nível (ou um abaixo). */
+    @Override void recomeca(boolean desce) {
+        if (desce) nivel = descer("pesca", nivel);
+        seguinte = -1;
+        encher();
+        noBalde = 0;
     }
 
     @Override void update(float dt) {
@@ -301,8 +309,7 @@ final class Pesca extends Atividade {
         for (int i = 0; i < n; i++) if (nada[i]) vazio = false;
         if (vazio || nivel > 0 && feitos >= PEDIDOS) {
             novos = T_NOVOS;
-            d.festa();
-            d.premio(4, 2.2f);
+            fimRonda(erros, nivel == 0 ? n : PEDIDOS, 4, 2.2f);
             seguinte = ajustar(nivel, MAX_NIVEL, erros, nivel == 0 ? n : PEDIDOS);
             guardarNivel("pesca", seguinte);
         } else if (nivel > 0) pedir();

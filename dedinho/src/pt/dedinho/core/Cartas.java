@@ -281,7 +281,7 @@ final class Cartas extends Atividade {
         if (!serve(c)) {
             erros++;
             treme[i] = 0.6f;
-            d.tocar(Som.OPS, 0.7f, 1);
+            errou(erros, MAO[nivel]);
             return;
         }
         topoX = mx[i];
@@ -314,11 +314,17 @@ final class Cartas extends Atividade {
         estado = FIM;
         t = 0;
         for (int k = 0; k < DEDOS; k++) dedo[k] = -1;
-        d.festa();
+        fimRonda(erros, MAO[nivel], 10, 2.6f);
         d.tocarDepois(Arte.voz(amigo), 0.8f, 1.2f, 0.6f);
         seguinte = ajustar(nivel, MAX_NIVEL, erros, MAO[nivel]);
         guardarNivel("cartas", seguinte);
-        d.premio(10, 2.6f);
+    }
+
+    /** Erros a mais: cartas novas no mesmo nível (ou um abaixo). */
+    @Override void recomeca(boolean desce) {
+        if (desce) nivel = descer("cartas", nivel);
+        seguinte = -1;
+        ronda();
     }
 
     /** Quantas notas se contam na carta de cima (no último nível não se conta: só há o algarismo). */
